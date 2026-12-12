@@ -35,3 +35,7 @@ the live-build pipeline supply at build time.
 ## Update lanes
 - Debian APT: packages, apps, system and environment updates only.
 - This GitHub repository: AFO branding, code, assets, and configuration only.
+  In-image updater: `afo-branding-update` reads `all-for-one-source(1)/`
+  on branch `main` (config `/etc/afo/branding-update.conf`), allowlist-only.
+- `docs/release/` + `/usr/share/afo/release/` — SHA256SUMS, package
+  manifest and CycloneDX SBOM for the release image.
