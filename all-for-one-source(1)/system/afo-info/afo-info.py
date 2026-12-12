@@ -30,6 +30,22 @@ def read_os_release(paths=("/etc/afo-release", "/etc/os-release")):
     return {}
 
 
+def branding_source(path="/etc/afo/branding-update.conf"):
+    cfg = {}
+    conf = Path(path)
+    if conf.is_file():
+        for line in conf.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                cfg[key.strip()] = value.strip()
+    repo = cfg.get("repo_url",
+                   "https://github.com/bbbbbb12331314141414141/aio")
+    subdir = cfg.get("source_subdir", "all-for-one-source(1)")
+    return "%s (branch %s, %s) via afo-branding-update" % (
+        repo, cfg.get("branch", "main"), subdir)
+
+
 def collect():
     release = read_os_release()
     return {
@@ -41,6 +57,7 @@ def collect():
         "architecture": platform.machine(),
         "kernel": platform.release(),
         "package_maintenance": "Debian maintains system, desktop, and application packages",
+        "branding_source": branding_source(),
     }
 
 
@@ -56,6 +73,7 @@ def main():
         print(f"Architecture: {info['architecture']}")
         print(f"Kernel: {info['kernel']}")
         print(f"Packages: {info['package_maintenance']}")
+        print(f"Branding/assets: {info['branding_source']}")
     return 0
 
 
