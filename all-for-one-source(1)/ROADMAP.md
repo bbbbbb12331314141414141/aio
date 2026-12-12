@@ -8,7 +8,7 @@
 - [x] Add AMD64 and ARM64 live-build configuration entry points
 - [x] Add host checks, scaffold validation, and CI validation
 - [x] Add the first AFO system utility (`afo-info`)
-- [ ] Publish the repository to its permanent Git host
+- [x] Publish the repository to its permanent Git host
 
 **Exit criterion:** both architecture configurations validate from the same
 source tree and shared manifests.
@@ -30,7 +30,7 @@ intervention.
 
 - [ ] Verify Plasma 6/Wayland, SDDM, PipeWire, NetworkManager, and Bluetooth (Plasma/Wayland desktop + SDDM autologin proven live on AMD64; SDDM AFO login screen, PipeWire, NetworkManager, Bluetooth not yet verified live)
 - [x] Apply AFO branding, wallpaper, panel layout, defaults, and login theme (wired into AMD64 image and boot-proven 2026-12-12; login theme rendering on installed system pending install test)
-- [ ] Package desktop defaults as `afo-desktop-config`
+- [x] Package desktop defaults as `afo-desktop-config`
 - [ ] Begin AFO launcher/panel/settings components in Qt 6/QML
 
 **Exit criterion:** both architectures boot into a recognizable AFO desktop.
