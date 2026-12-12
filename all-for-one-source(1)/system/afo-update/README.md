@@ -12,6 +12,17 @@ Debian's own upgrade mechanism.
 
 ## Contents
 
+- `afo-branding-update` — the GitHub branding/assets channel. Fetches
+  AFO-original branding, assets, themes, wallpapers, login/boot theming,
+  AFO apps and AFO config from
+  https://github.com/bbbbbb12331314141414141/aio (branch `main`, source
+  subdir `all-for-one-source(1)`, recorded in
+  `/etc/afo/branding-update.conf`) and applies them only to an allowlist of
+  AFO-owned paths, with backup/rollback and explicit user approval.
+  `check`/`dry-run` are read-only; nothing fetched is executed; APT sources
+  and Debian packages are never touched. The repo is unsigned — HTTPS +
+  allowlist + approval, not cryptographic signing. See
+  `docs/development/AFO_BRAND_UPDATES.md`.
 - `afo-upgrade-preflight` — read-only pre-flight checks run **before** a
   Debian release upgrade (trixie → forky → future stable). It never performs
   an upgrade and never modifies APT sources or package state; it only
@@ -51,8 +62,8 @@ system/afo-update/afo-upgrade-preflight --release trixie --target forky
   `docs/development/UPGRADE_PATH.md`.
 - It does not create the snapshot or the backup point; it only verifies
   they exist. Create them first (see the upgrade-path doc).
-- It does not touch the GitHub branding channel. Branding/code/config
-  updates from GitHub stay separate from APT system updates — see
+- `afo-upgrade-preflight` does not touch the GitHub branding channel;
+  `afo-branding-update` does not touch APT. The lanes stay separate — see
   `docs/development/AFO_BRAND_UPDATES.md`.
 
 ## Tests
