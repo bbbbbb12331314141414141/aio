@@ -1,46 +1,78 @@
-# AFO brand updates — future direction (not implemented)
+# AFO brand updates — implemented
 
-Recorded 2026-12-10 from Adrian's direction. This is a plan only: do not
-create a GitHub remote, push anything, or build the updater in this pass.
-Branding work comes first.
+Implemented 2026-12-12 at Adrian's direction: "relink the source in the iso
+for updates on branding assets non debian managed apps etc to
+https://github.com/bbbbbb12331314141414141/aio/all-for-one-source(1)".
 
-## The split
+## The source recorded in the image
 
-AFO has two update channels, and they must stay separate:
+`/etc/afo/branding-update.conf`:
+
+```
+repo_url=https://github.com/bbbbbb12331314141414141/aio
+branch=main
+source_subdir=all-for-one-source(1)
+```
+
+Repo layout quirk, stated plainly: the extracted source tree lives in the
+subdirectory `all-for-one-source(1)/` of the `aio` repo (parentheses are
+part of the name), and the repo root also holds `all-for-one-source.zip`
+and `all-for-one-source(1).zip`. The updater reads only the subdirectory;
+the zips are ignored. If the tree is ever moved to the repo root, set
+`source_subdir=.` in the config — no code change needed.
+
+## The two lanes (non-negotiable)
 
 | Channel | Covers | Source |
 |---|---|---|
-| GitHub | AFO branding, themes, wallpapers, login/boot theming, brand assets, AFO app code and configuration | A future AFO GitHub repository |
-| Debian APT | All system packages, applications, desktop environment, and environment updates | `trixie`, `trixie-updates`, `trixie-security` |
+| GitHub (`afo-branding-update`) | AFO branding, assets, themes, wallpapers, login/boot theming, AFO-original apps (Welcome/Store/Files/Settings/AFO Shield), AFO configuration | github.com/bbbbbb12331314141414141/aio, `main`, `all-for-one-source(1)/` |
+| Debian APT | All packages, Debian-managed apps, desktop environment, system and environment updates | `trixie`, `trixie-updates`, `trixie-security` |
 
-Rules:
+## The tool
 
-- The GitHub channel covers branding, code, and configuration **only**. It
-  must never handle apps, software, or environment updates.
-- All system/app/environment updates stay on Debian's APT repositories.
-- No custom APT repository for system packages. No shadowing, replacing, or
-  forking Debian packages. Debian maintains the packages; AFO maintains only
-  its own original branding, themes, configuration, and AFO apps.
-- The AFO project goes on GitHub after the branding/apps work is done.
-- GitHub-delivered branding/code/config updates must be versioned, verifiable,
-  and user-approved before they apply. (Exact verification mechanism is an
-  open question — see below.)
+`afo-branding-update` (`/usr/local/bin/`, source
+`system/afo-update/afo-branding-update`, Python 3 stdlib only; `git` and
+`ca-certificates` are already in the image from Debian):
 
-## Open questions (for later)
+```sh
+afo-branding-update check     # fetch + report, read-only
+afo-branding-update dry-run   # fetch + list every change, read-only
+sudo afo-branding-update apply   # asks for explicit approval, then applies
+```
 
-- The GitHub repository owner and name.
-- How the updater verifies what it fetches (signing, checksums, tags — to be
-  decided before any updater is built).
-- How updates are staged, reviewed, and rolled back if a theme or app
-  regresses.
-- Which parts of the installed system the updater may write to, and how it
-  distinguishes AFO-owned files from Debian-owned files.
+It shallow-clones the repo over HTTPS, records the fetched commit, and
+syncs only `build/common/includes.chroot/` from the source subdir onto an
+explicit allowlist of AFO-owned destination paths (`/usr/share/afo/`,
+`/usr/lib/afo/`, AFO wallpaper/SDDM/Plymouth/GRUB/Look-and-Feel themes,
+`afo-*` desktop files/icons/units/tools, AFO desktop defaults, etc.).
+
+Guards:
+
+- Never adds/changes APT sources; never installs/removes Debian packages.
+  `etc/apt/` payload files are rejected by the allowlist.
+- Never writes outside the allowlist; never shadows Debian-owned files.
+- Never executes anything fetched (no scripts, no hooks).
+- Rejects path traversal and symlinks that escape the destination root.
+- AMD64 launcher binaries install only on amd64; on other architectures
+  they are skipped with a "rebuild from source" note.
+- The updater never updates itself through this channel.
+- Apply requires explicit approval (`--yes` or typing `yes`), backs up
+  every replaced file under `/var/lib/afo/branding-update/backups/`,
+  replaces files atomically, rolls back on failure, and records
+  repo/branch/subdir/commit in `/var/lib/afo/branding-update/state.json`.
+- No silent auto-apply and no auto-apply timer. `check`/`dry-run` change
+  nothing.
+
+## Verification limits (honest)
+
+The repository is **unsigned**. Verification is HTTPS transport + the path
+allowlist + explicit user approval — not cryptographic signing, not
+checksums from a trusted key. Anyone who can push to that repo can change
+AFO branding/apps on systems whose users approve an apply. Signing remains
+future work if Adrian wants it.
 
 ## Related docs
 
+- `artwork/ASSET_MANIFEST.md` — what is AFO-original vs Debian-managed.
 - `docs/desktop/AFO_BRAND.md` — the shared design system.
-- `docs/desktop/AFO_BRAND_AND_APPS.md` — per-app status and wiring steps for
-  the next image build (to be written during integration; it should reference
-  this document).
-- `docs/desktop/AFO_ENVIRONMENT.md` — wallpapers, SDDM theme, GRUB/Plymouth
-  splash.
+- `system/afo-update/README.md` — tool inventory and lane rules.
