@@ -22,7 +22,8 @@ mkdir -p /var/lib/afo/upgrade/snapshot
 # so a lost executable bit can never ship a dead tool.)
 chmod 0755 /usr/local/bin/afo-upgrade-preflight \
             /usr/local/bin/afo-hardware-report \
-            /usr/local/bin/afo-health
+            /usr/local/bin/afo-health \
+            /usr/local/bin/afo-branding-update
 
 # --- 3. Automatic security updates: timers ---------------------------------
 # The periodic runs are driven by the timers Debian's apt package ships:
@@ -68,7 +69,7 @@ grep -qF 'origin=Debian,codename=${distro_codename},label=Debian-Security' \
     echo "0220-afo-maintenance: 51afo-unattended-upgrades lacks the security origin" >&2
     exit 1
 }
-for tool in afo-upgrade-preflight afo-hardware-report afo-health; do
+for tool in afo-upgrade-preflight afo-hardware-report afo-health afo-branding-update; do
     [ -x "/usr/local/bin/$tool" ] || {
         echo "0220-afo-maintenance: /usr/local/bin/$tool missing or not executable" >&2
         exit 1
@@ -78,3 +79,17 @@ done
     echo "0220-afo-maintenance: /var/lib/afo/upgrade/snapshot missing" >&2
     exit 1
 }
+
+# Branding update channel config must record the GitHub source (branding/
+# assets/AFO apps only; Debian APT stays the package source).
+grep -qF 'repo_url=https://github.com/bbbbbb12331314141414141/aio' \
+    /etc/afo/branding-update.conf || {
+    echo "0220-afo-maintenance: branding-update.conf lacks repo_url" >&2
+    exit 1
+}
+grep -qF 'source_subdir=all-for-one-source(1)' \
+    /etc/afo/branding-update.conf || {
+    echo "0220-afo-maintenance: branding-update.conf lacks source_subdir" >&2
+    exit 1
+}
+mkdir -p /var/lib/afo/branding-update
