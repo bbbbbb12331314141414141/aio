@@ -91,7 +91,7 @@ All AFO content ships as AFO-original files via `build/common/includes.chroot/` 
 Per Adrian's direction (2026-12-11) and `docs/development/AFO_BRAND_UPDATES.md`:
 
 - **Debian APT is the only package/app/system/environment update source.** Installed systems track codename-pinned `trixie`, `trixie-updates`, `trixie-security`. The image contains no other APT source, no AFO package repository, and no GitHub-derived package or app update mechanism. Unattended upgrades install Debian security updates only.
-- **The GitHub repository (`bbbbbb12331314141414141/aio`) is the channel for AFO branding, code, and configuration updates only.** That channel is still design-only — no updater is built, and none was invented for this image. The image is wired to be compatible with the split: all AFO branding/code/config lives in AFO-owned paths (`/usr/share/afo/`, `/usr/lib/afo/`, `/usr/share/afo-shield/`, `/etc/calamares/`, AFO systemd units, apt drop-ins, wallpaper/Look-and-Feel/SDDM/GRUB/Plymouth theme directories) separable from Debian-managed packages, so a future branding bundle can replace AFO files without touching Debian packages, and Debian upgrades cannot be shadowed by AFO files.
+- **The GitHub repository (`bbbbbb12331314141414141/aio`) is the channel for AFO branding, code, and configuration updates only.** That channel was design-only in this image; it was implemented 2026-12-12 (see the branding-update section at the end of this file). The image is wired to be compatible with the split: all AFO branding/code/config lives in AFO-owned paths (`/usr/share/afo/`, `/usr/lib/afo/`, `/usr/share/afo-shield/`, `/etc/calamares/`, AFO systemd units, apt drop-ins, wallpaper/Look-and-Feel/SDDM/GRUB/Plymouth theme directories) separable from Debian-managed packages, so a future branding bundle can replace AFO files without touching Debian packages, and Debian upgrades cannot be shadowed by AFO files.
 - Nothing in the image pulls apps, software, or environment updates from GitHub.
 
 ### ISO sequence (AMD64; prior ISOs preserved in `artifacts/iso-backup/`, none deleted)
@@ -129,4 +129,59 @@ Attempt 1 on `b4968360…` (2026-12-12): launched from Welcome "Install All For 
 - Live Snap install unproven (squashfs mounts); Store shows Snap ready. Unattended-upgrades actually installing a security update unproven live. The three future-proofing tools are present and respond to `--help`; full live runs beyond that are unproven.
 - SDDM AFO login screen not yet seen live (live autologin skips it); installed-system GRUB theme, Secure Boot shim chain, BIOS installs (no grub-pc — EFI-only in practice), Btrfs/swap-file/LUKS/alongside flows all unverified pending a completed install test and further runs.
 - ARM64 remains paused: bootstrap+chroot complete (1,818 packages, no Steam), no ISO, no boot test. The shared wiring in `build/common` will be inherited, but AFO app launcher binaries must be rebuilt from source for ARM64 — the amd64 binaries must not be copied. Resume only on Adrian's order via `bash artifacts/run-arm64-build.sh`.
-- GitHub push remains on hold at Adrian's choice; the previously delivered source zip predates the wiring and is stale — refresh it before any push. The branding-only update channel remains design-only.
+- GitHub push remains on hold at Adrian's choice; the previously delivered source zip predates the wiring and is stale — refresh it before any push. The branding-only update channel was implemented 2026-12-12 (see below).
+
+
+## Branding update channel + security requirements (2026-12-12)
+
+Adrian directed relinking the ISO's branding/assets/non-Debian-managed-apps
+update source to https://github.com/bbbbbb12331314141414141/aio/all-for-one-source(1)
+and added security requirements (private reporting, signed metadata/key
+rotation, checksums/manifests, SBOM, Secure Boot, installer matrix,
+least-privilege units/polkit, no secrets in git).
+
+- **Updater implemented:** `afo-branding-update` (`/usr/local/bin/`) with
+  config `/etc/afo/branding-update.conf` recording repo
+  `https://github.com/bbbbbb12331314141414141/aio`, branch `main`, subdir
+  `all-for-one-source(1)`. Check/dry-run read-only; apply requires explicit
+  approval, allowlist-only AFO paths, backup + rollback, arch guard for
+  amd64 binaries, nothing fetched executed, APT/Debian packages never
+  touched. Repo is unsigned (HTTPS + allowlist + approval).
+  Live host fetch proven: commit `4b1c970966a1baa8b2d847d47b3b20df4899c840`.
+  In-guest check was NOT proven (guest reached Welcome but was
+  unresponsive to input at 1536 MB under host memory starvation).
+- **New ISO:** 2,559,070,208 B, SHA-256
+  `823fda44bbdb26cd91423f22bfaad449822946c4633bcf3299d1381cbb0e1e9e`,
+  2,064 packages (Steam, ClamAV x4, snapd, Plasma, firewalld, git, curl,
+  shim-signed, grub-efi-amd64-signed verified in manifest; updater, config,
+  SBOM and polkit policy verified inside squashfs). Build log
+  `artifacts/logs/lb-build-amd64-branding2.log`, exit 0. Prior ISO
+  preserved in `artifacts/iso-backup/`.
+- **Boot proof:** QEMU OVMF Secure Boot firmware (`OVMF_CODE_4M.secboot.fd`
+  + Microsoft-key vars), no key press: GRUB countdown, Plymouth, Welcome
+  Center painted (~+800 s TCG). Screenshots
+  `afo-branding-grub-secboot.png`, `afo-branding-welcome-secboot.png` in
+  goal files. Wallpaper/panel had not painted and input was unresponsive
+  at 1536 MB guest RAM with host MemAvailable ~100-400 MB, so full-desktop
+  interaction in this run is NOT claimed. `bootx64.efi` in the ISO is
+  byte-identical to Debian's `shimx64.efi.signed`.
+- **Release integrity:** `docs/release/SHA256SUMS`, `packages.txt`
+  (2,064), CycloneDX `sbom.cdx.json` (2,064 components, count-verified);
+  SBOM + manifest also in-image at `/usr/share/afo/release/`.
+- **Security docs:** SECURITY.md (private reporting: GitHub private
+  vulnerability reporting interim; dedicated `security@` address PENDING
+  Adrian confirming a monitored mailbox — none invented),
+  `docs/security/KEY_ROTATION.md` (no custom APT repo; Debian signed
+  InRelease + debian-archive-keyring is the trust root),
+  `docs/security/INSTALLER_TEST_MATRIX.md` (LUKS2/Btrfs/ext4/dual-boot/
+  failed-install config proof; live installs still unproven),
+  `docs/security/LEAST_PRIVILEGE.md` (unit sandboxing + polkit
+  auth_admin actions; systemd-analyze showed no unit syntax errors, only
+  host-missing binaries).
+- **Tests:** make validate pass; make test 114 OK (1 skipped);
+  installation 15/15, boot 5/5, desktop 5/5, security 38 OK (1 skipped).
+  Secrets scan (private-key/token patterns over source tree): no hits.
+- **Still unproven:** full Calamares install + installed reboot, LUKS2/
+  Btrfs/dual-boot/failed-install live runs, ClamAV signatures/daemon,
+  live Snap install, in-guest branding fetch, real-hardware testing
+  (impossible in this VM), ARM64 (paused, no ISO).
