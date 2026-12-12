@@ -207,6 +207,8 @@ require_exec /usr/local/bin/afo-info
 require_exec /usr/local/bin/afo-health
 require_exec /usr/local/bin/afo-hardware-report
 require_exec /usr/local/bin/afo-upgrade-preflight
+require_exec /usr/local/bin/afo-branding-update
+require_readable /etc/afo/branding-update.conf
 # App binaries and helpers under /usr/lib/afo (also covered by the
 # tree recursion, asserted here so a lost exec bit cannot ship).
 require_exec /usr/lib/afo/afo-welcome
