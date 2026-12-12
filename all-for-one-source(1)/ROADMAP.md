@@ -56,7 +56,13 @@ intervention.
 - [ ] Package `afo-branding`, `afo-desktop-config`, and `afo-system-config`
 - [ ] Create and maintain the AFO-owned-files inventory (`/var/lib/afo/owned-files.txt`) at install time
 - [ ] Test install, first boot, update, and reboot in QEMU for both arches (AMD64 install completion blocked by host memory; ARM64 pending)
-- [ ] Define signing-key custody, rotation, revocation, and recovery
+- [x] Branding/assets update channel implemented (`afo-branding-update`, GitHub aio main all-for-one-source(1)/, allowlist + approval; unsigned — see docs/development/AFO_BRAND_UPDATES.md)
+- [x] Release checksums, package manifest and CycloneDX SBOM generated for AMD64 image (docs/release/, /usr/share/afo/release/)
+- [x] Least-privilege systemd sandboxing + polkit actions for AFO services (docs/security/LEAST_PRIVILEGE.md)
+- [ ] Define signing-key custody, rotation, revocation, and recovery (documented in docs/security/KEY_ROTATION.md; no AFO key exists yet, Debian keyring is the APT trust root)
+- [ ] Private vulnerability-reporting address (PENDING Adrian confirming a monitored security@ address; GitHub private reporting interim — SECURITY.md)
+- [ ] Secure Boot enforced-boot test (Debian shim/signed GRUB in image; SB-enforced QEMU/real-hardware proof pending)
+- [ ] Installer live tests: LUKS2, Btrfs, dual-boot, failed install (matrix: docs/security/INSTALLER_TEST_MATRIX.md)
 
 **Exit criterion:** AFO installs from live media and updates from signed
 metadata.
