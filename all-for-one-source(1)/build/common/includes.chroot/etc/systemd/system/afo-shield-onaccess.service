@@ -1,0 +1,41 @@
+# afo-shield-onaccess.service — AFO Shield real-time protection.
+#
+# AFO-original systemd unit. It runs Debian's clamonacc binary
+# (package clamav-daemon) as root, watching /home via the kernel
+# fanotify interface and asking clamd to scan files as they are
+# accessed. It is AFO's replacement for Debian's
+# clamav-clamonacc.service: the differences are the AFO quarantine
+# directory (/var/lib/afo-shield/quarantine instead of
+# /root/quarantine), the AFO log path, and the dependency on
+# clamav-daemon. Debian's unit is not modified; it is simply not
+# enabled on the AFO image.
+#
+# Requires kernel CONFIG_FANOTIFY (and CONFIG_FANOTIFY_ACCESS_
+# PERMISSIONS for prevention mode). Without fanotify the service
+# fails to start; the AFO Shield app reports that honestly.
+#
+# Install to /usr/lib/systemd/system/afo-shield-onaccess.service and
+# enable it (systemctl enable afo-shield-onaccess.service). It is
+# socket-activated only in the sense that it waits for clamd's
+# socket; clamd itself is started by clamav-daemon.service.
+[Unit]
+Description=AFO Shield on-access scanner (ClamAV clamonacc)
+Documentation=man:clamonacc(8) man:clamd.conf(5) https://docs.clamav.net/
+Requires=clamav-daemon.service
+After=clamav-daemon.service clamav-daemon.socket network.target
+# clamd must have created its socket before clamonacc starts.
+Wants=clamav-daemon.socket
+
+[Service]
+Type=simple
+User=root
+# Wait for clamd's local socket; clamonacc exits immediately if the
+# daemon is not reachable yet.
+ExecStartPre=/bin/sh -c 'while [ ! -S /run/clamav/clamd.ctl ]; do sleep 1; done'
+ExecStart=/usr/sbin/clamonacc -F --log=/var/log/clamav/clamonacc.log --move=/var/lib/afo-shield/quarantine
+ExecStop=/bin/kill -SIGTERM $MAINPID
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

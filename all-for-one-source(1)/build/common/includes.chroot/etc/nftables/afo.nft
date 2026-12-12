@@ -1,0 +1,72 @@
+#!/usr/sbin/nft -f
+# afo.nft — All For One default firewall policy (nftables syntax).
+#
+# Canonical, human-readable statement of the AFO default policy. It is the
+# policy that firewalld enforces at runtime through the `afo` zone
+# (system/security/firewall/zones/afo.xml), and the fallback that
+# afo-firewall-apply loads with `nft -f` when firewalld is not installed
+# or not running. The two must stay in sync: firewalld is authoritative
+# at runtime; this file is the auditable reference and the fallback.
+#
+# Policy summary:
+#   * Deny all unsolicited incoming traffic (input policy drop).
+#   * Allow all outgoing traffic (output policy accept).
+#   * Allow established/related return traffic.
+#   * Allow loopback unconditionally.
+#   * Allow only the ICMPv6 types IPv6 needs to function (neighbour
+#     discovery and error messages). Unsolicited ping (echo-request,
+#     IPv4 and IPv6) is dropped; replies to our own pings still work
+#     because they are established traffic.
+#   * Allow DHCP client replies only (DHCPv4 on UDP 68, DHCPv6 on
+#     UDP 546). No other LAN service is open by default.
+#   * This machine is not a router: forward policy drop.
+#   * Dropped input packets are logged, rate-limited to 5/minute, so a
+#     port scan cannot flood the kernel log.
+#
+# AFO ships only this configuration. The nftables engine, the kernel
+# Netfilter code, and security updates for both are maintained by Debian
+# (package `nftables`, trixie 1.1.3-1). AFO does not fork, patch, rebuild,
+# replace, or shadow Debian packages.
+#
+# Install mapping (recorded wiring step — see docs/security/FIREWALL.md):
+#   this file -> /etc/nftables/afo.nft
+# Debian's /etc/nftables.conf includes /etc/nftables/*.nft, so the file is
+# picked up by nftables.service; on AFO nftables.service stays disabled
+# and afo-firewall.service is the single applier, so the ruleset is never
+# loaded twice and never fights firewalld.
+
+flush ruleset
+
+table inet afo {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        # Loopback: local services talking to each other.
+        iif "lo" accept
+
+        # Return traffic for connections we started.
+        ct state established,related accept
+        ct state invalid drop
+
+        # ICMPv6 essentials: without these, IPv6 neighbour discovery and
+        # path-MTU discovery break. No other ICMPv6 type is allowed.
+        icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept
+
+        # DHCP client replies: DHCPv4 answers arrive from server port 67
+        # to client port 68; DHCPv6 answers from port 547 to port 546.
+        # Without these, the machine cannot obtain an address on a LAN.
+        udp sport 67 udp dport 68 accept
+        udp sport 547 udp dport 546 accept
+
+        # Everything else unsolicited: log (rate-limited) and drop.
+        limit rate 5/minute log prefix "AFO-FW-DROP: " drop
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

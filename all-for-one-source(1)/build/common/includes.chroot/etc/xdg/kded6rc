@@ -1,0 +1,15 @@
+# All For One — stop the stock KDE Welcome Center (plasma-welcome).
+#
+# plasma-welcome is launched by its kded module, not by an autostart
+# desktop file, so disabling it means telling kded not to autoload the
+# module. The plasma-welcome package itself stays installed and remains
+# launchable from the application menu. The module id is the plugin id;
+# both the library-derived name and the file-derived name are listed
+# because the id is not spelled out in the plugin metadata — an unknown
+# group is harmless to kded. /etc/xdg/plasma-welcomerc is the second
+# layer: even if the module loads, it then has nothing to show.
+[Module-plasma-welcome]
+autoload=false
+
+[Module-kded_plasma-welcome]
+autoload=false

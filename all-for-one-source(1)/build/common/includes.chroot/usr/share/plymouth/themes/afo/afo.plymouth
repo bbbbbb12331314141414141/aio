@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=All For One
+Description=Original All For One boot splash — hero navy, shield emblem, red progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/afo
+ScriptFile=/usr/share/plymouth/themes/afo/afo.script

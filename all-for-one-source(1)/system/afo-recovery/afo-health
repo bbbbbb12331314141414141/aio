@@ -1,0 +1,477 @@
+#!/usr/bin/env python3
+"""Read-only system health check for All For One.
+
+Reports disk usage, pending security updates, the Debian Trixie support
+window, installed AFO component versions, and backup-point status.
+
+This tool is deliberately read-only: it never modifies the system, never
+installs anything, and never writes a file. It only reads. When a data
+source is absent or unreadable it says "unknown" instead of guessing.
+
+Exit codes:
+    0  all OK
+    1  warning (disk warning threshold, pending security updates,
+       LTS phase, or no backup point recorded)
+    2  critical (disk critical threshold, or support fully ended)
+
+Usage:
+    afo-health [--json]
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import date, datetime
+from pathlib import Path
+
+# Fixed Debian Trixie support dates (debian.org/releases/trixie/).
+TRIXIE_RELEASED = date(2025, 8, 9)
+REGULAR_SUPPORT_END = date(2028, 8, 9)
+LTS_END = date(2030, 6, 30)
+
+# AFO disk policy: warn at 80% used, critical at 90% used.
+DISK_WARN_PCT = 80.0
+DISK_CRIT_PCT = 90.0
+
+# Default locations. Overridable by the functions' parameters so tests can
+# point them at temporary directories.
+DEFAULT_DISK_PATHS = ("/", "/home")
+DEFAULT_APT_LISTS_DIR = "/var/lib/apt/lists"
+DEFAULT_AFO_SHARE_DIR = "/usr/share/afo"
+DEFAULT_AFO_RELEASE_FILE = "/etc/afo-release"
+DEFAULT_BACKUP_MARKERS = (
+    "/var/lib/afo/backup-marker",
+    os.path.expanduser("~/.local/share/afo/backup-marker"),
+)
+
+STATUS_OK = "ok"
+STATUS_WARNING = "warning"
+STATUS_CRITICAL = "critical"
+STATUS_UNKNOWN = "unknown"
+
+
+# ---------------------------------------------------------------- disk
+
+def disk_status(total_bytes, used_bytes,
+                warn_pct=DISK_WARN_PCT, crit_pct=DISK_CRIT_PCT):
+    """Classify disk usage from byte counts. Pure function (testable)."""
+    if total_bytes <= 0:
+        return {"status": STATUS_UNKNOWN, "percent_used": None,
+                "total_bytes": total_bytes, "used_bytes": used_bytes,
+                "free_bytes": None, "detail": "unusable disk size"}
+    percent = used_bytes / total_bytes * 100.0
+    if percent >= crit_pct:
+        status = STATUS_CRITICAL
+    elif percent >= warn_pct:
+        status = STATUS_WARNING
+    else:
+        status = STATUS_OK
+    return {"status": status, "percent_used": round(percent, 1),
+            "total_bytes": total_bytes, "used_bytes": used_bytes,
+            "free_bytes": total_bytes - used_bytes,
+            "detail": f"{percent:.1f}% used "
+                      f"(warn >= {warn_pct:.0f}%, critical >= {crit_pct:.0f}%)"}
+
+
+def get_disk(path):
+    """Read disk usage for one mount point. Returns a disk_status dict."""
+    try:
+        usage = shutil.disk_usage(path)
+    except (OSError, ValueError) as exc:
+        return {"path": path, "status": STATUS_UNKNOWN,
+                "percent_used": None, "total_bytes": None,
+                "used_bytes": None, "free_bytes": None,
+                "detail": f"unreadable: {exc}"}
+    result = disk_status(usage.total, usage.used)
+    result["path"] = path
+    return result
+
+
+def check_disks(paths=DEFAULT_DISK_PATHS):
+    """Check each requested path; skip /home when it is the same device
+    as / (no separate mount)."""
+    seen_devices = set()
+    results = []
+    for path in paths:
+        try:
+            device = os.stat(path).st_dev
+        except OSError:
+            device = None
+        if device is not None:
+            if device in seen_devices:
+                continue
+            seen_devices.add(device)
+        results.append(get_disk(path))
+    return results
+
+
+# ------------------------------------------------------- support window
+
+def support_status(today=None):
+    """Support-window status from fixed Trixie dates. Pure date math.
+
+    today defaults to the current local date. Returns days remaining
+    (negative once a date has passed) and the current phase:
+    "regular", "lts", or "ended".
+    """
+    today = today or date.today()
+    days_regular = (REGULAR_SUPPORT_END - today).days
+    days_lts = (LTS_END - today).days
+    if days_lts < 0:
+        phase = "ended"
+    elif days_regular < 0:
+        phase = "lts"
+    else:
+        phase = "regular"
+    return {
+        "phase": phase,
+        "today": today.isoformat(),
+        "regular_support_end": REGULAR_SUPPORT_END.isoformat(),
+        "lts_end": LTS_END.isoformat(),
+        "days_to_regular_support_end": days_regular,
+        "days_to_lts_end": days_lts,
+        "detail": (
+            "regular support ends 2028-08-09; LTS ends 2030-06-30; "
+            "AFO must move to the next Debian stable before regular "
+            "support ends"
+        ),
+    }
+
+
+# --------------------------------------------------- pending APT updates
+
+_INST_RE = re.compile(r"^Inst\s+(\S+)\s+\[[^\]]*\]\s+\((\S+)")
+
+
+def parse_apt_upgrade_simulation(text):
+    """Parse `apt-get -s upgrade` output.
+
+    Returns a list of (package, candidate_version) for each "Inst" line,
+    i.e. each package with an upgrade available. Lines that do not match
+    are ignored.
+    """
+    found = []
+    for line in text.splitlines():
+        match = _INST_RE.match(line.strip())
+        if match:
+            found.append((match.group(1), match.group(2)))
+    return found
+
+
+def security_package_versions(lists_dir=DEFAULT_APT_LISTS_DIR):
+    """(package, version) pairs offered by security APT list files.
+
+    Reads the Packages files in lists_dir whose filename mentions
+    "security" (the trixie-security origin). Returns an empty set when
+    the directory is absent or unreadable, so callers can tell the
+    difference between "no security updates" and "unknown".
+    """
+    versions = set()
+    directory = Path(lists_dir)
+    if not directory.is_dir():
+        return versions
+    try:
+        files = [p for p in directory.iterdir()
+                 if p.is_file() and "security" in p.name.lower()]
+    except OSError:
+        return versions
+    current_pkg = None
+    for path in files:
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            if line.startswith("Package: "):
+                current_pkg = line[len("Package: "):].strip()
+            elif line.startswith("Version: ") and current_pkg:
+                versions.add((current_pkg, line[len("Version: "):].strip()))
+                current_pkg = None
+            elif line == "":
+                current_pkg = None
+    return versions
+
+
+def _run_apt_simulation():
+    """Run `apt-get -s upgrade` (a simulation: it changes nothing).
+
+    Returns stdout text, or None when apt-get is missing or fails.
+    """
+    try:
+        result = subprocess.run(
+            ["apt-get", "-s", "upgrade"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, timeout=120, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout
+
+
+def pending_updates(apt_output=None, lists_dir=DEFAULT_APT_LISTS_DIR):
+    """Count pending updates and the security subset.
+
+    apt_output: pre-captured `apt-get -s upgrade` text (used by tests);
+    when None, apt-get is run as a simulation. When apt data cannot be
+    read at all, both counts are None and status is "unknown" — never
+    guessed as zero.
+    """
+    if apt_output is None:
+        apt_output = _run_apt_simulation()
+    if apt_output is None:
+        return {"status": STATUS_UNKNOWN, "total": None, "security": None,
+                "detail": "apt data unreadable (apt-get missing or failed); "
+                          "pending updates unknown"}
+    upgradable = parse_apt_upgrade_simulation(apt_output)
+    total = len(upgradable)
+    security_versions = security_package_versions(lists_dir)
+    lists_dir_exists = Path(lists_dir).is_dir()
+    if not lists_dir_exists:
+        security = None
+        detail = (f"{total} package(s) upgradable; security subset unknown "
+                  f"(APT lists directory {lists_dir} unreadable)")
+    else:
+        security = sum(1 for pkg in upgradable if pkg in security_versions)
+        detail = (f"{total} package(s) upgradable, "
+                  f"{security} from trixie-security")
+    status = STATUS_OK if total == 0 else STATUS_WARNING
+    if security:
+        status = STATUS_WARNING
+    return {"status": status, "total": total, "security": security,
+            "detail": detail}
+
+
+# -------------------------------------------------------- AFO components
+
+def parse_os_release(text):
+    values = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def afo_components(share_dir=DEFAULT_AFO_SHARE_DIR,
+                   release_file=DEFAULT_AFO_RELEASE_FILE):
+    """Versions of AFO-original components found on the system.
+
+    Reads /etc/afo-release for the OS itself, and one `version` (or
+    `VERSION`) file per directory under /usr/share/afo/. A component
+    without a version file is reported as "unknown", never guessed.
+    """
+    components = []
+    release_path = Path(release_file)
+    if release_path.is_file():
+        try:
+            values = parse_os_release(
+                release_path.read_text(encoding="utf-8", errors="replace"))
+            components.append({
+                "name": "all-for-one",
+                "version": values.get("VERSION_ID", "unknown"),
+                "source": str(release_path),
+            })
+        except OSError:
+            pass
+    share = Path(share_dir)
+    if share.is_dir():
+        try:
+            entries = sorted(share.iterdir())
+        except OSError:
+            entries = []
+        for entry in entries:
+            if not entry.is_dir():
+                continue
+            version = None
+            for candidate in ("version", "VERSION"):
+                version_file = entry / candidate
+                if version_file.is_file():
+                    try:
+                        version = version_file.read_text(
+                            encoding="utf-8", errors="replace").strip()
+                    except OSError:
+                        version = None
+                    break
+            components.append({
+                "name": entry.name,
+                "version": version or "unknown",
+                "source": str(entry),
+            })
+    return components
+
+
+# ------------------------------------------------------------- backup
+
+def _parse_marker_time(text):
+    """Parse the first line of a backup marker as an ISO 8601 time.
+
+    Returns a datetime, or None when the line is not a parseable time.
+    """
+    first = text.splitlines()[0].strip() if text.strip() else ""
+    if not first:
+        return None
+    try:
+        parsed = datetime.fromisoformat(first)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        # Naive marker times are read as local time; attach nothing and
+        # compare against local now.
+        return parsed
+    return parsed
+
+
+def backup_status(marker_paths=DEFAULT_BACKUP_MARKERS, now=None):
+    """Status of the newest recorded backup point.
+
+    Reads the marker files written after a successful backup (see
+    docs/development/SUPPORT_LIFETIME.md §3). When no marker exists the
+    result is honestly "absent" — it never claims a backup exists.
+    """
+    now = now or datetime.now().astimezone()
+    newest = None
+    newest_path = None
+    for raw_path in marker_paths:
+        path = Path(os.path.expanduser(str(raw_path)))
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        when = _parse_marker_time(text)
+        if when is None:
+            # Marker exists but its timestamp is unreadable: still a
+            # recorded backup point, just an undated one.
+            if newest is None:
+                newest, newest_path = "unreadable", str(path)
+            continue
+        if newest is None or newest == "unreadable":
+            newest, newest_path = when, str(path)
+            continue
+        try:
+            newer = when > newest
+        except TypeError:
+            # Mixed naive/aware timestamps: keep the first dated marker.
+            newer = False
+        if newer:
+            newest, newest_path = when, str(path)
+    if newest is None:
+        return {"status": "absent", "last_backup": None,
+                "age_days": None, "marker": None,
+                "detail": "no backup point recorded (no backup marker "
+                          "found); backups are the user's responsibility"}
+    if newest == "unreadable":
+        return {"status": "present", "last_backup": None,
+                "age_days": None, "marker": newest_path,
+                "detail": "backup marker exists but its timestamp is "
+                          "unreadable"}
+    if newest.tzinfo is None:
+        age_days = (datetime.now() - newest).days
+    else:
+        age_days = (now - newest).days
+    return {"status": "present",
+            "last_backup": newest.isoformat(),
+            "age_days": age_days, "marker": newest_path,
+            "detail": f"last recorded backup {newest.date().isoformat()} "
+                      f"({age_days} day(s) ago)"}
+
+
+# ------------------------------------------------------------- collect
+
+def overall_status(report):
+    """Worst status across the checks (critical > warning > ok).
+
+    "unknown" never raises the exit code by itself; it is reported in
+    the detail text instead.
+    """
+    worst = 0
+    ranks = {STATUS_OK: 0, STATUS_WARNING: 1, STATUS_CRITICAL: 2}
+    candidates = []
+    candidates.extend(d["status"] for d in report["disk"])
+    candidates.append(report["support"]["phase"] == "ended"
+                      and STATUS_CRITICAL or
+                      report["support"]["phase"] == "lts"
+                      and STATUS_WARNING or STATUS_OK)
+    candidates.append(report["pending_updates"]["status"])
+    candidates.append(report["backup"]["status"] == "absent"
+                      and STATUS_WARNING or STATUS_OK)
+    for status in candidates:
+        worst = max(worst, ranks.get(status, 0))
+    return {0: STATUS_OK, 1: STATUS_WARNING, 2: STATUS_CRITICAL}[worst]
+
+
+def collect(today=None, disk_paths=DEFAULT_DISK_PATHS,
+            apt_output=None, lists_dir=DEFAULT_APT_LISTS_DIR,
+            share_dir=DEFAULT_AFO_SHARE_DIR,
+            release_file=DEFAULT_AFO_RELEASE_FILE,
+            marker_paths=DEFAULT_BACKUP_MARKERS, now=None):
+    """Run every check and return the full report dict."""
+    report = {
+        "tool": "afo-health",
+        "disk": check_disks(disk_paths),
+        "support": support_status(today),
+        "pending_updates": pending_updates(apt_output, lists_dir),
+        "afo_components": afo_components(share_dir, release_file),
+        "backup": backup_status(marker_paths, now),
+    }
+    report["overall"] = overall_status(report)
+    return report
+
+
+def format_text(report):
+    lines = [f"All For One health check — overall: {report['overall']}",
+             ""]
+    lines.append("Disk:")
+    for disk in report["disk"]:
+        lines.append(f"  {disk.get('path', '?')}: {disk['status']} "
+                     f"({disk['detail']})")
+    support = report["support"]
+    lines.append("Support window (Debian Trixie):")
+    lines.append(f"  phase: {support['phase']} "
+                 f"(regular support ends {support['regular_support_end']}, "
+                 f"{support['days_to_regular_support_end']} day(s) left; "
+                 f"LTS ends {support['lts_end']}, "
+                 f"{support['days_to_lts_end']} day(s) left)")
+    updates = report["pending_updates"]
+    total = updates["total"] if updates["total"] is not None else "unknown"
+    security = (updates["security"] if updates["security"] is not None
+                else "unknown")
+    lines.append(f"Pending updates: {updates['status']} "
+                 f"(total: {total}, security: {security}; "
+                 f"{updates['detail']})")
+    lines.append("AFO components:")
+    if report["afo_components"]:
+        for component in report["afo_components"]:
+            lines.append(f"  {component['name']}: {component['version']}")
+    else:
+        lines.append("  none found (unknown)")
+    backup = report["backup"]
+    lines.append(f"Backup: {backup['status']} ({backup['detail']})")
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Read-only All For One system health check")
+    parser.add_argument("--json", action="store_true",
+                        help="print the report as JSON")
+    args = parser.parse_args(argv)
+    report = collect()
+    if args.json:
+        print(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        print(format_text(report))
+    return {"ok": 0, "warning": 1, "critical": 2}[report["overall"]]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

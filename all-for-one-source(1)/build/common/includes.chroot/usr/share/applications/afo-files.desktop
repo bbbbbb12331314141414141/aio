@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=AFO Files
+GenericName=File Manager
+Comment=File manager for All For One
+Exec=/usr/lib/afo/afo-files
+TryExec=/usr/lib/afo/afo-files
+Icon=afo-emblem
+Terminal=false
+Categories=System;FileManager;Utility;
+Keywords=file;folder;manager;browser;
+StartupWMClass=afo-files

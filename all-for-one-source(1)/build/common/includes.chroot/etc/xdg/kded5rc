@@ -1,0 +1,10 @@
+# All For One — stop the stock KDE Welcome Center (plasma-welcome).
+#
+# Same content as kded6rc. kded6's config file is kded6rc, but some
+# Plasma 6 builds still read kded5rc for module autoload settings, so
+# both are shipped with the same disable. See kded6rc for the mechanism.
+[Module-plasma-welcome]
+autoload=false
+
+[Module-kded_plasma-welcome]
+autoload=false

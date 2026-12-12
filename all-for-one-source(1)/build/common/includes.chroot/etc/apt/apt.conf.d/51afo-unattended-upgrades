@@ -1,0 +1,20 @@
+// AFO: unattended-upgrades policy — security origin only, never reboot
+// unattended. AFO-owned file; never edit Debian's 50unattended-upgrades.
+// See docs/development/SUPPORT_LIFETIME.md section 2.
+//
+// The #clear directive is load-bearing: apt.conf list options append
+// across drop-in files, so without it this file would only ADD the
+// security origin to Debian's stock 50unattended-upgrades list, which
+// also contains label=Debian (the main archive) — the merged policy
+// would then auto-install non-security updates. "#clear <tree>;" at
+// the top level empties the Origins-Pattern list accumulated from
+// earlier files (verified empirically with apt-config against the
+// stock 50unattended-upgrades; "#clear" inside the block and an empty
+// "" assignment do not clear it), so the block below REPLACES the
+// stock list and the effective policy is security-only.
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename},label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";

@@ -1,0 +1,10 @@
+# Steam is auto-installed on AMD64 setup from Debian contrib.
+# Debian maintains these packages. steam-installer downloads Valve's
+# per-user Steam client on first launch; the client is not pre-downloaded
+# into the image and Valve's terms are not accepted on the user's behalf.
+steam-installer
+steam-devices
+mesa-vulkan-drivers
+libglx-mesa0:i386
+mesa-vulkan-drivers:i386
+libgl1-mesa-dri:i386

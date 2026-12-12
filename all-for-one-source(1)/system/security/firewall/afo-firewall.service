@@ -1,0 +1,43 @@
+# afo-firewall.service — All For One firewall: apply the AFO default policy.
+#
+# AFO-original unit file (not a Debian package file). It is the single
+# control handle for the AFO firewall: the Firewall panel toggles this
+# unit, and it is enabled by default in the image.
+#
+# Start: /usr/libexec/afo-firewall-apply start
+#   * firewalld is installed and running -> make `afo` the default zone
+#     (permanent) and reload firewalld if the zone changed.
+#   * firewalld is installed but stopped -> start it, then set the zone.
+#   * no firewalld -> load /etc/nftables/afo.nft with `nft -f`.
+# Stop: /usr/libexec/afo-firewall-apply stop
+#   * firewalld path -> stop firewalld (firewalld flushes all filtering
+#     rules on exit, so the firewall is genuinely off afterwards).
+#   * nft path -> `nft flush ruleset`.
+#
+# Conflicts with nftables.service on purpose: firewalld and the raw
+# nftables service must never load rulesets at the same time, or they
+# fight over the kernel ruleset. On AFO, nftables.service stays
+# disabled; this unit is the only applier.
+#
+# Install mapping (recorded wiring step — see docs/security/FIREWALL.md):
+#   this file           -> /etc/systemd/system/afo-firewall.service
+#   afo-firewall-apply  -> /usr/libexec/afo-firewall-apply
+# Enable at image build time (systemd preset or enable step), so the
+# firewall is up on first boot.
+
+[Unit]
+Description=All For One firewall — apply the AFO default policy
+Documentation=file:///usr/share/doc/afo/firewall.md
+After=network-pre.target firewalld.service
+Before=network.target
+Wants=firewalld.service
+Conflicts=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/afo-firewall-apply start
+ExecStop=/usr/libexec/afo-firewall-apply stop
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+// AFO: automatic security updates — periodic run switches.
+// AFO-owned file; never edit a Debian conffile. The unattended-upgrades
+// package's own 50unattended-upgrades ships no periodic switches, so AFO
+// sets these explicitly here and behaviour does not depend on any
+// package default. See docs/development/SUPPORT_LIFETIME.md section 2.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";

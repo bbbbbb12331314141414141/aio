@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to All For One
+Comment=First-run welcome center for All For One
+Exec=/usr/lib/afo/afo-welcome --autostart
+Icon=afo-emblem
+Terminal=false
+Categories=Utility;
+StartupNotify=false
+X-GNOME-Autostart-enabled=true
+X-AFO-Component=welcome

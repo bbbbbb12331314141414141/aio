@@ -1,0 +1,9 @@
+module AFO.Brand
+singleton AFOTheme 1.0 AFOTheme.qml
+AFOButton 1.0 components/AFOButton.qml
+AFOCard 1.0 components/AFOCard.qml
+AFOHeader 1.0 components/AFOHeader.qml
+AFOSearchField 1.0 components/AFOSearchField.qml
+AFOChip 1.0 components/AFOChip.qml
+AFOSidebarItem 1.0 components/AFOSidebarItem.qml
+AFOSectionTitle 1.0 components/AFOSectionTitle.qml

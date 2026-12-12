@@ -1,0 +1,6 @@
+NAME="All For One"
+VERSION="0.1 Alpha (development)"
+VERSION_ID="0.1"
+ID=afo
+ID_LIKE=debian
+PRETTY_NAME="All For One 0.1 Alpha (development)"

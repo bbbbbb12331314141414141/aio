@@ -1,0 +1,61 @@
+#!/bin/sh
+set -eu
+
+# 0200-afo-apps — AFO apps first-boot wiring (chroot hook).
+#
+# Runs inside the image chroot at build time. It only touches AFO
+# configuration and disables stock behaviour; it does not modify, fork,
+# patch, rebuild, replace or shadow any Debian package, and it enables
+# no services (service enablement lives in 0100-afo-branding.hook.chroot
+# and the security wiring). Every step is guarded so a missing optional
+# piece cannot fail the build.
+
+# --- 1. Disable the stock plasma-welcome autostart -----------------------
+# In Debian 13 (Plasma 6.3) plasma-welcome has no /etc/xdg/autostart
+# desktop file — it is launched by its kded module. The module is
+# disabled by /etc/xdg/kded6rc + /etc/xdg/kded5rc and neutralised by
+# /etc/xdg/plasma-welcomerc, all shipped via includes.chroot. Remove the
+# autostart file as well in case a later plasma-welcome ships one; the
+# package itself stays installed and launchable from the menu.
+rm -f /etc/xdg/autostart/org.kde.plasma-welcome.desktop
+
+# --- 2. Plymouth: select the AFO theme ------------------------------------
+# /etc/plymouth/plymouthd.conf (Theme=afo) already ships via
+# includes.chroot and is what plymouthd reads at boot.
+# plymouth-set-default-theme writes that same selection, but on its own
+# (without -R) it does NOT regenerate the initramfs — so the afo theme
+# was selected yet not embedded in the initramfs, and the live boot
+# showed verbose text instead of the splash (the live cmdline also
+# lacked `quiet splash`; see build/amd64/live-build/auto/config).
+# Run update-initramfs -u right after selecting the theme so the theme
+# files are embedded for early boot. Both steps need the theme files in
+# place; depending on live-build stage ordering the includes.chroot
+# files may or may not be present yet when this hook runs, so run them
+# only when the theme is actually there and never fail the build if
+# they cannot run — plymouthd.conf still selects the theme for the
+# installed system, and the initramfs is regenerated at install time
+# regardless.
+if [ -f /usr/share/plymouth/themes/afo/afo.plymouth ] \
+        && command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme afo || true
+    if command -v update-initramfs >/dev/null 2>&1; then
+        update-initramfs -u || true
+    fi
+fi
+# Make sure the runtime setting is present even if the tool above did
+# not run (e.g. theme files not yet copied when the hook ran).
+if ! grep -qs '^Theme=afo$' /etc/plymouth/plymouthd.conf 2>/dev/null; then
+    printf '[Daemon]\nTheme=afo\n' > /etc/plymouth/plymouthd.conf
+fi
+
+# --- 3. Sanity: AFO/Brand import path resolves ---------------------------
+# The apps import AFO.Brand 1.0; the module is exposed as AFO/Brand via
+# /usr/lib/afo/qml/AFO/Brand (symlink to /usr/share/afo/afo-brand).
+# A broken link here would leave every AFO app with an unresolvable
+# import, so fail loudly rather than shipping a broken image.
+if [ -L /usr/lib/afo/qml/AFO/Brand ]; then
+    if [ ! -e /usr/lib/afo/qml/AFO/Brand/qmldir ]; then
+        echo "0200-afo-apps: /usr/lib/afo/qml/AFO/Brand does not resolve to a brand module" >&2
+        exit 1
+    fi
+fi

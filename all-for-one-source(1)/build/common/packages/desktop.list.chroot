@@ -1,0 +1,66 @@
+# Debian-maintained KDE Plasma 6 desktop
+accountsservice
+ark
+bluedevil
+breeze
+breeze-icon-theme
+dolphin
+fonts-noto
+fonts-noto-color-emoji
+gwenview
+kate
+kde-config-gtk-style
+konsole
+kwin-wayland
+mesa-utils
+mesa-vulkan-drivers
+okular
+plasma-desktop
+plasma-discover
+plasma-nm
+plasma-pa
+plasma-workspace
+polkit-kde-agent-1
+powerdevil
+sddm
+kde-spectacle
+vulkan-tools
+xdg-desktop-portal-kde
+xwayland
+
+# AFO apps — Qt 6 QML runtime. The AFO apps (afo-welcome, afo-store,
+# afo-files, afo-settings) import QtQuick, QtQuick.Controls,
+# QtQuick.Layouts and QtQuick.Window, and render .svg brand icons through
+# the QtSvg image plugin. All names verified against the Debian trixie
+# main Packages list (qt6-declarative / qt6-svg 6.8.2); plasma-workspace
+# already pulls most of these in transitively, but they are listed
+# explicitly so the AFO apps do not depend on that transitive chain.
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+qt6-svg-plugins
+
+# AFO Store — Snap support (snapd); AFO boot splash (plymouth).
+# plymouth-themes is not needed: the AFO theme uses the base package's
+# script plugin. Both names verified against the trixie Packages list.
+plymouth
+snapd
+
+# Privilege escalation (pkexec). The stock Calamares desktop entry is
+# Exec=sh -c "pkexec calamares", the Welcome Center Install action
+# launches pkexec calamares, and the AFO Store/Shield run installs
+# and service actions through pkexec — but the ISO 68309a83 live boot
+# had no pkexec at all (command not found, RC=127), so none of those
+# routes could start. polkit-kde-agent-1 (above) is only the auth
+# agent; it does not provide the pkexec binary. Verified against the
+# local trixie main amd64 Packages list: pkexec 126-2, depending on
+# polkitd (= 126-2), which is already in the image. No AFO polkit
+# rule is shipped: Debian's calamares package provides the
+# com.github.calamares.calamares.pkexec.run policy (allow_active
+# auth_admin, admins = sudo group), and live-config's 1080-policykit
+# component grants the live user (local, active, sudo group)
+# passwordless polkit access in the live session only, so the
+# installer starts without an unanswerable password prompt there.
+# On an installed system the normal auth_admin prompt applies.
+pkexec

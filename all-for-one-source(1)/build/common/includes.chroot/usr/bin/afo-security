@@ -1,0 +1,47 @@
+#!/bin/sh
+# afo-security — launch AFO Shield (the AFO Security app) from its
+# installed location.
+#
+# Installed layout:
+#   /usr/lib/afo/afo-security                  compiled Qt6 launcher host
+#   /usr/share/afo/afo-security/Main.qml       QML front end
+#   /usr/lib/afo/qml/AFO/Brand                 afo-brand QML module
+#                                              (installed by the brand wiring)
+#
+# Qt 6 ships no qmlscene, so the app runs in the tiny compiled host,
+# which takes the Main.qml path as its argument and exposes the
+# security backend. `import AFO.Brand 1.0` only resolves when the
+# brand directory is exposed as AFO/Brand on an import path, so this
+# script points QML_IMPORT_PATH at /usr/lib/afo/qml when the installed
+# brand module is there, and falls back to a temporary symlink tree
+# over /usr/share/afo/afo-brand when it is not.
+set -eu
+
+BIN="/usr/lib/afo/afo-security"
+QML="/usr/share/afo/afo-security/Main.qml"
+
+if [ ! -x "$BIN" ]; then
+    echo "afo-security: launcher host not found: $BIN" >&2
+    exit 1
+fi
+if [ ! -f "$QML" ]; then
+    echo "afo-security: Main.qml not found: $QML" >&2
+    exit 1
+fi
+
+if [ -d /usr/lib/afo/qml/AFO/Brand ]; then
+    export QML_IMPORT_PATH="/usr/lib/afo/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+elif [ -d /usr/share/afo/afo-brand ]; then
+    IMPORT_DIR=$(mktemp -d /tmp/afo-security-imports.XXXXXX)
+    trap 'rm -rf "$IMPORT_DIR"' EXIT INT TERM
+    mkdir -p "$IMPORT_DIR/AFO"
+    ln -sfn /usr/share/afo/afo-brand "$IMPORT_DIR/AFO/Brand"
+    export QML_IMPORT_PATH="$IMPORT_DIR${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+else
+    echo "afo-security: afo-brand module not found (looked for /usr/lib/afo/qml/AFO/Brand and /usr/share/afo/afo-brand)." >&2
+    exit 1
+fi
+
+export QML_XHR_ALLOW_FILE_READ=1
+
+exec "$BIN" "$QML" "$@"

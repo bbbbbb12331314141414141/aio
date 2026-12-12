@@ -1,0 +1,73 @@
+# All For One — GRUB theme
+#
+# Original AFO artwork only: hero-dark wallpaper background, shield emblem
+# class icons, hero-red selection. No third-party images.
+# Brand palette mirrors desktop/afo-brand/tokens.json.
+#
+# Install (Debian 13, GRUB 2.12):
+#   cp -r <this dir> /usr/share/grub/themes/afo
+#   echo 'GRUB_THEME="/usr/share/grub/themes/afo/theme.txt"' >> /etc/default/grub
+#   update-grub
+# This only adds theme/config files; it does not replace any Debian
+# bootloader package.
+
+title-text: "All For One"
+title-color: "#F5F7FA"
+title-font: "Unifont Regular 18"
+
+desktop-image: "background.png"
+desktop-color: "#071426"
+
+terminal-font: "Unifont Regular 16"
+terminal-box: "terminal_box_*.png"
+terminal-border: "0"
+
++ boot_menu {
+    left = 6%
+    top = 14%
+    width = 44%
+    height = 58%
+    item_font = "Unifont Regular 18"
+    item_color = "#F5F7FA"
+    item_height = 48
+    item_padding = 12
+    item_spacing = 10
+    icon_width = 32
+    icon_height = 32
+    selected_item_color = "#071426"
+    selected_item_pixmap_style = "select_*.png"
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 6%
+    top = 76%
+    width = 44%
+    height = 22
+    fg_color = "#E63946"
+    bg_color = "#14305C"
+    border_color = "#1E3A5F"
+    text_color = "#F5F7FA"
+    text = "@TIMEOUT@"
+    font = "Unifont Regular 14"
+}
+
++ label {
+    left = 6%
+    top = 88%
+    width = 44%
+    align = "left"
+    color = "#9FB3C8"
+    font = "Unifont Regular 14"
+    text = "All For One  —  Debian 13 (trixie)  ·  KDE Plasma 6"
+}
+
++ label {
+    left = 6%
+    top = 92%
+    width = 44%
+    align = "left"
+    color = "#9FB3C8"
+    font = "Unifont Regular 14"
+    text = "Use arrow keys to choose, Enter to boot, E to edit."
+}

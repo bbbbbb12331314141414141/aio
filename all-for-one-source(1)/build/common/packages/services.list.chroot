@@ -1,0 +1,20 @@
+# Debian-maintained system services
+bluez
+btrfs-progs
+clamav
+clamav-daemon
+clamav-freshclam
+clamdscan
+cryptsetup
+cups
+firewalld
+flatpak
+fwupd
+network-manager
+nftables
+openssh-client
+pipewire
+pipewire-pulse
+udisks2
+upower
+wireplumber

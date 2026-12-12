@@ -1,0 +1,63 @@
+// All For One — Plymouth boot splash (script plugin).
+//
+// Original AFO artwork only: hero-dark background, shield emblem,
+// segmented red progress bar. No third-party images.
+//
+// Design (see DESIGN.md): the emblem sits centered above a 24-segment
+// progress bar. As boot progress advances from 0 to 1, segments light up
+// red left to right and the emblem fades from 60% to full opacity.
+// Animation is driven purely by boot progress (no wall-clock dependency),
+// so the splash renders identically on every frame.
+//
+// Files needed next to this script (in the theme dir):
+//   background.png    — hero-dark wallpaper, slightly darkened (1920x1080)
+//   emblem.png        — AFO shield emblem (256x256)
+//   bar-segment.png   — one red progress segment (28x12)
+
+background_image = Image("background.png");
+background_sprite = Sprite();
+background_sprite.SetImage(background_image);
+background_sprite.SetX(0);
+background_sprite.SetY(0);
+
+emblem_image = Image("emblem.png");
+emblem_sprite = Sprite();
+emblem_sprite.SetImage(emblem_image);
+emblem_sprite.SetX(Window.GetWidth() / 2 - emblem_image.GetWidth() / 2);
+emblem_sprite.SetY(Window.GetHeight() / 2 - emblem_image.GetHeight() / 2 - 70);
+emblem_sprite.SetOpacity(0.6);
+
+// Progress bar: 24 segments in a row, centered below the emblem.
+bar_segment_image = Image("bar-segment.png");
+bar_segments = 24;
+bar_gap = 6;
+bar_width = bar_segments * bar_segment_image.GetWidth()
+  + (bar_segments - 1) * bar_gap;
+bar_x = Window.GetWidth() / 2 - bar_width / 2;
+bar_y = Window.GetHeight() / 2 + emblem_image.GetHeight() / 2 - 10;
+
+bar_sprites = [];
+for (i = 0; i < bar_segments; i++) {
+  sprite = Sprite();
+  sprite.SetImage(bar_segment_image);
+  sprite.SetX(bar_x + i * (bar_segment_image.GetWidth() + bar_gap));
+  sprite.SetY(bar_y);
+  sprite.SetOpacity(0.18);
+  bar_sprites[i] = sprite;
+}
+
+fun progress_function(progress) {
+  // Emblem fades in with progress.
+  emblem_sprite.SetOpacity(0.6 + 0.4 * progress);
+  // Light up one segment per 1/24 of progress.
+  lit = progress * bar_segments;
+  for (i = 0; i < bar_segments; i++) {
+    if (i < lit) {
+      bar_sprites[i].SetOpacity(1.0);
+    } else {
+      bar_sprites[i].SetOpacity(0.18);
+    }
+  }
+}
+
+Plymouth.SetBootProgressFunction(progress_function);

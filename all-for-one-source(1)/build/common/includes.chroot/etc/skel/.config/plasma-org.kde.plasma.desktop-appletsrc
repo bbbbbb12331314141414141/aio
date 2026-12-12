@@ -1,0 +1,106 @@
+# All For One — default Plasma desktop layout (new / live users).
+#
+# This is the stock Breeze default layout, copied in structure from
+# plasma-workspace 6.3.6's org.kde.plasma.desktop.defaultPanel template
+# (kickoff, pager, icons-only task manager, separator, system tray,
+# digital clock, show desktop). Everything is Plasma's own default, so
+# a user who changes anything keeps their change — Plasma saves the
+# edited layout to ~/.config and this file is only the starting point.
+#
+# Wallpaper: the desktop containment names the AFOHeroDark wallpaper
+# package (Image=AFOHeroDark, shipped at
+# /usr/share/wallpapers/AFOHeroDark as a KPackage with metadata.json +
+# contents/images/1920x1080.png, the same structure as the stock
+# Breeze "Next" package). The raw PNGs also remain at
+# /usr/share/afo/wallpapers/ for the AFO Settings app.
+#
+# Why that alone was not enough (live boot of ISO 8b8893eb showed the
+# stock KDE purple "Next" wallpaper and no AFO package under
+# /usr/share/wallpapers/): this file previously set
+# Image=file:///usr/share/afo/wallpapers/afo-hero-dark.png and the
+# wallpaper still fell back to Next while the panel rendered. /etc/skel
+# is copied into the live user's home (live-config 0030-user-setup ->
+# user-setup-apply -> adduser, SKEL=/etc/skel), so the file was
+# present; the seeded desktop containment (empty activityId) is
+# evidently not the containment Plasma ends up showing for the created
+# activity — a fresh containment with no Image of its own takes its
+# wallpaper from the active look-and-feel package's contents/defaults
+# [Wallpaper] Image (org.kde.breezedark.desktop: Image=Next;
+# org.debian.desktop: Image=DebianTheme). The panel containment is
+# activity-independent, which is why the panel rendered correctly.
+# So the default is now set at that source too: kdeglobals selects
+# LookAndFeelPackage=org.allforone.desktop, AFO's look-and-feel
+# package whose contents/defaults are Breeze Dark's with
+# Image=AFOHeroDark. Either path — seeded containment honoured, or
+# fresh containment from the look-and-feel default — now yields
+# hero-dark, for the live user and installer-created users alike.
+#
+# Why a full file, not just a wallpaper key: plasmashell only runs its
+# default-layout script when the appletsrc has no containments at all
+# (shellcorona.cpp: loadLayout, then loadDefaultLayout only if
+# containments() is empty). A file with only a wallpaper group would
+# suppress the default layout and leave the user with no panel. So the
+# panel is spelled out here in full.
+#
+# Shipped in two places with identical content:
+#   * /etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc — copied
+#     into every new user's home, including the live session user and
+#     users created by the installer.
+#   * /etc/xdg/plasma-org.kde.plasma.desktop-appletsrc — system default
+#     for any account whose own file is missing.
+#
+# Mechanism verified against the plasma-workspace 6.3.6 packages in
+# the Debian Trixie chroot (Next/DebianTheme wallpaper packages,
+# breezedark/debian look-and-feel defaults); final proof is the next
+# live boot, which must show hero-dark with the standard bottom panel.
+[Containments][1]
+activityId=
+formfactor=0
+immutability=1
+lastScreen=0
+location=0
+plugin=org.kde.plasma.folder
+wallpaperplugin=org.kde.image
+
+[Containments][1][Wallpaper][org.kde.image][General]
+Image=AFOHeroDark
+
+[Containments][2]
+activityId=
+formfactor=2
+immutability=1
+lastScreen=0
+location=4
+plugin=org.kde.panel
+wallpaperplugin=org.kde.image
+
+[Containments][2][Applets][3]
+immutability=1
+plugin=org.kde.plasma.kickoff
+
+[Containments][2][Applets][4]
+immutability=1
+plugin=org.kde.plasma.pager
+
+[Containments][2][Applets][5]
+immutability=1
+plugin=org.kde.plasma.icontasks
+
+[Containments][2][Applets][6]
+immutability=1
+plugin=org.kde.plasma.marginsseparator
+
+[Containments][2][Applets][7]
+immutability=1
+plugin=org.kde.plasma.systemtray
+
+[Containments][2][Applets][8]
+immutability=1
+plugin=org.kde.plasma.digitalclock
+
+[Containments][2][Applets][9]
+immutability=1
+plugin=org.kde.plasma.showdesktop
+
+[Containments][2][General]
+AppletOrder=3;4;5;6;7;8;9

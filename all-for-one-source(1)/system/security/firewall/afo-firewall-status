@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""afo-firewall-status — report the real AFO firewall state as JSON.
+
+Reads live state from the Debian-maintained tools (firewall-cmd, nft,
+systemctl) and the configured AFO default policy file, and prints one
+JSON object on stdout. Never invents state: every field says whether
+the underlying tool was present, whether it answered, and what it said.
+Exit code is 0 as long as the report itself could be produced, even
+when the firewall is off or not installed — absence is data, not a
+failure of this helper.
+
+Usage:
+    afo-firewall-status [--ruleset PATH] [--zone ZONE]
+
+    --ruleset  path of the AFO nftables ruleset to parse as the
+               "configured policy" (default: /etc/nftables/afo.nft)
+    --zone     firewalld zone to inspect (default: afo)
+
+Output keys:
+    enabled           true when packet filtering is actually in force
+                      (firewalld running, or the `afo` nft table loaded)
+    manager           "firewalld" | "nftables" | "none"
+    firewalld         {installed, active, state, defaultZone, zoneTarget,
+                       services, ports, error}
+    nftables          {installed, rulesetLoaded, afoTablePresent, error}
+    services          {afo-firewall, firewalld, nftables} systemctl states
+                      ("active"/"inactive"/"unknown"/"not-found")
+    configuredPolicy  parsed rules from the ruleset file, or null when
+                      the file is absent (each entry: action + summary);
+                      this is the *configured* policy, not the live one
+    configuredPolicyPath
+    error             top-level error, or null
+"""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+DEFAULT_RULESET = "/etc/nftables/afo.nft"
+DEFAULT_ZONE = "afo"
+
+
+def run(cmd, timeout=10):
+    """Run cmd, return (returncode, stdout, stderr); never raises."""
+    try:
+        proc = subprocess.run(
+            cmd, text=True, capture_output=True, timeout=timeout, check=False
+        )
+        return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        return -1, "", str(exc)
+
+
+def systemctl_state(unit):
+    """systemctl is-active for one unit; 'unknown' when systemd is absent."""
+    if shutil.which("systemctl") is None:
+        return "unknown"
+    rc, out, _ = run(["systemctl", "is-active", unit])
+    if rc != 0:
+        # "inactive", "failed", "not-found" etc. come back on stdout with
+        # a nonzero exit code; an empty result means systemctl itself
+        # could not answer (e.g. no systemd running on this host).
+        return out if out else "unknown"
+    return out
+
+
+def firewalld_state(zone):
+    """Probe firewalld via firewall-cmd. All failures are reported, not raised."""
+    info = {
+        "installed": False,
+        "active": False,
+        "state": "not installed",
+        "defaultZone": None,
+        "zoneTarget": None,
+        "services": [],
+        "ports": [],
+        "error": None,
+    }
+    if shutil.which("firewall-cmd") is None:
+        info["error"] = "firewall-cmd not found (package firewalld not installed)"
+        return info
+    info["installed"] = True
+
+    rc, out, err = run(["firewall-cmd", "--state"])
+    if rc == 0 and out == "running":
+        info["active"] = True
+        info["state"] = "running"
+    else:
+        info["state"] = "not running"
+        info["error"] = err or "firewalld is not running"
+        return info
+
+    _, out, _ = run(["firewall-cmd", "--get-default-zone"])
+    info["defaultZone"] = out or None
+
+    # --list-all takes --zone as a selector; use the documented
+    # --zone=<zone> form. (--state / --get-default-zone above are
+    # stand-alone options and are correctly passed on their own.)
+    rc, out, err = run(["firewall-cmd", "--list-all", f"--zone={zone}"])
+    if rc != 0:
+        info["error"] = err or f"zone {zone!r} is not defined"
+        return info
+    for line in out.splitlines():
+        line = line.strip()
+        match = re.match(r"target:\s*(\S+)", line)
+        if match:
+            info["zoneTarget"] = match.group(1)
+        match = re.match(r"services:\s*(.*)", line)
+        if match:
+            info["services"] = match.group(1).split()
+        match = re.match(r"ports:\s*(.*)", line)
+        if match:
+            info["ports"] = match.group(1).split()
+    return info
+
+
+def nftables_state(zone):
+    """Probe the live nftables ruleset. Needs privileges to list rules."""
+    info = {
+        "installed": False,
+        "rulesetLoaded": False,
+        "afoTablePresent": False,
+        "error": None,
+    }
+    if shutil.which("nft") is None:
+        info["error"] = "nft not found (package nftables not installed)"
+        return info
+    info["installed"] = True
+
+    rc, out, err = run(["nft", "list", "ruleset"])
+    if rc != 0:
+        info["error"] = err or "could not list the live ruleset (need privileges?)"
+        return info
+    info["rulesetLoaded"] = bool(out)
+    info["afoTablePresent"] = f"table inet {zone}" in out
+    return info
+
+
+# Human-readable summaries for the ruleset lines the parser understands.
+_RULE_SUMMARIES = [
+    (re.compile(r'iif\s+"lo"\s+accept'), "accept", "Allow loopback traffic"),
+    (re.compile(r"ct state established,related accept"), "accept",
+     "Allow established and related return traffic"),
+    (re.compile(r"ct state invalid drop"), "drop",
+     "Drop invalid connection-state packets"),
+    (re.compile(r"icmpv6 type \{[^}]*nd-[^}]*\} accept"), "accept",
+     "Allow essential ICMPv6 (neighbour discovery and errors)"),
+    (re.compile(r"udp sport 67 udp dport 68 accept"), "accept",
+     "Allow DHCPv4 client replies (UDP 68)"),
+    (re.compile(r"udp sport 547 udp dport 546 accept"), "accept",
+     "Allow DHCPv6 client replies (UDP 546)"),
+    (re.compile(r"limit rate .* log prefix .* drop"), "drop",
+     "Log (rate-limited) and drop all other unsolicited incoming traffic"),
+]
+
+
+def parse_ruleset(path):
+    """Parse an nftables file into [{action, summary}] plus chain policies.
+
+    Only the AFO default ruleset's own constructs are summarised; a line
+    that matches nothing is reported verbatim so the panel never hides
+    a rule it cannot describe. Returns None when the file is absent.
+    """
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    rules = []
+    pending_comment = ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("#"):
+            pending_comment = line.lstrip("#").strip()
+            continue
+        if line.startswith("chain "):
+            # The policy lives on the following `type filter hook ...`
+            # line, handled below; the chain line itself adds nothing.
+            pending_comment = ""
+            continue
+        policy = re.match(
+            r"type filter hook (\w+) priority filter; policy (\w+);", line
+        )
+        if policy:
+            verb = {"drop": "Drop", "accept": "Allow"}.get(
+                policy.group(2), policy.group(2)
+            )
+            rules.append({
+                "action": policy.group(2),
+                "summary": f"{verb} all {policy.group(1)} traffic by default",
+            })
+            pending_comment = ""
+            continue
+        if line in ("}", "flush ruleset") or line.startswith("table "):
+            pending_comment = ""
+            continue
+        for pattern, action, summary in _RULE_SUMMARIES:
+            if pattern.search(line):
+                rules.append({"action": action, "summary": summary})
+                break
+        else:
+            rules.append({"action": "?", "summary": pending_comment or line})
+        pending_comment = ""
+    return rules
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ruleset", default=DEFAULT_RULESET)
+    parser.add_argument("--zone", default=DEFAULT_ZONE)
+    args = parser.parse_args(argv)
+
+    fw = firewalld_state(args.zone)
+    nft = nftables_state(args.zone)
+    services = {
+        "afo-firewall": systemctl_state("afo-firewall.service"),
+        "firewalld": systemctl_state("firewalld.service"),
+        "nftables": systemctl_state("nftables.service"),
+    }
+
+    enabled = bool(fw["active"] or nft["afoTablePresent"])
+    if fw["active"]:
+        manager = "firewalld"
+    elif nft["afoTablePresent"]:
+        manager = "nftables"
+    else:
+        manager = "none"
+
+    configured = parse_ruleset(args.ruleset)
+
+    report = {
+        "enabled": enabled,
+        "manager": manager,
+        "firewalld": fw,
+        "nftables": nft,
+        "services": services,
+        "configuredPolicy": configured,
+        "configuredPolicyPath": args.ruleset,
+        "error": None,
+    }
+    json.dump(report, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

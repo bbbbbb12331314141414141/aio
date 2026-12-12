@@ -1,0 +1,46 @@
+# All For One branding for Calamares 3.3.14.
+# Format follows the stock branding shipped in the Debian calamares
+# package (usr/share/calamares/branding/default/branding.desc).
+# Every key Calamares warns about when missing is set explicitly:
+# windowExpanding, windowPlacement, sidebar, navigation and slideshow
+# (slideshow is fatal when absent).
+---
+componentName: afo
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+
+windowExpanding: normal
+windowSize: 1024px,640px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+  productName: All For One
+  shortProductName: AFO
+  version: 0.1 Alpha
+  shortVersion: 0.1
+  versionedName: All For One 0.1 Alpha
+  shortVersionedName: AFO 0.1
+  bootloaderEntryName: All For One
+
+# AFO-original emblem (desktop/afo-brand/assets/afo-emblem.svg),
+# copied into this directory so the branding is self-contained.
+images:
+  productIcon: "afo-emblem.svg"
+  productLogo: "afo-emblem.svg"
+  productWelcome: "afo-emblem.svg"
+
+style:
+  SidebarBackground: "#0B1E3A"
+  SidebarText: "#F5F7FA"
+  SidebarTextCurrent: "#FFFFFF"
+  SidebarBackgroundCurrent: "#E63946"
+
+slideshow: "show.qml"
+slideshowAPI: 2
+
+# No log upload: installer logs stay on the machine.
+uploadServer:
+  type: "none"

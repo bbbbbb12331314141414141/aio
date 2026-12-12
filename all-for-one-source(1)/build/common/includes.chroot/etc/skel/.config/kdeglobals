@@ -1,0 +1,13 @@
+# All For One — default KDE globals (new / live users).
+# LookAndFeelPackage is AFO's own look-and-feel package
+# (/usr/share/plasma/look-and-feel/org.allforone.desktop): Breeze Dark
+# defaults with the default wallpaper set to the AFOHeroDark package
+# (/usr/share/wallpapers/AFOHeroDark) instead of Breeze "Next". This is
+# the mechanism that decides the wallpaper of a freshly created desktop
+# containment; see the header of plasma-org.kde.plasma.desktop-appletsrc.
+[General]
+ColorScheme=BreezeDark
+
+[KDE]
+LookAndFeelPackage=org.allforone.desktop
+SingleClick=false

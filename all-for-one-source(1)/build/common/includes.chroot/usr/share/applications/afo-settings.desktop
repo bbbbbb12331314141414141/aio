@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=AFO Settings
+GenericName=System Settings
+Comment=System settings for All For One
+Exec=/usr/lib/afo/afo-settings
+TryExec=/usr/lib/afo/afo-settings
+Icon=afo-emblem
+Terminal=false
+Categories=Settings;System;X-KDE-Settings;
+Keywords=settings;system;appearance;wallpaper;network;sound;about
+StartupNotify=true

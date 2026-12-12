@@ -1,0 +1,11 @@
+# AMD64 kernel, boot, and firmware (Debian-maintained)
+firmware-atheros
+firmware-brcm80211
+firmware-iwlwifi
+firmware-linux
+firmware-misc-nonfree
+firmware-realtek
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+linux-image-amd64
+shim-signed

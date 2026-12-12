@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- afo.xml — All For One default firewalld zone.
+  -
+  - The `afo` zone is the live form of the AFO default policy (the
+  - canonical statement is system/security/firewall/afo.nft, which this
+  - zone must stay in sync with). firewalld runs it over the nftables
+  - backend; firewalld's own defaults already provide the rest of the
+  - policy: loopback is always allowed, established/related return
+  - traffic is allowed, and outgoing traffic is allowed.
+  -
+  - target="DROP": unsolicited incoming packets are silently dropped,
+  - including ICMP echo-request (unsolicited ping). Replies to our own
+  - pings still arrive, because they are established traffic.
+  -
+  - dhcpv6-client service: DHCPv6 replies (UDP 546). The rich rule below
+  - allows DHCPv4 replies (UDP 68); without it the machine cannot obtain
+  - an address on a LAN. No other service or port is open: no SSH, no
+  - mDNS, no file sharing, no printer sharing. Those are opt-in — see
+  - docs/security/FIREWALL.md for the firewall-cmd commands to add them.
+  -
+  - AFO ships only this configuration. firewalld and its nftables
+  - backend are maintained by Debian (package `firewalld`, trixie
+  - 2.3.1-1+deb13u1; package `nftables`, trixie 1.1.3-1).
+  -
+  - Install mapping (recorded wiring step — see docs/security/FIREWALL.md):
+  -   this file -> /etc/firewalld/zones/afo.xml
+  - afo-firewall-apply makes `afo` the default zone at boot.
+  -->
+<zone target="DROP">
+  <short>AFO Default</short>
+  <description>All For One default zone: deny unsolicited incoming traffic, allow outgoing and established traffic, allow DHCP client replies only. Managed by firewalld over nftables.</description>
+  <service name="dhcpv6-client"/>
+  <rule family="ipv4">
+    <port port="68" protocol="udp"/>
+    <accept/>
+  </rule>
+</zone>

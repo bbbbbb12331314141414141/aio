@@ -1,0 +1,236 @@
+#!/bin/sh
+# 0230-afo-permissions — normalize permissions on every AFO-owned path
+# in the image (chroot hook, runs after the other AFO hooks).
+#
+# Why this exists: the live boot test of ISO ffd832e7 proved the AFO
+# payload shipped root-only readable/executable (files 660/640, dirs
+# 750/2770). live-build copies includes.chroot with modes preserved,
+# and the source tree carried restrictive workspace modes, so the live
+# user could not launch any AFO app, the SDDM greeter could not read
+# the AFO theme, Plasma could not read the hero-dark wallpaper (stock
+# wallpaper shown), the apt drop-ins were unreadable, and the stock
+# plasma-welcome was not suppressed because its kded disable config
+# was unreadable. The source tree modes are fixed, and this hook is
+# the build-time safety net: a future source-tree mode regression must
+# break neither the image nor the user experience.
+#
+# Scope: only AFO-owned paths are touched. Debian package files
+# outside those paths are never chmodded; the few shared parent
+# directories listed for traversal get a+rx only (adds read/search,
+# removes nothing, no recursion into Debian content). /usr/share/
+# wallpapers and /usr/share/plasma/look-and-feel are Debian's trees
+# and are deliberately NOT chmodded recursively; only the AFO
+# packages inside them, named explicitly below, are fixed. (The
+# live boot test of ISO 404663f8 proved why they must be named: the
+# AFOHeroDark/AFOHeroLight/AFOSubtle wallpaper packages and the
+# org.allforone.desktop look-and-feel package were added after this
+# hook was written, shipped 0770/0660, and Plasma fell back to the
+# stock wallpaper — the old lowercase afo-* wallpaper glob never
+# matched the AFOHero* package names.) The raw AFO wallpaper PNGs
+# under /usr/share/afo/wallpapers are covered by the /usr/share/afo
+# recursion.
+#
+# Failure policy: a required AFO path that is missing fails the build
+# loudly — that means the includes.chroot wiring regressed, and
+# shipping anyway would give the user a broken desktop. Genuinely
+# optional paths (owned by other wiring, e.g. firewall/plymouth
+# configs) are guarded: fixed when present, skipped when absent.
+# The Calamares installer config is required, not optional: the live
+# boot test of ISO 68309a83 shipped /etc/calamares as drwxrwx---
+# (0770) root:root, so the live user could not read settings.conf
+# and Calamares refused to start at all ("Cowardly refusing to
+# continue startup without settings"). prepare-live-build.sh copies
+# installer/calamares/settings.conf and branding/afo into
+# includes.chroot/etc/calamares/ with source modes preserved, so a
+# missing or unreadable installer config must break the build here,
+# not the user's first click on Install.
+#
+# AFO_PERMISSIONS_ROOT prefixes every path; it exists so the hook can
+# be exercised against a fake root in tests. It is unset in real
+# builds, where the hook runs inside the chroot and paths are absolute.
+set -eu
+
+ROOT="${AFO_PERMISSIONS_ROOT:-}"
+
+fail() {
+    echo "0230-afo-permissions: $1" >&2
+    exit 1
+}
+
+# require_tree <path>: AFO-owned directory tree; everything in it must
+# be world-readable, directories searchable, and files that are
+# executable for anyone executable for everyone (a+rX). go-w,a-s
+# rides along on every chmod in this hook: a+rX alone would leave the
+# broken 2770/660 modes as 2775/664 (setgid + group-writable), which
+# is readable but not normalized — verified against a fake root.
+# Symlinks are
+# not followed by chmod -R; the AFO/Brand link target is covered via
+# /usr/share/afo.
+require_tree() {
+    [ -d "$ROOT$1" ] || fail "required AFO directory missing: $1"
+    chmod -R 'a+rX,go-w,a-s' "$ROOT$1"
+}
+
+# require_readable <path>: AFO-owned regular file everyone must read.
+require_readable() {
+    [ -f "$ROOT$1" ] || fail "required AFO file missing: $1"
+    chmod 'a+r,go-w,a-s' "$ROOT$1"
+}
+
+# optional_readable <path>: fix the mode when present, skip when not.
+optional_readable() {
+    if [ -f "$ROOT$1" ]; then
+        chmod 'a+r,go-w,a-s' "$ROOT$1"
+    fi
+}
+
+# require_exec <path>: AFO-owned program everyone must run. a+rx is
+# asserted explicitly (not left to a+rX) so a file that lost every
+# executable bit in the source tree still ships runnable.
+require_exec() {
+    [ -f "$ROOT$1" ] || fail "required AFO program missing: $1"
+    chmod 'a+rx,go-w,a-s' "$ROOT$1"
+}
+
+# traversal <path>: shared/AFO parent directory that must be
+# searchable for the AFO files under it to be reachable at all.
+traversal() {
+    [ -d "$ROOT$1" ] || fail "required directory missing: $1"
+    chmod 'a+rx,go-w,a-s' "$ROOT$1"
+}
+
+# --- 1. AFO-owned trees (recursive a+rX) -----------------------------------
+require_tree /usr/share/afo
+require_tree /usr/lib/afo
+require_tree /usr/share/afo-shield
+require_tree /usr/share/sddm/themes/afo
+require_tree /usr/share/grub/themes/afo
+require_tree /usr/share/plymouth/themes/afo
+require_tree /usr/share/doc/afo
+
+# AFO wallpaper KPackages and look-and-feel package inside Debian's
+# trees: only these four named packages, never the whole
+# (Debian-owned) parent directories. Required, like every other AFO
+# tree above: a missing package must fail the build loudly rather
+# than ship a desktop that silently falls back to stock wallpaper.
+require_tree /usr/share/wallpapers/AFOHeroDark
+require_tree /usr/share/wallpapers/AFOHeroLight
+require_tree /usr/share/wallpapers/AFOSubtle
+require_tree /usr/share/plasma/look-and-feel/org.allforone.desktop
+
+# --- 2. Calamares installer config (required) -------------------------------
+# Installed by prepare-live-build.sh from installer/calamares/, outside
+# includes.chroot. The installer is core, not optional: every path here
+# must exist and be reachable/readable by the live user, or the build
+# fails. Traversal (a+rx) on the two parents first, so a missing parent
+# is reported as itself; then the branding tree recursively (a+rX) and
+# settings.conf readable (a+r). go-w,a-s rides along via the helpers,
+# normalizing the broken 2770/660 source modes to 0755/0644.
+traversal /etc/calamares
+traversal /etc/calamares/branding
+require_tree /etc/calamares/branding/afo
+require_tree /etc/calamares/modules
+require_readable /etc/calamares/settings.conf
+
+# --- 3. Traversal on parent directories ------------------------------------
+# Without search permission here, correct modes on the AFO files below
+# would still be unreachable (this is how the SDDM theme and the apt
+# drop-ins were lost). a+rx only; no recursion.
+traversal /etc/sddm.conf.d
+traversal /etc/xdg/autostart
+traversal /etc/apt/apt.conf.d
+traversal /usr/share/applications
+traversal /usr/share/icons/hicolor/scalable/apps
+traversal /usr/share/sddm/themes
+traversal /usr/share/grub/themes
+traversal /usr/share/plymouth/themes
+traversal /usr/share/wallpapers
+traversal /usr/share/plasma
+traversal /usr/share/plasma/look-and-feel
+
+# --- 4. AFO desktop entries and icons --------------------------------------
+for app in afo-welcome afo-store afo-files afo-settings afo-security; do
+    require_readable "/usr/share/applications/$app.desktop"
+done
+# Any future AFO desktop entry gets the same treatment.
+for entry in "$ROOT"/usr/share/applications/afo-*.desktop; do
+    [ -e "$entry" ] || fail "no AFO desktop entries in /usr/share/applications"
+    chmod 'a+r,go-w,a-s' "$entry"
+done
+for entry in "$ROOT"/usr/share/icons/hicolor/scalable/apps/afo-*.svg; do
+    [ -e "$entry" ] || fail "no AFO icons in /usr/share/icons/hicolor/scalable/apps"
+    chmod 'a+r,go-w,a-s' "$entry"
+done
+
+# --- 5. AFO configuration files (world-readable) ----------------------------
+require_readable /etc/afo-release
+require_readable /etc/xdg/autostart/afo-welcome.desktop
+require_readable /etc/apt/apt.conf.d/20afo-auto-upgrades
+require_readable /etc/apt/apt.conf.d/51afo-unattended-upgrades
+require_readable /etc/sddm.conf.d/10-afo.conf
+require_readable /etc/xdg/kdeglobals
+require_readable /etc/xdg/kded6rc
+require_readable /etc/xdg/kded5rc
+require_readable /etc/xdg/plasma-welcomerc
+require_readable /etc/xdg/kscreenlockerrc
+require_readable /etc/xdg/plasma-org.kde.plasma.desktop-appletsrc
+
+# AFO systemd units (glob: the set grows with AFO services).
+units_found=0
+for entry in "$ROOT"/etc/systemd/system/afo-*.service \
+             "$ROOT"/etc/systemd/system/afo-*.timer; do
+    [ -e "$entry" ] || continue
+    units_found=1
+    chmod 'a+r,go-w,a-s' "$entry"
+done
+[ "$units_found" -eq 1 ] || fail "no AFO systemd units in /etc/systemd/system"
+
+# Optional AFO configs owned by other wiring (firewall, plymouth,
+# GRUB theme): readable when present, not this hook's place to demand.
+for entry in "$ROOT"/etc/default/grub.d/afo-*.cfg; do
+    [ -e "$entry" ] || continue
+    chmod 'a+r,go-w,a-s' "$entry"
+done
+optional_readable /etc/plymouth/plymouthd.conf
+optional_readable /etc/firewalld/zones/afo.xml
+optional_readable /etc/nftables/afo.nft
+# Installed by prepare-live-build.sh from outside includes.chroot:
+# the AMD64 apt sources overlay. (The Calamares config it also
+# installs is required coverage, in section 2 above.)
+optional_readable /etc/apt/sources.list.d/debian.sources
+
+# --- 6. AFO programs (world-executable) -------------------------------------
+require_exec /usr/bin/afo-security
+require_exec /usr/libexec/afo-firewall-apply
+require_exec /usr/libexec/afo-firewall-status
+require_exec /usr/local/bin/afo-info
+require_exec /usr/local/bin/afo-health
+require_exec /usr/local/bin/afo-hardware-report
+require_exec /usr/local/bin/afo-upgrade-preflight
+# App binaries and helpers under /usr/lib/afo (also covered by the
+# tree recursion, asserted here so a lost exec bit cannot ship).
+require_exec /usr/lib/afo/afo-welcome
+require_exec /usr/lib/afo/afo-store
+require_exec /usr/lib/afo/afo-files
+require_exec /usr/lib/afo/afo-settings
+require_exec /usr/lib/afo/afo-security
+require_exec /usr/lib/afo/afo-info/afo-info.py
+require_exec /usr/share/afo-shield/scripts/afo-shield-ensure-dirs.sh
+require_exec /usr/share/afo-shield/scripts/afo-shield-set-prevention.sh
+
+# --- 7. /etc/skel AFO defaults ----------------------------------------------
+# live-config copies /etc/skel into the live user's home; the AFO
+# defaults under .config must land readable (644, or 755 for anything
+# executable) or Plasma silently falls back to stock behaviour.
+# Only the AFO-owned .config subtree is normalized — Debian's own
+# skel files (.bashrc, .profile, ...) are left exactly as shipped.
+traversal /etc/skel
+[ -d "$ROOT/etc/skel/.config" ] || fail "required AFO directory missing: /etc/skel/.config"
+require_readable /etc/skel/.config/kdeglobals
+require_readable /etc/skel/.config/kscreenlockerrc
+require_readable /etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+find "$ROOT/etc/skel/.config" -type d -exec chmod 0755 {} + -exec chmod a-s {} +
+find "$ROOT/etc/skel/.config" -type f -perm /111 -exec chmod 0755 {} + -exec chmod a-s {} +
+find "$ROOT/etc/skel/.config" -type f ! -perm /111 -exec chmod 0644 {} + -exec chmod a-s {} +
+
+echo "0230-afo-permissions: AFO path permissions normalized"

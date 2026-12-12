@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""All For One hardware report (read-only).
+
+Gathers CPU/architecture, kernel version, GPU, network devices, firmware
+status (fwupdmgr if present, else an honest "unavailable"), and
+missing-firmware hints from the kernel log, then prints a structured
+report as text or JSON (``--json``).
+
+Read-only by design: it never installs anything and never modifies the
+system. It only reads /proc, /sys, and log files, and runs read-only
+commands (lspci, dmesg, fwupdmgr get-devices). Anything it cannot read
+or run is reported as unavailable, never guessed at.
+
+Standard library only. Does not require root, though the kernel log may
+be restricted (kernel.dmesg_restrict) and /var/log/kern.log may not be
+readable; in that case the firmware-hint section says so.
+"""
+
+import argparse
+import json
+import platform
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+CPUINFO_PATH = "/proc/cpuinfo"
+NET_CLASS_PATH = "/sys/class/net"
+KERN_LOG_PATH = "/var/log/kern.log"
+
+# Kernel-log lines that mean "a driver asked for firmware and did not get it".
+_FIRMWARE_HINT_PATTERNS = (
+    # "iwlwifi 0000:00:14.3: Direct firmware load for iwlwifi-*.ucode failed with error -2"
+    re.compile(r"Direct firmware load for (?P<file>\S+) failed"),
+    # "firmware: failed to load iwlwifi-*.ucode (-2)"
+    re.compile(r"firmware: failed to load (?P<file>\S+)"),
+    # "rtlwifi: firmware file rtlwifi/... not found" style lines
+    re.compile(r"firmware file (?P<file>\S+) not found"),
+    # Generic "missing firmware" wording from some drivers.
+    re.compile(r"missing firmware", re.IGNORECASE),
+)
+
+
+def read_text_file(path):
+    """Return a file's text, or None if it cannot be read."""
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except (OSError, ValueError):
+        return None
+
+
+def run_command(argv):
+    """Run a read-only command; return stdout, or None on any failure."""
+    try:
+        result = subprocess.run(
+            argv,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout
+
+
+def parse_cpuinfo(text):
+    """Extract CPU model and core count from /proc/cpuinfo text."""
+    model = None
+    cores = 0
+    for line in text.splitlines():
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        key = key.strip()
+        value = value.strip()
+        if key == "processor":
+            cores += 1
+        elif key == "model name" and model is None:
+            model = value
+        elif key in ("Hardware", "Model") and model is None:
+            # ARM /proc/cpuinfo has no "model name"; "Hardware" or
+            # "Model" is the closest equivalent.
+            model = value
+    return {"model": model, "cores": cores}
+
+
+# lspci line: "00:02.0 VGA compatible controller: Intel Corporation ..."
+_LSPCI_RE = re.compile(
+    r"^(?P<slot>[0-9a-fA-F:.]+)\s+"
+    r"(?P<class>[^:]+):\s+"
+    r"(?P<description>.+)$"
+)
+
+_GPU_CLASSES = ("VGA compatible controller", "3D controller", "Display controller")
+_NET_CLASSES = ("Network controller", "Ethernet controller")
+
+
+def parse_lspci(text):
+    """Parse lspci output into device records.
+
+    Each record: {"slot", "class", "description"}. Lines that do not
+    match the lspci format are skipped.
+    """
+    devices = []
+    for line in text.splitlines():
+        match = _LSPCI_RE.match(line.strip())
+        if match:
+            devices.append(match.groupdict())
+    return devices
+
+
+def _devices_of_class(devices, classes):
+    return [d for d in devices if d["class"] in classes]
+
+
+def parse_dmesg_firmware_hints(text):
+    """Find missing-firmware hints in kernel-log text.
+
+    Returns a list of {"firmware_file" (or None), "line"} records, one
+    per matching line, in log order. Duplicates are kept: a repeated
+    failure is itself information.
+    """
+    hints = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        for pattern in _FIRMWARE_HINT_PATTERNS:
+            match = pattern.search(line)
+            if match:
+                hints.append(
+                    {
+                        "firmware_file": match.groupdict().get("file"),
+                        "line": line,
+                    }
+                )
+                break
+    return hints
+
+
+def parse_fwupdmgr_json(text):
+    """Parse `fwupdmgr get-devices --json` output.
+
+    Returns a list of {"name", "version", "update_available"} records.
+    Anything unparseable yields an empty list (the caller reports the
+    raw status separately); this function never raises on bad input.
+    """
+    try:
+        data = json.loads(text)
+    except (ValueError, TypeError):
+        return []
+    devices = []
+    for entry in data.get("Devices", []) or []:
+        if not isinstance(entry, dict):
+            continue
+        devices.append(
+            {
+                "name": entry.get("Name"),
+                "version": entry.get("Version"),
+                "update_available": bool(entry.get("UpdateAvailable")),
+            }
+        )
+    return devices
+
+
+def read_kernel_log(dmesg_text=None, kern_log_text=None):
+    """Return (source, text) for the kernel log, or ("unavailable", None).
+
+    Prefers live dmesg output, then /var/log/kern.log. Callers may pass
+    text directly (used by tests); pass None to read live.
+    """
+    if dmesg_text is not None:
+        return ("dmesg", dmesg_text)
+    live = run_command(["dmesg"])
+    if live:
+        return ("dmesg", live)
+    if kern_log_text is not None:
+        return ("kern.log", kern_log_text)
+    logged = read_text_file(KERN_LOG_PATH)
+    if logged:
+        return ("kern.log", logged)
+    return ("unavailable", None)
+
+
+def list_network_interfaces(net_path=NET_CLASS_PATH):
+    """List non-loopback network interfaces from /sys/class/net."""
+    try:
+        names = sorted(p.name for p in Path(net_path).iterdir())
+    except OSError:
+        return []
+    interfaces = []
+    for name in names:
+        if name == "lo":
+            continue
+        operstate = read_text_file(str(Path(net_path) / name / "operstate"))
+        driver_link = Path(net_path) / name / "device" / "driver"
+        driver = None
+        # resolve() does not raise for a dangling/missing link, so check
+        # the symlink exists first; otherwise the path's own name
+        # ("driver") would be reported as the driver.
+        if driver_link.is_symlink():
+            try:
+                driver = driver_link.resolve().name
+            except OSError:
+                driver = None
+        interfaces.append(
+            {
+                "name": name,
+                "state": (operstate or "").strip() or None,
+                "driver": driver,
+            }
+        )
+    return interfaces
+
+
+def collect(
+    cpuinfo_text=None,
+    lspci_text=None,
+    dmesg_text=None,
+    kern_log_text=None,
+    fwupdmgr_json_text=None,
+    fwupdmgr_available=None,
+    arch=None,
+    kernel=None,
+):
+    """Gather the hardware report.
+
+    Parameters with a None default are read live; pass explicit values
+    (including empty strings) to override, which is how the tests feed
+    faked command output without touching real hardware.
+    """
+    if cpuinfo_text is None:
+        cpuinfo_text = read_text_file(CPUINFO_PATH) or ""
+    cpu = parse_cpuinfo(cpuinfo_text)
+
+    if lspci_text is None:
+        lspci_text = run_command(["lspci"]) or ""
+    pci_devices = parse_lspci(lspci_text)
+
+    log_source, log_text = read_kernel_log(
+        dmesg_text=dmesg_text, kern_log_text=kern_log_text
+    )
+    firmware_hints = (
+        parse_dmesg_firmware_hints(log_text) if log_text is not None else []
+    )
+
+    if fwupdmgr_available is None:
+        fwupdmgr_available = shutil.which("fwupdmgr") is not None
+    if not fwupdmgr_available:
+        firmware_status = {
+            "status": "unavailable",
+            "reason": "fwupdmgr not installed",
+            "devices": [],
+        }
+    else:
+        if fwupdmgr_json_text is None:
+            fwupdmgr_json_text = run_command(
+                ["fwupdmgr", "get-devices", "--json"]
+            )
+        if fwupdmgr_json_text is None:
+            firmware_status = {
+                "status": "unavailable",
+                "reason": "fwupdmgr get-devices failed",
+                "devices": [],
+            }
+        else:
+            firmware_status = {
+                "status": "ok",
+                "reason": None,
+                "devices": parse_fwupdmgr_json(fwupdmgr_json_text),
+            }
+
+    return {
+        "tool": "afo-hardware-report",
+        "architecture": arch or platform.machine(),
+        "kernel": kernel or platform.release(),
+        "cpu": cpu,
+        "gpu": _devices_of_class(pci_devices, _GPU_CLASSES),
+        "network_controllers": _devices_of_class(pci_devices, _NET_CLASSES),
+        "network_interfaces": list_network_interfaces(),
+        "firmware": firmware_status,
+        "kernel_log_source": log_source,
+        "missing_firmware_hints": firmware_hints,
+    }
+
+
+def render_text(report):
+    """Render the report as human-readable text."""
+    lines = [
+        "All For One hardware report",
+        f"Architecture: {report['architecture']}",
+        f"Kernel: {report['kernel']}",
+        f"CPU: {report['cpu']['model'] or 'unknown'} "
+        f"({report['cpu']['cores']} core(s) seen in /proc/cpuinfo)",
+        "",
+        "GPU:",
+    ]
+    if report["gpu"]:
+        for device in report["gpu"]:
+            lines.append(
+                f"  {device['slot']} {device['class']}: {device['description']}"
+            )
+    else:
+        lines.append("  none detected (no VGA/3D/display controller in lspci)")
+    lines.append("")
+    lines.append("Network controllers:")
+    if report["network_controllers"]:
+        for device in report["network_controllers"]:
+            lines.append(
+                f"  {device['slot']} {device['class']}: {device['description']}"
+            )
+    else:
+        lines.append("  none detected")
+    lines.append("")
+    lines.append("Network interfaces:")
+    if report["network_interfaces"]:
+        for iface in report["network_interfaces"]:
+            lines.append(
+                f"  {iface['name']}: state={iface['state'] or 'unknown'} "
+                f"driver={iface['driver'] or 'unknown'}"
+            )
+    else:
+        lines.append("  none detected")
+    lines.append("")
+    firmware = report["firmware"]
+    if firmware["status"] == "ok":
+        lines.append("Firmware (fwupd):")
+        if firmware["devices"]:
+            for device in firmware["devices"]:
+                update = (
+                    "update available"
+                    if device["update_available"]
+                    else "up to date"
+                )
+                lines.append(
+                    f"  {device['name'] or 'unknown device'} "
+                    f"({device['version'] or 'unknown version'}): {update}"
+                )
+        else:
+            lines.append("  fwupd reports no devices")
+    else:
+        lines.append(f"Firmware (fwupd): unavailable — {firmware['reason']}")
+    lines.append("")
+    lines.append(f"Kernel log source: {report['kernel_log_source']}")
+    if report["kernel_log_source"] == "unavailable":
+        lines.append(
+            "Missing-firmware hints: unavailable (kernel log not readable)"
+        )
+    elif report["missing_firmware_hints"]:
+        lines.append("Missing-firmware hints:")
+        for hint in report["missing_firmware_hints"]:
+            file_part = (
+                f" [{hint['firmware_file']}]" if hint["firmware_file"] else ""
+            )
+            lines.append(f"  {hint['line']}{file_part}")
+    else:
+        lines.append("Missing-firmware hints: none found in the kernel log")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Print a read-only All For One hardware report"
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="print the report as JSON"
+    )
+    args = parser.parse_args(argv)
+    report = collect()
+    if args.json:
+        print(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        print(render_text(report), end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

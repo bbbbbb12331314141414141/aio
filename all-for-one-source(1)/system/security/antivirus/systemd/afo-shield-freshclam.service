@@ -1,0 +1,26 @@
+# afo-shield-freshclam.service — AFO Shield signature update (one shot).
+#
+# AFO-original systemd unit. Runs Debian's freshclam once to download
+# the latest signature databases into /var/lib/clamav, then reloads
+# clamd so the new signatures take effect. Triggered by
+# afo-shield-freshclam.timer (every 6 hours). It replaces Debian's
+# scheduling, not Debian's binaries: Debian ships
+# clamav-freshclam.service (a persistent freshclam -d daemon) and
+# clamav-freshclam-once.timer (daily), both disabled by default;
+# they stay disabled on the AFO image so only this timer updates
+# the databases.
+[Unit]
+Description=AFO Shield signature database update (freshclam, one shot)
+Documentation=man:freshclam(1) man:freshclam.conf(5) https://docs.clamav.net/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/freshclam
+# Reload clamd with the new databases; harmless when clamd is not
+# running (the reload is skipped then).
+ExecStartPost=/bin/sh -c 'systemctl is-active --quiet clamav-daemon.service && systemctl reload clamav-daemon.service || true'
+
+[Install]
+WantedBy=multi-user.target

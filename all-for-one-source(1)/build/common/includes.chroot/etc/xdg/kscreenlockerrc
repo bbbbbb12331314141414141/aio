@@ -1,0 +1,16 @@
+# All For One — do not auto-lock the screen in the live session.
+#
+# The live boot test showed the stock Plasma lock screen engaging before
+# the desktop had even painted (very slow under emulation), leaving the
+# live user facing a lock prompt for a session they never locked. The
+# live session is a try-before-install environment with no password to
+# protect, so automatic locking is off by default. Manual locking
+# (Meta+L / menu) still works. This is a live-image default (system-wide
+# XDG default, mirrored in /etc/skel/.config/kscreenlockerrc); whether
+# an installed system keeps autolock off is a separate choice for the
+# installer/first-run setup.
+# Key verified against the shipped libkscreenlocker6 6.3.5 /
+# kcm_screenlocker in the Debian Trixie chroot: file kscreenlockerrc,
+# group [Daemon], key Autolock.
+[Daemon]
+Autolock=false

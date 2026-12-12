@@ -1,0 +1,13 @@
+# All For One — stock KDE Welcome Center (plasma-welcome) defaults.
+#
+# The plasma-welcome kded module shows its first-run tour whenever
+# LastSeenVersion is empty, and its post-update page after a Plasma
+# upgrade unless ShowUpdatePage is false. Seeding LastSeenVersion with
+# the Plasma version the image ships (6.3.6) and disabling the update
+# page means the module has nothing to show even if it loads. This is
+# the second layer behind /etc/xdg/kded6rc (which stops the module
+# loading at all); the AFO Welcome Center is the first-run experience
+# instead, via /etc/xdg/autostart/afo-welcome.desktop.
+[General]
+LastSeenVersion=6.3.6
+ShowUpdatePage=false

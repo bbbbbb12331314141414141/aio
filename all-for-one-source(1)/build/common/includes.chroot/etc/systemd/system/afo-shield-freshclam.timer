@@ -1,0 +1,19 @@
+# afo-shield-freshclam.timer — AFO Shield signature update schedule.
+#
+# AFO-original systemd timer. Updates the ClamAV signature databases
+# every 6 hours (more often than Debian's daily
+# clamav-freshclam-once.timer, which AFO disables). Persistent so a
+# missed run (machine off) is caught up at boot. Randomized delay
+# spreads load on ClamAV's mirrors.
+[Unit]
+Description=AFO Shield signature database update, every 6 hours
+
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:00
+AccuracySec=10min
+RandomizedDelaySec=15min
+Persistent=true
+Unit=afo-shield-freshclam.service
+
+[Install]
+WantedBy=timers.target

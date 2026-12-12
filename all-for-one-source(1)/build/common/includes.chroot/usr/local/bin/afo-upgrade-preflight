@@ -1,0 +1,682 @@
+#!/usr/bin/env python3
+"""AFO upgrade preflight — read-only checks run BEFORE a Debian release upgrade.
+
+All For One (AFO) is Debian-based. Debian maintains the kernel, base system,
+KDE Plasma, drivers, firmware, applications and security updates; AFO must
+not fork, patch, rebuild, replace or shadow Debian packages. This script
+therefore never performs an upgrade and never modifies APT sources, package
+state or any system file. It only inspects the system and reports, per
+check, whether the machine is ready for an in-place release upgrade
+(trixie -> forky -> future stable).
+
+Checks
+-------
+1. disk-space      enough free space on / (and /boot when separate)
+2. apt-sources     APT sources are codename-pinned and consistent
+3. packages-held   no held packages
+4. packages-broken no broken / half-configured packages, no pending dpkg work
+5. network         Debian mirrors are reachable
+6. afo-inventory   AFO identity file and AFO-owned-files inventory exist
+7. power           AC power (or a VM / desktop with no battery)
+8. snapshot        a package-state snapshot and a backup point exist
+
+Exit codes: 0 = every check passed (warnings allowed),
+            1 = at least one check failed,
+            2 = usage error.
+
+Usage:
+    afo-upgrade-preflight [--release trixie] [--target forky]
+                          [--min-free-gb 10] [--json] [--report PATH]
+                          [--sources-dir DIR] [--snapshot-dir DIR]
+                          [--backup-marker PATH] [--inventory PATH]
+
+The script is stdlib-only. Every check is written so tests can inject fakes
+(see tests/test_upgrade_preflight.py); on a real system it reads the live
+paths under /etc/apt, /var/lib/afo and /sys/class/power_supply.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+
+#: Default minimum free space on the root filesystem, in GiB.
+#: A release upgrade downloads several GiB of .deb files, dpkg needs roughly
+#: as much again to unpack them, and the kernel/initramfs rebuild plus logs
+#: need headroom on top. 10 GiB leaves a safe margin on a desktop install
+#: and still leaves room for the pre-upgrade snapshot.
+DEFAULT_MIN_FREE_GB = 10.0
+
+#: Minimum free space on /boot when it is a separate filesystem, in MiB.
+#: A new kernel + initramfs pair is tens of MiB; 200 MiB keeps two kernel
+#: generations plus the new one.
+MIN_BOOT_FREE_MB = 200
+
+#: Suite names that mean "whatever release this word currently points at".
+#: AFO pins codenames, never these: a suite-pinned system would silently
+#: jump to the next stable the moment Debian releases it, with no preflight,
+#: no snapshot and no chance to re-apply AFO branding first.
+SUITE_NAMES = {"stable", "oldstable", "oldoldstable", "testing",
+               "unstable", "experimental", "sid"}
+
+#: Hosts that are part of Debian itself. Anything else is a third-party
+#: repository: not forbidden, but it can break a release upgrade, so it is
+#: reported as a warning.
+DEBIAN_HOSTS = {"deb.debian.org", "security.debian.org", "ftp.debian.org",
+                "deb.debian.org.", "security.debian.org."}
+
+#: Files that must exist inside the snapshot directory for the snapshot
+#: check to pass. The snapshot itself is created by the operator (or a
+#: future afo-upgrade-snapshot helper) — this script only verifies it.
+SNAPSHOT_REQUIRED = ("dpkg-selections.txt", "apt-sources", "afo-owned-files.txt")
+
+DEBIAN_MIRRORS = ("https://deb.debian.org/debian/",
+                  "https://security.debian.org/debian-security/")
+
+
+# ---------------------------------------------------------------------------
+# Result plumbing
+# ---------------------------------------------------------------------------
+
+@dataclass
+class CheckResult:
+    check_id: str
+    name: str
+    status: str  # "pass" | "fail" | "warn"
+    detail: str
+
+    def to_dict(self):
+        return {"id": self.check_id, "name": self.name,
+                "status": self.status, "detail": self.detail}
+
+
+@dataclass
+class Env:
+    """Everything a check needs, injectable so tests can fake the system."""
+    release: str = "trixie"
+    target: str = "forky"
+    min_free_gb: float = DEFAULT_MIN_FREE_GB
+    sources_list: Path = Path("/etc/apt/sources.list")
+    sources_dir: Path = Path("/etc/apt/sources.list.d")
+    snapshot_dir: Path = Path("/var/lib/afo/upgrade/snapshot")
+    backup_marker: Path = Path("/var/lib/afo/upgrade/backup-point.txt")
+    inventory_file: Path = Path("/var/lib/afo/owned-files.txt")
+    afo_release_file: Path = Path("/etc/afo-release")
+    power_supply_dir: Path = Path("/sys/class/power_supply")
+    root_path: Path = Path("/")
+    boot_path: Path = Path("/boot")
+    run_cmd: object = None          # fn(argv) -> (returncode, stdout, stderr)
+    disk_usage: object = None       # fn(path) -> (total, used, free) bytes
+    http_head: object = None        # fn(url) -> True/False (reachable)
+    detect_virt: object = None      # fn() -> str, e.g. "kvm" or "none"
+
+    def __post_init__(self):
+        if self.run_cmd is None:
+            self.run_cmd = _default_run_cmd
+        if self.disk_usage is None:
+            self.disk_usage = _default_disk_usage
+        if self.http_head is None:
+            self.http_head = _default_http_head
+        if self.detect_virt is None:
+            self.detect_virt = _default_detect_virt
+
+
+def _default_run_cmd(argv):
+    try:
+        proc = subprocess.run(argv, text=True, capture_output=True,
+                              timeout=60, check=False)
+        return proc.returncode, proc.stdout, proc.stderr
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 127, "", str(exc)
+
+
+def _default_disk_usage(path):
+    usage = shutil.disk_usage(str(path))
+    return usage.total, usage.used, usage.free
+
+
+def _default_http_head(url):
+    try:
+        req = urllib.request.Request(url, method="HEAD")
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return resp.status < 400
+    except Exception:
+        return False
+
+
+def _default_detect_virt():
+    rc, out, _ = _default_run_cmd(["systemd-detect-virt"])
+    if rc != 0:
+        return "unknown"
+    return out.strip() or "none"
+
+
+# ---------------------------------------------------------------------------
+# Check 1: disk space
+# ---------------------------------------------------------------------------
+
+def check_disk_space(env):
+    """Free space on / (default 10 GiB) and on /boot when separate."""
+    try:
+        _total, _used, free = env.disk_usage(env.root_path)
+    except OSError as exc:
+        return CheckResult("disk-space", "Free disk space", "fail",
+                           f"could not read disk usage for {env.root_path}: {exc}")
+    free_gb = free / (1024 ** 3)
+    problems = []
+    if free_gb < env.min_free_gb:
+        problems.append(
+            f"only {free_gb:.1f} GiB free on {env.root_path} "
+            f"(need >= {env.min_free_gb:.0f} GiB)")
+    # /boot check only when it is a genuinely separate mount.
+    try:
+        boot_separate = os.path.ismount(str(env.boot_path))
+    except OSError:
+        boot_separate = False
+    if boot_separate:
+        try:
+            _t, _u, boot_free = env.disk_usage(env.boot_path)
+            boot_free_mb = boot_free / (1024 ** 2)
+            if boot_free_mb < MIN_BOOT_FREE_MB:
+                problems.append(
+                    f"only {boot_free_mb:.0f} MiB free on /boot "
+                    f"(need >= {MIN_BOOT_FREE_MB} MiB for a new kernel/initramfs)")
+        except OSError as exc:
+            problems.append(f"could not read disk usage for /boot: {exc}")
+    if problems:
+        return CheckResult("disk-space", "Free disk space", "fail",
+                           "; ".join(problems))
+    detail = (f"{free_gb:.1f} GiB free on {env.root_path} "
+              f"(need >= {env.min_free_gb:.0f} GiB)")
+    if boot_separate:
+        detail += "; /boot is a separate filesystem and has enough room"
+    return CheckResult("disk-space", "Free disk space", "pass", detail)
+
+
+# ---------------------------------------------------------------------------
+# Check 2: APT sources — codename-pinned and consistent
+# ---------------------------------------------------------------------------
+
+def _parse_one_line_sources(text, origin):
+    """Parse classic one-line .list entries. Yields (origin, uri, [suites])."""
+    entries = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if parts[0] not in ("deb", "deb-src"):
+            continue
+        idx = 1
+        if idx < len(parts) and parts[idx].startswith("["):
+            # Options block, e.g. [arch=amd64 signed-by=...]; may span tokens.
+            while idx < len(parts) and not parts[idx].endswith("]"):
+                idx += 1
+            idx += 1
+        if idx + 1 >= len(parts):
+            continue
+        uri, suite = parts[idx], parts[idx + 1]
+        entries.append((origin, uri, [suite]))
+    return entries
+
+
+def _parse_deb822_sources(text, origin):
+    """Parse deb822 .sources entries. Yields (origin, uri, [suites])."""
+    entries = []
+    current = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            if current:
+                entries.append(current)
+                current = {}
+            continue
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        current[key.strip().lower()] = value.strip()
+    if current:
+        entries.append(current)
+    out = []
+    for stanza in entries:
+        uris = stanza.get("uris", "").split()
+        suites = stanza.get("suites", "").split()
+        if uris and suites:
+            out.append((origin, uris[0], suites))
+    return out
+
+
+def collect_apt_sources(env):
+    """Return (entries, read_errors); entries are (origin, uri, [suites])."""
+    entries, errors = [], []
+    candidates = []
+    if env.sources_list.is_file():
+        candidates.append((env.sources_list, "list"))
+    if env.sources_dir.is_dir():
+        for path in sorted(env.sources_dir.iterdir()):
+            if path.suffix in (".list", ".sources"):
+                candidates.append((path, path.suffix.lstrip(".")))
+    for path, kind in candidates:
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            errors.append(f"{path}: {exc}")
+            continue
+        if kind == "sources":
+            entries.extend(_parse_deb822_sources(text, str(path)))
+        else:
+            entries.extend(_parse_one_line_sources(text, str(path)))
+    return entries, errors
+
+
+def allowed_suites(release):
+    """Suites a codename-pinned system may reference for one release."""
+    return {release, f"{release}-updates", f"{release}-security",
+            f"{release}-backports"}
+
+
+def check_apt_sources(env):
+    """APT sources must be codename-pinned, consistent, and Debian-only-ish."""
+    entries, errors = collect_apt_sources(env)
+    if errors:
+        return CheckResult("apt-sources", "APT sources codename-pinned",
+                           "fail", "; ".join(errors))
+    if not entries:
+        return CheckResult("apt-sources", "APT sources codename-pinned",
+                           "fail",
+                           "no APT source entries found under "
+                           f"{env.sources_list} / {env.sources_dir}")
+    allowed = allowed_suites(env.release)
+    failures, warnings = [], []
+    seen_codenames = set()
+    for origin, uri, suites in entries:
+        host = uri.split("://", 1)[-1].split("/", 1)[0].lower()
+        if host not in DEBIAN_HOSTS:
+            warnings.append(f"third-party repository in {origin}: {uri}")
+        for suite in suites:
+            if suite in SUITE_NAMES:
+                failures.append(
+                    f"suite-pinned source in {origin}: suite {suite!r} "
+                    f"(pin the codename {env.release!r} instead)")
+            elif suite not in allowed:
+                failures.append(
+                    f"unexpected suite in {origin}: {suite!r} "
+                    f"(expected {env.release} and its -updates/-security "
+                    f"suites)")
+            else:
+                seen_codenames.add(suite.split("-")[0])
+    if len(seen_codenames) > 1:
+        failures.append(
+            "mixed release codenames across APT sources: "
+            + ", ".join(sorted(seen_codenames)))
+    if failures:
+        return CheckResult("apt-sources", "APT sources codename-pinned",
+                           "fail", "; ".join(failures))
+    detail = (f"{len(entries)} source entries, all pinned to "
+              f"{env.release} (+ -updates/-security)")
+    if warnings:
+        detail += "; " + "; ".join(warnings)
+        return CheckResult("apt-sources", "APT sources codename-pinned",
+                           "warn", detail)
+    return CheckResult("apt-sources", "APT sources codename-pinned",
+                       "pass", detail)
+
+
+# ---------------------------------------------------------------------------
+# Checks 3 & 4: held / broken / half-configured packages
+# ---------------------------------------------------------------------------
+
+def parse_dpkg_selections(text):
+    """Package names whose selection state is 'hold'."""
+    held = []
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[-1] == "hold":
+            held.append(parts[0])
+    return held
+
+
+#: dpkg -l status letters (2nd column) that mean the package is not cleanly
+#: installed: F half-configured, H half-installed, U unpacked.
+BAD_DPKG_STATUS = {"F", "H", "U"}
+#: W triggers-awaiting / T triggers-pending: not broken, but unfinished work.
+PENDING_DPKG_STATUS = {"W", "T"}
+
+
+def parse_dpkg_list(text):
+    """Return (broken, pending) package names from `dpkg -l` output."""
+    broken, pending = [], []
+    for line in text.splitlines():
+        if len(line) < 5 or line[0] not in "uihrp":
+            continue
+        status = line[1]
+        name = line[4:].split(None, 1)[0] if len(line) > 4 else ""
+        if status in BAD_DPKG_STATUS:
+            broken.append(name)
+        elif status in PENDING_DPKG_STATUS:
+            pending.append(name)
+    return broken, pending
+
+
+def check_packages_held(env):
+    rc, out, err = env.run_cmd(["dpkg", "--get-selections"])
+    if rc != 0:
+        return CheckResult("packages-held", "No held packages", "fail",
+                           f"dpkg --get-selections failed: {err.strip()}")
+    held = parse_dpkg_selections(out)
+    if held:
+        return CheckResult(
+            "packages-held", "No held packages", "fail",
+            f"{len(held)} held package(s): {', '.join(held[:10])}"
+            + (" ..." if len(held) > 10 else "")
+            + " — unhold or resolve before upgrading")
+    return CheckResult("packages-held", "No held packages", "pass",
+                       "no packages on hold")
+
+
+def check_packages_broken(env):
+    failures, warnings = [], []
+    rc, out, err = env.run_cmd(["dpkg", "--audit"])
+    if rc != 0:
+        failures.append(f"dpkg --audit failed: {err.strip()}")
+    elif out.strip():
+        failures.append("dpkg --audit reports packages needing attention: "
+                        + " ".join(out.split())[:300])
+    rc, out, err = env.run_cmd(["dpkg", "-l"])
+    if rc != 0:
+        failures.append(f"dpkg -l failed: {err.strip()}")
+    else:
+        broken, pending = parse_dpkg_list(out)
+        if broken:
+            failures.append(
+                f"{len(broken)} broken/half-configured package(s): "
+                + ", ".join(broken[:10]))
+        if pending:
+            warnings.append(
+                f"{len(pending)} package(s) with triggers pending: "
+                + ", ".join(pending[:10]))
+    if failures:
+        return CheckResult("packages-broken",
+                           "No broken / half-configured packages", "fail",
+                           "; ".join(failures))
+    detail = "dpkg --audit clean, no half-configured packages"
+    if warnings:
+        detail += "; " + "; ".join(warnings)
+        return CheckResult("packages-broken",
+                           "No broken / half-configured packages", "warn",
+                           detail)
+    return CheckResult("packages-broken",
+                       "No broken / half-configured packages", "pass", detail)
+
+
+# ---------------------------------------------------------------------------
+# Check 5: network reachability to Debian
+# ---------------------------------------------------------------------------
+
+def check_network(env):
+    unreachable = [url for url in DEBIAN_MIRRORS if not env.http_head(url)]
+    if unreachable:
+        return CheckResult(
+            "network", "Debian mirrors reachable", "fail",
+            "unreachable: " + ", ".join(unreachable)
+            + " — the upgrade cannot download packages")
+    return CheckResult("network", "Debian mirrors reachable", "pass",
+                       "deb.debian.org and security.debian.org reachable")
+
+
+# ---------------------------------------------------------------------------
+# Check 6: AFO identity + owned-files inventory
+# ---------------------------------------------------------------------------
+
+def check_afo_inventory(env):
+    failures, warnings = [], []
+    inventory_detail = ""
+    if not env.afo_release_file.is_file():
+        failures.append(f"{env.afo_release_file} missing — cannot confirm "
+                        "this is an AFO system")
+    else:
+        try:
+            text = env.afo_release_file.read_text(encoding="utf-8")
+            if "ID=afo" not in text:
+                failures.append(f"{env.afo_release_file} does not identify "
+                                "the system as AFO (no ID=afo)")
+        except OSError as exc:
+            failures.append(f"cannot read {env.afo_release_file}: {exc}")
+    if not env.inventory_file.is_file():
+        failures.append(f"AFO-owned-files inventory missing: "
+                        f"{env.inventory_file} — the upgrade cannot tell "
+                        "AFO branding/config apart from Debian files")
+    else:
+        try:
+            listed = [ln.strip() for ln in
+                      env.inventory_file.read_text(encoding="utf-8").splitlines()
+                      if ln.strip() and not ln.strip().startswith("#")]
+        except OSError as exc:
+            failures.append(f"cannot read {env.inventory_file}: {exc}")
+            listed = []
+        if not listed:
+            failures.append(f"{env.inventory_file} is empty")
+        else:
+            missing = [p for p in listed if not Path(p).exists()]
+            if missing:
+                warnings.append(
+                    f"{len(missing)} of {len(listed)} inventoried AFO paths "
+                    f"are absent on disk (e.g. {missing[0]})")
+            inventory_detail = (f"{len(listed)} AFO-owned paths inventoried, "
+                                f"{len(listed) - len(missing)} present")
+    if failures:
+        return CheckResult("afo-inventory", "AFO-owned files inventory",
+                           "fail", "; ".join(failures))
+    detail = "AFO identity confirmed (/etc/afo-release, ID=afo)"
+    if inventory_detail:
+        detail += "; " + inventory_detail
+    if warnings:
+        detail += "; " + "; ".join(warnings)
+        return CheckResult("afo-inventory", "AFO-owned files inventory",
+                           "warn", detail)
+    return CheckResult("afo-inventory", "AFO-owned files inventory",
+                       "pass", detail)
+
+
+# ---------------------------------------------------------------------------
+# Check 7: power — AC, VM, or desktop without a battery
+# ---------------------------------------------------------------------------
+
+def check_power(env):
+    virt = env.detect_virt()
+    if virt not in ("none", "unknown"):
+        return CheckResult(
+            "power", "AC power / VM", "pass",
+            f"running under {virt} virtualization — no battery risk; "
+            "the host still must not lose power mid-upgrade")
+    try:
+        supplies = sorted(env.power_supply_dir.iterdir())
+    except OSError:
+        supplies = []
+    batteries = []
+    ac_online = False
+    for supply in supplies:
+        try:
+            kind = (supply / "type").read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if kind == "Battery":
+            batteries.append(supply.name)
+        elif kind == "Mains":
+            try:
+                ac_online = (supply / "online").read_text(
+                    encoding="utf-8").strip() == "1"
+            except OSError:
+                pass
+    if not batteries:
+        return CheckResult("power", "AC power / VM", "pass",
+                           "no battery detected (desktop) — nothing to drain")
+    if ac_online:
+        return CheckResult("power", "AC power / VM", "pass",
+                           "on AC power with battery present")
+    return CheckResult(
+        "power", "AC power / VM", "fail",
+        "on battery power — plug into AC before upgrading; a power loss "
+        "mid-upgrade can leave the system half-upgraded with no automatic "
+        "rollback")
+
+
+# ---------------------------------------------------------------------------
+# Check 8: package-state snapshot + backup point exist
+# ---------------------------------------------------------------------------
+
+def check_snapshot(env):
+    missing, present = [], []
+    if not env.snapshot_dir.is_dir():
+        return CheckResult(
+            "snapshot", "Snapshot and backup point exist", "fail",
+            f"snapshot directory missing: {env.snapshot_dir} — create it "
+            "before upgrading (see docs/development/UPGRADE_PATH.md)")
+    for name in SNAPSHOT_REQUIRED:
+        if (env.snapshot_dir / name).exists():
+            present.append(name)
+        else:
+            missing.append(name)
+    if not env.backup_marker.is_file():
+        missing.append(f"backup point marker {env.backup_marker}")
+    else:
+        present.append("backup-point.txt")
+    if missing:
+        return CheckResult(
+            "snapshot", "Snapshot and backup point exist", "fail",
+            "missing: " + ", ".join(missing)
+            + " — without a snapshot and a backup point there is no "
+            "known-good state to recover from")
+    return CheckResult("snapshot", "Snapshot and backup point exist", "pass",
+                       "snapshot complete (" + ", ".join(present) + ")")
+
+
+# ---------------------------------------------------------------------------
+# Runner
+# ---------------------------------------------------------------------------
+
+ALL_CHECKS = (
+    check_disk_space,
+    check_apt_sources,
+    check_packages_held,
+    check_packages_broken,
+    check_network,
+    check_afo_inventory,
+    check_power,
+    check_snapshot,
+)
+
+
+def run_all(env):
+    """Run every check; returns a list of CheckResult."""
+    return [fn(env) for fn in ALL_CHECKS]
+
+
+def summarize(results):
+    failed = sum(1 for r in results if r.status == "fail")
+    warned = sum(1 for r in results if r.status == "warn")
+    return failed, warned
+
+
+def render_text(results, env):
+    lines = [f"AFO upgrade preflight — {env.release} -> {env.target}",
+             ""]
+    for r in results:
+        lines.append(f"[{r.status.upper():4}] {r.check_id}: {r.detail}")
+    failed, warned = summarize(results)
+    lines.append("")
+    if failed:
+        lines.append(f"Result: FAIL — {failed} check(s) failed"
+                     + (f", {warned} warning(s)" if warned else "")
+                     + ". Do not start the upgrade.")
+    elif warned:
+        lines.append(f"Result: PASS with {warned} warning(s) — review them, "
+                     "then the upgrade may proceed.")
+    else:
+        lines.append("Result: PASS — all preflight checks passed.")
+    return "\n".join(lines) + "\n"
+
+
+def render_json(results, env):
+    failed, warned = summarize(results)
+    return json.dumps({
+        "tool": "afo-upgrade-preflight",
+        "release": env.release,
+        "target": env.target,
+        "overall": "fail" if failed else "pass",
+        "failed": failed,
+        "warnings": warned,
+        "checks": [r.to_dict() for r in results],
+    }, indent=2) + "\n"
+
+
+def build_arg_parser():
+    parser = argparse.ArgumentParser(
+        description="AFO upgrade preflight: read-only checks before a "
+                    "Debian release upgrade. Never upgrades or modifies "
+                    "the system.")
+    parser.add_argument("--release", default="trixie",
+                        help="current Debian codename (default: trixie)")
+    parser.add_argument("--target", default="forky",
+                        help="target Debian codename (default: forky)")
+    parser.add_argument("--min-free-gb", type=float,
+                        default=DEFAULT_MIN_FREE_GB,
+                        help=f"minimum free GiB on / "
+                             f"(default: {DEFAULT_MIN_FREE_GB:.0f})")
+    parser.add_argument("--json", action="store_true",
+                        help="print the report as JSON")
+    parser.add_argument("--report", metavar="PATH",
+                        help="also write the report to this file")
+    parser.add_argument("--sources-list", type=Path,
+                        default=Path("/etc/apt/sources.list"))
+    parser.add_argument("--sources-dir", type=Path,
+                        default=Path("/etc/apt/sources.list.d"))
+    parser.add_argument("--snapshot-dir", type=Path,
+                        default=Path("/var/lib/afo/upgrade/snapshot"))
+    parser.add_argument("--backup-marker", type=Path,
+                        default=Path("/var/lib/afo/upgrade/backup-point.txt"))
+    parser.add_argument("--inventory", type=Path,
+                        default=Path("/var/lib/afo/owned-files.txt"))
+    parser.add_argument("--afo-release", type=Path,
+                        default=Path("/etc/afo-release"))
+    return parser
+
+
+def main(argv=None):
+    args = build_arg_parser().parse_args(argv)
+    env = Env(
+        release=args.release,
+        target=args.target,
+        min_free_gb=args.min_free_gb,
+        sources_list=args.sources_list,
+        sources_dir=args.sources_dir,
+        snapshot_dir=args.snapshot_dir,
+        backup_marker=args.backup_marker,
+        inventory_file=args.inventory,
+        afo_release_file=args.afo_release,
+    )
+    results = run_all(env)
+    output = render_json(results, env) if args.json else render_text(results, env)
+    sys.stdout.write(output)
+    if args.report:
+        try:
+            Path(args.report).write_text(output, encoding="utf-8")
+        except OSError as exc:
+            print(f"error: cannot write report {args.report}: {exc}",
+                  file=sys.stderr)
+            return 2
+    failed, _warned = summarize(results)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

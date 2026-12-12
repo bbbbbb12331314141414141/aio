@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Adrian Michael Vickery"
+            }
+        ],
+        "Category": "",
+        "Description": "All For One: Breeze Dark with the AFO hero-dark wallpaper",
+        "Id": "org.allforone.desktop",
+        "Name": "All For One"
+    }
+}

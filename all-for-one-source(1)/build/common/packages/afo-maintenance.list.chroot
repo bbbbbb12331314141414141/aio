@@ -1,0 +1,8 @@
+# AFO maintenance: automatic security updates (required).
+# unattended-upgrades is Debian trixie 2.12 (verified in the local trixie
+# APT lists fetched by the AMD64 live-build run, main/binary-amd64).
+# The "proposed" packages from docs/development/FUTURE_PROOFING.md
+# (apt-listchanges, needrestart, deja-dup, rsync, snapper, timeshift)
+# are deliberately NOT added here: they were recorded as proposed only,
+# and this wiring covers the required set.
+unattended-upgrades

@@ -1,0 +1,18 @@
+# Debian-maintained base and live system
+apt
+bash-completion
+ca-certificates
+curl
+dbus
+dosfstools
+efibootmgr
+initramfs-tools
+live-boot
+live-config
+live-config-systemd
+locales
+sudo
+systemd
+systemd-sysv
+udev
+wget

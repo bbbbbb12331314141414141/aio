@@ -1,0 +1,80 @@
+#!/bin/sh
+# 0220-afo-maintenance — wire AFO future-proofing maintenance
+# (unattended security updates + the three maintenance tools) into the
+# image. Runs in the chroot at build time, after the Debian packages are
+# installed. Debian package files are never modified: AFO ships only its
+# own files (via includes.chroot), creates only its own state directories
+# under /var/lib/afo/, and enables only the timers Debian's apt package
+# already ships. See docs/development/FUTURE_PROOFING.md,
+# docs/development/SUPPORT_LIFETIME.md and docs/development/UPGRADE_PATH.md.
+set -eu
+
+# --- 1. AFO state directories the maintenance tools expect ------------------
+# /var/lib/afo/upgrade/snapshot/ is the package-state snapshot convention
+# (dpkg-selections.txt, apt-sources/, afo-owned-files.txt) defined in
+# docs/development/UPGRADE_PATH.md section 3. No snapshot-creation tool
+# exists yet (afo-upgrade-snapshot is an open item), so only the
+# directories are created here — no snapshot content is invented.
+mkdir -p /var/lib/afo/upgrade/snapshot
+
+# --- 2. Make sure the AFO tools are executable ------------------------------
+# (live-build copies includes.chroot with cp -R; re-assert the modes here
+# so a lost executable bit can never ship a dead tool.)
+chmod 0755 /usr/local/bin/afo-upgrade-preflight \
+            /usr/local/bin/afo-hardware-report \
+            /usr/local/bin/afo-health
+
+# --- 3. Automatic security updates: timers ---------------------------------
+# The periodic runs are driven by the timers Debian's apt package ships:
+# apt-daily.timer refreshes package lists, apt-daily-upgrade.timer runs
+# unattended-upgrades. Both are enabled by default in the Debian image
+# (verified in the AMD64 live-build chroot: timers.target.wants contains
+# both). Enable them only if a future image ever ships them off — never
+# enable anything that would auto-install non-security updates, and never
+# touch any other timer. (The unattended-upgrades package itself ships no
+# systemd unit; the apt timers are the whole mechanism.)
+for timer in apt-daily.timer apt-daily-upgrade.timer; do
+    if [ ! -e "/etc/systemd/system/timers.target.wants/$timer" ]; then
+        systemctl enable "$timer"
+    fi
+done
+
+# --- 4. Verify the wiring landed; fail the build loudly if not -------------
+# unattended-upgrades installed (its own 50unattended-upgrades is the
+# marker), AFO drop-ins present with the policy lines, tools executable,
+# state directories present.
+[ -f /etc/apt/apt.conf.d/50unattended-upgrades ] || {
+    echo "0220-afo-maintenance: 50unattended-upgrades missing (unattended-upgrades not installed?)" >&2
+    exit 1
+}
+for dropin in 20afo-auto-upgrades 51afo-unattended-upgrades; do
+    [ -f "/etc/apt/apt.conf.d/$dropin" ] || {
+        echo "0220-afo-maintenance: /etc/apt/apt.conf.d/$dropin missing" >&2
+        exit 1
+    }
+done
+grep -qF 'APT::Periodic::Unattended-Upgrade "1";' \
+    /etc/apt/apt.conf.d/20afo-auto-upgrades || {
+    echo "0220-afo-maintenance: 20afo-auto-upgrades lacks Unattended-Upgrade \"1\"" >&2
+    exit 1
+}
+grep -qF 'Unattended-Upgrade::Automatic-Reboot "false";' \
+    /etc/apt/apt.conf.d/51afo-unattended-upgrades || {
+    echo "0220-afo-maintenance: 51afo-unattended-upgrades lacks Automatic-Reboot \"false\"" >&2
+    exit 1
+}
+grep -qF 'origin=Debian,codename=${distro_codename},label=Debian-Security' \
+    /etc/apt/apt.conf.d/51afo-unattended-upgrades || {
+    echo "0220-afo-maintenance: 51afo-unattended-upgrades lacks the security origin" >&2
+    exit 1
+}
+for tool in afo-upgrade-preflight afo-hardware-report afo-health; do
+    [ -x "/usr/local/bin/$tool" ] || {
+        echo "0220-afo-maintenance: /usr/local/bin/$tool missing or not executable" >&2
+        exit 1
+    }
+done
+[ -d /var/lib/afo/upgrade/snapshot ] || {
+    echo "0220-afo-maintenance: /var/lib/afo/upgrade/snapshot missing" >&2
+    exit 1
+}

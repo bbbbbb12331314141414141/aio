@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=AFO Store
+GenericName=Software Store
+Comment=Browse and install apps for All For One (Debian and Flathub)
+Exec=/usr/lib/afo/afo-store
+TryExec=/usr/lib/afo/afo-store
+Icon=afo-store
+Terminal=false
+Categories=System;PackageManager;Settings;
+Keywords=store;install;apps;software;debian;flatpak;
+StartupNotify=true

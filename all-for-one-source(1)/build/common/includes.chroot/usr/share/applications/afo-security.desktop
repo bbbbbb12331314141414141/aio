@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=AFO Shield
+GenericName=Antivirus
+Comment=Real-time and on-demand antivirus protection for All For One (ClamAV)
+Exec=/usr/bin/afo-security
+TryExec=/usr/bin/afo-security
+Icon=afo-security
+Terminal=false
+Categories=System;Security;Settings;
+Keywords=security;antivirus;clamav;shield;scan;quarantine;
+StartupNotify=true

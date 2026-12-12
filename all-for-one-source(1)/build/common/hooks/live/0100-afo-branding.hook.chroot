@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+# Initial AFO identity. This moves into the afo-branding package once the
+# AFO-original package repository exists. Debian packages are not modified
+# or rebuilt; this hook only sets AFO configuration in the live image.
+cat > /etc/os-release <<'EOF'
+PRETTY_NAME="All For One 0.1 Alpha (development)"
+NAME="All For One"
+VERSION_ID="0.1"
+VERSION="0.1 Alpha (development)"
+ID=afo
+ID_LIKE=debian
+EOF
+
+# firewalld.service is NOT enabled here: afo-firewall.service (enabled by
+# the 0210-afo-security hook) is the single control handle for the firewall.
+# It declares Wants=firewalld.service and its apply script starts firewalld
+# when needed, so enabling firewalld.service directly would start it with
+# its stock default zone before the AFO policy is applied.
+systemctl enable sddm.service NetworkManager.service bluetooth.service || true

@@ -1,0 +1,133 @@
+#!/bin/sh
+# afo-firewall-apply — apply or remove the AFO default firewall policy.
+#
+# AFO-original script, run as root by afo-firewall.service (and only
+# there, or by an administrator by hand). It never touches Debian
+# packages: it only drives the Debian-maintained firewalld and nftables
+# tools with AFO configuration.
+#
+#   afo-firewall-apply start   apply the default policy
+#   afo-firewall-apply stop    remove all filtering (firewall off)
+#
+# Start path:
+#   * firewalld present  -> start firewalld if needed, then make `afo`
+#     the permanent default zone (reload only if the zone changed).
+#   * no firewalld       -> load /etc/nftables/afo.nft with `nft -f`.
+# Stop path:
+#   * firewalld active   -> stop firewalld; firewalld flushes the kernel
+#     ruleset on exit (CleanupOnExit), so filtering is genuinely off.
+#   * nft fallback live  -> `nft flush ruleset`.
+#
+# The script is idempotent: running `start` twice changes nothing the
+# second time, and `stop` on an already-stopped firewall exits 0.
+#
+# Install mapping (recorded wiring step — see docs/security/FIREWALL.md):
+#   this file -> /usr/libexec/afo-firewall-apply (mode 0755, root:root)
+
+set -eu
+
+ZONE="afo"
+NFT_RULESET="/etc/nftables/afo.nft"
+
+have_firewalld() {
+    command -v firewall-cmd >/dev/null 2>&1
+}
+
+firewalld_active() {
+    systemctl is-active --quiet firewalld.service 2>/dev/null
+}
+
+nft_table_present() {
+    # True when our fallback table is loaded in the live ruleset.
+    nft list ruleset 2>/dev/null | grep -q "table inet $ZONE"
+}
+
+apply_firewalld() {
+    if ! firewalld_active; then
+        systemctl start firewalld.service
+    fi
+    # Wait briefly for the daemon to answer; fail loudly if it never does.
+    i=0
+    while [ "$i" -lt 10 ]; do
+        if firewall-cmd --state >/dev/null 2>&1; then
+            break
+        fi
+        sleep 1
+        i=$((i + 1))
+    done
+    if ! firewall-cmd --state >/dev/null 2>&1; then
+        echo "afo-firewall: firewalld did not become ready" >&2
+        exit 1
+    fi
+    current="$(firewall-cmd --get-default-zone 2>/dev/null || true)"
+    if [ "$current" != "$ZONE" ]; then
+        # --set-default-zone is a stand-alone option: combining it with
+        # any other option (e.g. --permanent) makes firewall-cmd exit 2
+        # with "Can't use stand-alone options with other options". It
+        # needs no such flag: setting the default zone is already a
+        # runtime and permanent change (it records DefaultZone in
+        # firewalld.conf and moves connections/interfaces that were
+        # using the old default zone into the new one).
+        firewall-cmd --set-default-zone="$ZONE"
+        # Reload reapplies the permanent configuration; interfaces
+        # with no explicitly assigned zone land in the (now afo)
+        # default zone, target DROP, with no service port open.
+        firewall-cmd --reload
+    fi
+    # Fail loudly rather than report success on the wrong policy.
+    current="$(firewall-cmd --get-default-zone 2>/dev/null || true)"
+    if [ "$current" != "$ZONE" ]; then
+        echo "afo-firewall: default zone is '${current:-unknown}', expected $ZONE" >&2
+        exit 1
+    fi
+    echo "afo-firewall: firewalld active, default zone is $ZONE"
+}
+
+apply_nft() {
+    if [ ! -f "$NFT_RULESET" ]; then
+        echo "afo-firewall: $NFT_RULESET is missing" >&2
+        exit 1
+    fi
+    nft -f "$NFT_RULESET"
+    echo "afo-firewall: nftables ruleset loaded from $NFT_RULESET"
+}
+
+remove_firewalld() {
+    if firewalld_active; then
+        systemctl stop firewalld.service
+    fi
+    echo "afo-firewall: firewalld stopped, filtering removed"
+}
+
+remove_nft() {
+    if nft_table_present; then
+        nft flush ruleset
+    fi
+    echo "afo-firewall: nftables ruleset flushed"
+}
+
+case "${1:-start}" in
+    start)
+        if have_firewalld; then
+            apply_firewalld
+        elif command -v nft >/dev/null 2>&1; then
+            apply_nft
+        else
+            echo "afo-firewall: neither firewalld nor nft is available" >&2
+            exit 1
+        fi
+        ;;
+    stop)
+        if have_firewalld && firewalld_active; then
+            remove_firewalld
+        elif command -v nft >/dev/null 2>&1 && nft_table_present; then
+            remove_nft
+        else
+            echo "afo-firewall: nothing to remove"
+        fi
+        ;;
+    *)
+        echo "usage: $0 {start|stop}" >&2
+        exit 2
+        ;;
+esac

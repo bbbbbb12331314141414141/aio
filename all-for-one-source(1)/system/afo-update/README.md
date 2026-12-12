@@ -1,0 +1,65 @@
+# afo-update
+
+APT-based update policy, history, and recovery hooks for All For One.
+
+Policy (binding): Debian maintains the kernel, base system, KDE Plasma,
+drivers, firmware, applications, and security updates. AFO must not fork,
+patch, rebuild, replace, or shadow Debian packages. AFO maintains only
+AFO-original components and configuration. This directory therefore contains
+**no package sources, no patched Debian packages, and no custom APT
+repository** — only AFO-original tooling that inspects or coordinates
+Debian's own upgrade mechanism.
+
+## Contents
+
+- `afo-upgrade-preflight` — read-only pre-flight checks run **before** a
+  Debian release upgrade (trixie → forky → future stable). It never performs
+  an upgrade and never modifies APT sources or package state; it only
+  reports pass/fail per check and exits non-zero when the system is not
+  ready. Python 3, stdlib only.
+
+## Usage
+
+```sh
+# Text report on stdout, exit 0 only if every check passes.
+system/afo-update/afo-upgrade-preflight
+
+# JSON report, also written to a file.
+system/afo-update/afo-upgrade-preflight --json --report /tmp/preflight.json
+
+# Point at a different release (defaults: current trixie, target forky).
+system/afo-update/afo-upgrade-preflight --release trixie --target forky
+```
+
+## Checks
+
+| Check | What it verifies |
+|---|---|
+| `disk-space` | ≥ 10 GiB free on `/` (configurable with `--min-free-gb`); ≥ 200 MiB free on `/boot` when it is a separate filesystem |
+| `apt-sources` | APT sources are codename-pinned (`trixie`, `trixie-updates`, `trixie-security`) — `stable`/`testing`/mixed codenames fail; third-party repos warn |
+| `packages-held` | No packages on hold (`dpkg --get-selections`) |
+| `packages-broken` | `dpkg --audit` clean, no half-configured/unpacked packages (`dpkg -l`) |
+| `network` | `deb.debian.org` and `security.debian.org` reachable |
+| `afo-inventory` | `/etc/afo-release` identifies the system as AFO and `/var/lib/afo/owned-files.txt` inventories the AFO-owned paths |
+| `power` | On AC power, or a VM / desktop with no battery |
+| `snapshot` | Package-state snapshot (`/var/lib/afo/upgrade/snapshot/`: `dpkg-selections.txt`, `apt-sources`, `afo-owned-files.txt`) and a backup-point marker (`/var/lib/afo/upgrade/backup-point.txt`) exist |
+
+## What this tool does NOT do
+
+- It does not upgrade anything. The upgrade itself is a manual,
+  operator-driven `apt full-upgrade` after the sources are switched — see
+  `docs/development/UPGRADE_PATH.md`.
+- It does not create the snapshot or the backup point; it only verifies
+  they exist. Create them first (see the upgrade-path doc).
+- It does not touch the GitHub branding channel. Branding/code/config
+  updates from GitHub stay separate from APT system updates — see
+  `docs/development/AFO_BRAND_UPDATES.md`.
+
+## Tests
+
+```sh
+python3 -m unittest tests.test_upgrade_preflight -v
+```
+
+The tests inject faked `dpkg`/`apt` output and temporary directories; they
+never run a live release upgrade and never touch the host's APT state.

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14305C"/>
+      <stop offset="1" stop-color="#0B1E3A"/>
+    </linearGradient>
+  </defs>
+  <!-- Starburst rays behind the shield -->
+  <g fill="#E63946">
+    <polygon points="64,2 70,18 58,18"/>
+    <polygon points="64,126 70,110 58,110"/>
+    <polygon points="2,64 18,58 18,70"/>
+    <polygon points="126,64 110,58 110,70"/>
+    <polygon points="20,20 30,30 24,34 14,24"/>
+    <polygon points="108,20 98,30 104,34 114,24"/>
+    <polygon points="20,108 30,98 24,94 14,104"/>
+    <polygon points="108,108 98,98 104,94 114,104"/>
+  </g>
+  <!-- Shield -->
+  <path d="M64 10 L104 24 V66 C104 94 86 112 64 120 C42 112 24 94 24 66 V24 Z"
+        fill="url(#shield)" stroke="#FFC53D" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Halftone dots -->
+  <g fill="#2ECC71">
+    <circle cx="44" cy="36" r="2.5"/>
+    <circle cx="56" cy="30" r="2"/>
+    <circle cx="84" cy="36" r="2.5"/>
+    <circle cx="72" cy="30" r="2"/>
+  </g>
+  <!-- Bold "1" -->
+  <path d="M74 44 L52 58 L52 68 L62 62 V96 H74 V44 Z" fill="#F5F7FA"/>
+  <rect x="56" y="96" width="24" height="5" fill="#E63946"/>
+</svg>
