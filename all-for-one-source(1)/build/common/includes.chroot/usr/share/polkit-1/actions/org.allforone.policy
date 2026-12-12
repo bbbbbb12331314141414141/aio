@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Least-privilege polkit actions for AFO privileged helpers.
+     Every action requires administrator authentication; nothing is
+     allowed for unprivileged or inactive sessions without auth_admin.
+     Debian-managed actions (apt, snap, flatpak, calamares) keep their
+     own Debian-shipped policies and are not redefined here. -->
+<policyconfig>
+  <vendor>All For One</vendor>
+  <vendor_url>https://github.com/bbbbbb12331314141414141/aio</vendor_url>
+
+  <action id="org.allforone.branding-update.apply">
+    <description>Apply AFO branding/assets updates</description>
+    <message>Authentication is required to apply All For One branding and app updates</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/afo-branding-update</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+
+  <action id="org.allforone.firewall.apply">
+    <description>Change the AFO firewall policy</description>
+    <message>Authentication is required to change the All For One firewall</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/afo-firewall-apply</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+
+  <action id="org.allforone.shield.admin">
+    <description>Administer AFO Shield quarantine and prevention</description>
+    <message>Authentication is required to administer AFO Shield</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/afo-shield/scripts/afo-shield-set-prevention.sh</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+</policyconfig>
