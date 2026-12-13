@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
 """Generate a CycloneDX SBOM from a live-build .packages manifest.
 
-Usage: generate-sbom.py MANIFEST OUTPUT.json
-Manifest lines: name<TAB>version (live-build format).
+Usage: generate-sbom.py MANIFEST OUTPUT.json [--arch ARCH]
+Manifest lines: name<TAB>version (live-build format). Names without an
+explicit :arch suffix take --arch (default amd64, the historical
+behaviour); pass --arch arm64 for the ARM64 image so purls are not
+mislabelled amd64.
 """
 import json, sys
 from pathlib import Path
 
 def main():
-    manifest, out = Path(sys.argv[1]), Path(sys.argv[2])
+    args = sys.argv[1:]
+    default_arch = "amd64"
+    if "--arch" in args:
+        i = args.index("--arch")
+        default_arch = args[i + 1]
+        del args[i:i + 2]
+    manifest, out = Path(args[0]), Path(args[1])
     components = []
     for line in manifest.read_text().splitlines():
         if not line.strip():
             continue
         name, _, version = line.partition("\t")
-        arch = name.rsplit(":", 1)[1] if ":" in name else "amd64"
+        arch = name.rsplit(":", 1)[1] if ":" in name else default_arch
         base = name.rsplit(":", 1)[0]
         components.append({
             "type": "operating-system" if base.startswith("linux-image") else "library",
