@@ -13,7 +13,10 @@ class SecurityRequirementsTests(unittest.TestCase):
     def test_security_md_reporting_and_secrets(self):
         s = (ROOT / "SECURITY.md").read_text()
         self.assertIn("private vulnerability", s.lower())
-        self.assertIn("PENDING", s)  # address not invented
+        # Adrian enabled GitHub native private vulnerability reporting
+        # 2026-12-12; a security@ address remains optional, none invented.
+        self.assertIn("enabled by Adrian", s)
+        self.assertIn("none exists yet", s)
         self.assertIn("Never commit private signing keys", s)
 
     def test_key_rotation_doc_no_custom_apt_repo(self):
