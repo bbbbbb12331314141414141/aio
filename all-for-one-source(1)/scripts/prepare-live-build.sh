@@ -38,4 +38,39 @@ for hook in "$tree"/config/hooks/live/*.hook.chroot; do
   [ -f "$hook" ] && chmod +x "$hook"
 done
 
+# Phase D/E wiring must survive preparation on BOTH architectures
+# (all new payload is scripts/text, arch-independent; per-arch
+# launchers under build/<arch>/includes.chroot are untouched).
+# includes.chroot and hooks are copied wholesale above -- verify the
+# Phase D/E files actually landed, fail loudly if the wiring regressed.
+for rel in usr/local/bin/afo-update usr/local/bin/afo-owned-files \
+           usr/local/bin/afo-upgrade-snapshot \
+           usr/lib/afo/afo-daemon/afo_daemon.py \
+           usr/lib/afo/afo-daemon/afo-daemon \
+           usr/lib/afo/afo-daemon/README.md \
+           etc/systemd/system/afo-daemon.service \
+           usr/share/polkit-1/actions/org.allforone.daemon.policy \
+           usr/share/polkit-1/actions/org.allforone.policy \
+           usr/share/afo/LICENSE.md usr/share/afo/SECURITY.md \
+           usr/share/doc/afo/AFO_DAEMON.md; do
+  if [ ! -f "$tree/config/includes.chroot/$rel" ]; then
+    echo "prepare-live-build: Phase D/E file missing after copy: $rel" >&2
+    exit 1
+  fi
+done
+if [ ! -f "$tree/config/hooks/live/0240-afo-production.hook.chroot" ]; then
+  echo "prepare-live-build: 0240-afo-production hook missing after copy" >&2
+  exit 1
+fi
+chmod +x "$tree/config/includes.chroot/usr/local/bin/afo-update" \
+         "$tree/config/includes.chroot/usr/local/bin/afo-owned-files" \
+         "$tree/config/includes.chroot/usr/local/bin/afo-upgrade-snapshot" \
+         "$tree/config/includes.chroot/usr/lib/afo/afo-daemon/afo_daemon.py" \
+         "$tree/config/includes.chroot/usr/lib/afo/afo-daemon/afo-daemon"
+# afo-daemon ships disabled: preparation must not create enablement.
+if [ -e "$tree/config/includes.chroot/etc/systemd/system/multi-user.target.wants/afo-daemon.service" ]; then
+  echo "prepare-live-build: afo-daemon must ship disabled" >&2
+  exit 1
+fi
+
 printf 'Prepared %s live-build tree at %s\n' "$arch" "$tree"

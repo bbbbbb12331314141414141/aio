@@ -1,0 +1,7 @@
+#!/bin/sh
+# afo-daemon launcher -- prototype core only.
+# Installed to /usr/lib/afo/afo-daemon/afo-daemon; the unit that points
+# here ships DISABLED (no D-Bus binding yet, no afo-daemon system user
+# yet -- see docs/development/AFO_DAEMON.md). Running this prints the
+# prototype API table as JSON; it serves no bus and mutates nothing.
+exec /usr/bin/python3 /usr/lib/afo/afo-daemon/afo_daemon.py "$@"

@@ -56,6 +56,19 @@ Guards:
 - AMD64 launcher binaries install only on amd64; on other architectures
   they are skipped with a "rebuild from source" note.
 - The updater never updates itself through this channel.
+- Phase D/E paths: `usr/local/bin/afo-update`, `afo-owned-files` and
+  `afo-upgrade-snapshot` are covered by the `usr/local/bin/afo-`
+  allow prefix, and `usr/share/afo/LICENSE.md` / `SECURITY.md` by
+  `usr/share/afo/`. The daemon and polkit paths are **explicitly
+  rejected** (`DENY_PREFIXES`/`DENY_FILES` in the tool, checked before
+  the allowlist): `usr/lib/afo/afo-daemon/`,
+  `etc/systemd/system/afo-daemon.service`, and everything under
+  `usr/share/polkit-1/` (both `org.allforone.policy` and
+  `org.allforone.daemon.policy`). Reason: this channel is unsigned,
+  and replacing the future privileged daemon or weakening a polkit
+  policy (e.g. `allow_any=yes`) through it would be a
+  privilege-escalation path. Those files change only with a new
+  image/package, never through the GitHub branding channel.
 - Apply requires explicit approval (`--yes` or typing `yes`), backs up
   every replaced file under `/var/lib/afo/branding-update/backups/`,
   replaces files atomically, rolls back on failure, and records

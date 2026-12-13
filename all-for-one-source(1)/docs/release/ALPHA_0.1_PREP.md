@@ -1,21 +1,30 @@
 # All For One Alpha 0.1 — publication preparation
 
-Date: 2026-12-12. **Preparation only.** Nothing in this document
+Date: 2026-12-13 (updated for the rebuilt ISOs). **Preparation only.** Nothing in this document
 authorizes tagging, publishing, pushing, or uploading; those are
 Adrian's decisions. No tag, release, push, or upload was made while
 preparing this file.
 
 ## What is ready
 
-- AMD64 ISO: `all-for-one-0.1-amd64-amd64.hybrid.iso`,
-  2,559,070,208 bytes, 2,064 packages, SHA-256
-  `823fda44bbdb26cd91423f22bfaad449822946c4633bcf3299d1381cbb0e1e9e`.
-  QEMU UEFI boot (incl. Secure Boot firmware) to Welcome/desktop
-  proven earlier.
-- ARM64 ISO: `all-for-one-0.1-arm64-arm64.hybrid.iso`,
-  4,138,543,104 bytes, 1,833 packages, SHA-256
-  `b68ef99297fa4bc47ecd83e46d45ae7fcb1b287bdf3a4fef87d2dc9434922583`.
-  Built and content-verified; **boot not proven** (host memory).
+- AMD64 ISO (rebuilt 2026-12-13): `all-for-one-0.1-amd64-amd64.hybrid.iso`,
+  2,559,086,592 bytes, 2,064 packages, SHA-256 `901cee900e5b50fe9665588bf7374f703aed1a16d69323a175b82e25db3b7c9d`.
+  Log `artifacts/logs/lb-build-amd64-rebuild2.log` exit 0; package
+  list identical to prior ISO; Steam + signed shim/GRUB in-image.
+  **Boot of this hash pending** (prior `823fda44…` boot-proven
+  incl. Secure Boot firmware; preserved in `artifacts/iso-backup/`).
+- ARM64 ISO (rebuilt 2026-12-13): `all-for-one-0.1-arm64-arm64.hybrid.iso`,
+  4,138,563,584 bytes, 1,833 packages, SHA-256 `10f4111bdbbd4983a0b31d0910062f4bc1be87303bd7997c1e603d5ad6449eb4`.
+  Log `artifacts/logs/lb-build-arm64-rebuild4.log` SUCCESS
+  (rebuild2/3 interrupted by runtime restarts); package list
+  identical to prior ISO; no Steam, AArch64 launchers, signed
+  shim/grub-efi-arm64. Content-verified; **boot not proven**.
+- Both images now contain Phase D/E production wiring:
+  LICENSE/SECURITY, afo-update/owned-files/upgrade-snapshot/
+  branding-update/info, afo-daemon **disabled** (prototype, no
+  D-Bus binding, no afo-daemon user yet), both polkit policies,
+  branding config (`aio` `main` `all-for-one-source(1)/`), release
+  manifest+SBOM, Shield/firewall (squashfs-verified).
 - Release metadata in `docs/release/`: `SHA256SUMS` (both ISOs),
   `packages.txt` / `packages-arm64.txt`, `sbom.cdx.json` /
   `sbom-arm64.cdx.json`, `KNOWN_ISSUES.md`.
@@ -27,26 +36,29 @@ preparing this file.
   `afo-branding` / `afo-desktop-config` / `afo-system-config`
   0.1.0~alpha.1-1 packages (architecture-all, reproducible, no
   Conflicts/Replaces; repository snapshot unsigned by design).
-- Tests at prep time: see the final integration report
-  (`make validate`, `make test`).
+- Tests: `make validate` OK (23 manifests), `make test` 174 OK
+  (re-run 2026-12-13 during release finalization); wiring worker
+  also reported security 38/1 skip, installation 15, boot 5,
+  desktop 5.
 
 ## Not ready / must be decided before publishing
 
-See `KNOWN_ISSUES.md`. In short: full Calamares install + reboot
-unproven, ARM64 boot unproven, real hardware untested, ClamAV/Snap
-live behaviour unproven, branding channel and AFO package repo
-unsigned, current ISOs predate `LICENSE.md` and Phase D/E (rebuild
-needed to include them), maintainer email is the placeholder
+See `KNOWN_ISSUES.md`. In short: boot of the rebuilt ISOs pending
+(ARM64 boot never proven), full Calamares install + reboot
+unproven, real hardware untested, ClamAV/Snap live behaviour
+unproven, branding channel and AFO package repo unsigned,
+afo-daemon disabled/prototype, maintainer email is the placeholder
 `maintainer@example.invalid`.
 
 ## Publication checklist for Adrian
 
-1. Decide scope: internal-only alpha, or public download. Decide
-   whether to rebuild both ISOs first so the images contain
-   `LICENSE.md` and Phase D/E, then re-record sizes/hashes/manifests.
+1. Decide scope: internal-only alpha, or public download. (The
+   rebuild including `LICENSE.md` and Phase D/E wiring is done;
+   sizes/hashes/manifests above are the rebuilt ISOs.)
 2. Complete (or explicitly waive in writing) the deferred guest
-   tests: ARM64 QEMU boot, AMD64 Calamares full install + installed
-   reboot, LUKS2/Btrfs/dual-boot/failed-install matrix.
+   tests: boot of both rebuilt ISOs (incl. ARM64 QEMU boot),
+   AMD64 Calamares full install + installed reboot,
+   LUKS2/Btrfs/dual-boot/failed-install matrix.
 3. Choose a real maintainer email and update `packaging/*/debian/`
    metadata; rebuild the three `.deb`s if you do.
 4. Signing key: if the AFO package repository is ever to be

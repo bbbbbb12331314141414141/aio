@@ -1,12 +1,21 @@
 # afo-daemon — design (Milestone 4)
 
-Status: **design + prototype core only.** `system/afo-daemon/afo_daemon.py`
-is a transport-independent dispatch core with tests
-(`tests/test_afo_daemon.py`); `afo-daemon.service` and
-`org.allforone.daemon.policy` are prototype unit/policy files. **Nothing
-serves D-Bus yet, nothing is installed or enabled, and no privileged
-operation is performed by the prototype** (privileged handlers return a
-dry-run plan). This document states what a real binding still needs.
+Status: **design + prototype core only, wired into the image disabled.**
+`system/afo-daemon/afo_daemon.py` is a transport-independent dispatch
+core with tests (`tests/test_afo_daemon.py`). Phase D/E wiring installs
+the prototype into the image source: code + launcher under
+`/usr/lib/afo/afo-daemon/`, `afo-daemon.service` in
+`/etc/systemd/system/`, and `org.allforone.daemon.policy` in
+`/usr/share/polkit-1/actions/` (alongside, not replacing,
+`org.allforone.policy`). **The unit ships disabled** -- no
+`multi-user.target.wants` symlink, no hook or Calamares enablement --
+because nothing serves D-Bus yet and the `afo-daemon` system user does
+not exist; **no privileged operation is performed by the prototype**
+(privileged handlers return a dry-run plan). The branding-update
+channel explicitly rejects the daemon and polkit paths (see
+`docs/development/AFO_BRAND_UPDATES.md`): they change only with a new
+image/package, never via the unsigned GitHub channel. This document
+states what a real binding still needs.
 
 Binding policy: Debian maintains the kernel, base system, KDE Plasma,
 drivers, firmware, applications and security updates. AFO must not fork,
@@ -95,10 +104,11 @@ Rules every method follows:
    has an agent; map polkit results/errors to D-Bus errors without
    leaking internals.
 5. The privilege-delegation decision above, implemented per method.
-6. Packaging: `afo-daemon` system user, unit/policy/bus files installed
-   to their system paths, enablement decision (not auto-enabled until
-   the binding is tested), and removal of the prototype
-   `ExecStart=/usr/lib/afo/afo-daemon` placeholder path mismatch.
+6. Packaging: `afo-daemon` system user (sysusers.d, not done yet) and
+   bus files. Unit/policy/code are now installed to their system paths
+   by the Phase D/E image wiring with `ExecStart=` pointing at the real
+   launcher `/usr/lib/afo/afo-daemon/afo-daemon`; the enablement
+   decision stands -- not auto-enabled until the binding is tested.
 7. Live tests on an installed AFO system: auth prompt shown/denied/
    approved paths, inactive-session behaviour, audit/journal records,
    and refusal of non-allowlisted units/methods. None of this has run

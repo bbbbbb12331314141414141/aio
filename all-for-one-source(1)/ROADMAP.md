@@ -16,9 +16,9 @@ source tree and shared manifests.
 ## Milestone 2 — First bootable images
 
 - [x] Build the AMD64 live image on Debian 13
-- [x] Build the ARM64 live image on Debian 13 (built 2026-12-12: `all-for-one-0.1-arm64-arm64.hybrid.iso`, 4,138,543,104 B, SHA-256 `b68ef992…`, 1,833 packages, no Steam, kernel 6.12.121 arm64, Plasma 6.3.6; contents verified in squashfs)
-- [ ] Boot both images under QEMU with UEFI firmware (AMD64 done 2026-12-12 incl. Secure Boot firmware to Welcome; ARM64 boot NOT proven — memory guard aborted, MemAvailable 1629→435 MB; boot script ready)
-- [x] Record image sizes, package manifests, logs, and SHA-256 hashes (AMD64 `823fda44…`, 2,559,070,208 B, 2,064 packages; ARM64 `b68ef992…`, 4,138,543,104 B, 1,833 packages; `docs/release/SHA256SUMS`, manifests + SBOMs for both arches)
+- [x] Build the ARM64 live image on Debian 13 (rebuilt 2026-12-13: `all-for-one-0.1-arm64-arm64.hybrid.iso`, 4,138,563,584 B, SHA-256 `10f4111b…`, 1,833 packages, no Steam, AArch64 launchers, signed shim/grub-efi-arm64; contents verified in squashfs; prior `b68ef992…` preserved in `artifacts/iso-backup/`)
+- [ ] Boot both images under QEMU with UEFI firmware (**boot pending for the rebuilt 2026-12-13 ISOs** `901cee90…`/`10f4111b…`; prior AMD64 `823fda44…` booted 2026-12-12 incl. Secure Boot firmware to Welcome; ARM64 boot still NOT proven)
+- [x] Record image sizes, package manifests, logs, and SHA-256 hashes (rebuilt 2026-12-13: AMD64 `901cee90…`, 2,559,086,592 B, 2,064 packages, log `artifacts/logs/lb-build-amd64-rebuild2.log` exit 0; ARM64 `10f4111b…`, 4,138,563,584 B, 1,833 packages, log `artifacts/logs/lb-build-arm64-rebuild4.log` SUCCESS; package lists identical to prior manifests; `docs/release/SHA256SUMS`, manifests + SBOMs for both arches)
 - [x] Fix boot, display, input, networking, and live-session defects (AMD64 wired rounds 2026-12-11/12: permissions, firewall zone, proxy leak, Plymouth, wallpaper, Shield engine, apt origins, installer startup)
 - [x] Verify AMD64 Steam packages (`steam-installer`, `steam-libs`,
   `steam-libs-i386`, i386 Mesa libraries) in the built image manifest
@@ -30,21 +30,21 @@ intervention.
 
 - [ ] Verify Plasma 6/Wayland, SDDM, PipeWire, NetworkManager, and Bluetooth (Plasma/Wayland desktop + SDDM autologin proven live on AMD64; SDDM AFO login screen, PipeWire 1.4.2, NetworkManager 1.52.1, Bluetooth/bluez 5.82 present as packages but NOT verified live; ARM64 desktop not boot-proven)
 - [x] Apply AFO branding, wallpaper, panel layout, defaults, and login theme (wired into AMD64 image and boot-proven 2026-12-12; login theme rendering on installed system pending install test)
-- [x] Package desktop defaults as `afo-desktop-config` (Phase E 2026-12-12: `afo-branding`/`afo-desktop-config`/`afo-system-config` 0.1.0~alpha.1-1, arch-all, reproducible, no Conflicts/Replaces, temp-root install OK; not yet in an ISO)
+- [x] Package desktop defaults as `afo-desktop-config` (Phase E 2026-12-12: `afo-branding`/`afo-desktop-config`/`afo-system-config` 0.1.0~alpha.1-1, arch-all, reproducible, no Conflicts/Replaces, temp-root install OK; Phase D/E production wiring now in the rebuilt 2026-12-13 ISOs via `build/common/includes.chroot` — the `.deb`s themselves are not installed packages and the unsigned repo snapshot is not in the images)
 - [x] Begin AFO launcher/panel/settings components in Qt 6/QML (Welcome/Store/Files/Settings/Shield launchers wired and boot-proven on AMD64, AArch64 launchers verified in ARM64 image; panel is Debian Plasma's panel with AFO defaults, not a custom AFO panel)
 
 **Exit criterion:** both architectures boot into a recognizable AFO desktop.
 
 ## Milestone 4 — AFO system services
 
-- [x] Expand `afo-info` into the diagnostics interface (Phase D 2026-12-12, tested; in source, not in current ISOs)
-- [x] Design `afo-daemon` with a narrow, polkit-mediated D-Bus API (Phase D design + prototype core, dry-run only, no D-Bus binding yet)
+- [x] Expand `afo-info` into the diagnostics interface (Phase D 2026-12-12, tested; Phase D tools now in the rebuilt 2026-12-13 ISOs, squashfs-verified)
+- [x] Design `afo-daemon` with a narrow, polkit-mediated D-Bus API (Phase D design + prototype core, dry-run only, no D-Bus binding yet; shipped in the rebuilt ISOs **disabled** — prototype, no D-Bus binding, no `afo-daemon` user yet)
 - [x] Add hardware detection and driver/firmware reporting (`system/afo-hardware/afo-hardware-report`, tested; strategy in `docs/hardware/HARDWARE_STRATEGY.md`)
-- [x] Prototype AFO Update on top of APT with history and rollback hooks (Phase D prototype; apply refuses — not a working updater yet)
+- [x] Prototype AFO Update on top of APT with history and rollback hooks (Phase D prototype, now in the rebuilt ISOs; apply refuses — not a working updater yet)
 - [x] Add release-upgrade pre-flight checks (`system/afo-update/afo-upgrade-preflight`, tested; path in `docs/development/UPGRADE_PATH.md`)
 - [x] Add system health checks (`system/afo-recovery/afo-health`, tested; support lifetime in `docs/development/SUPPORT_LIFETIME.md`)
 - [x] Wire unattended security updates (`unattended-upgrades` in the image manifests + AFO policy drop-ins; security origin only, no auto-reboot; live install of an update not yet proven)
-- [x] Implement the upgrade snapshot helper (`afo-upgrade-snapshot`) and the backup-marker writer (Phase D, tested; in source, not in current ISOs)
+- [x] Implement the upgrade snapshot helper (`afo-upgrade-snapshot`) and the backup-marker writer (Phase D, tested; now in the rebuilt ISOs)
 - [ ] Test the Trixie → Forky in-place upgrade in QEMU after Forky freezes (Forky not frozen, freeze TBA, checked 2026-12-12)
 
 **Exit criterion:** AFO has functioning, tested system-management components.
@@ -70,8 +70,8 @@ metadata.
 ## Milestone 6 — Alpha 0.1
 
 - [ ] Validate desktop stability, networking, audio, and package operations
-- [ ] Publish checksums, manifests, known issues, and source tags (prep only 2026-12-12: `docs/release/` SHA256SUMS/manifests/SBOMs/KNOWN_ISSUES.md/ALPHA_0.1_PREP.md ready; not tagged/published)
-- [ ] Publish internal AMD64 and ARM64 Alpha 0.1 images (both ISOs built; not published/uploaded; ARM64 boot + full install unproven)
+- [ ] Publish checksums, manifests, known issues, and source tags (prep updated 2026-12-13 for rebuilt ISOs `901cee90…`/`10f4111b…`: `docs/release/` SHA256SUMS/manifests/SBOMs/KNOWN_ISSUES.md/ALPHA_0.1_PREP.md ready; boot of new ISOs pending; not tagged/published)
+- [ ] Publish internal AMD64 and ARM64 Alpha 0.1 images (both ISOs rebuilt 2026-12-13 with Phase D/E wiring in-image; not published/uploaded; boot of new ISOs + full install unproven)
 
 **Exit criterion:** Alpha 0.1 is bootable and installable on supported
 virtual hardware. This is an engineering alpha, not a production release.

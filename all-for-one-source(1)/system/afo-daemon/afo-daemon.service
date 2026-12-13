@@ -1,7 +1,11 @@
 # afo-daemon.service -- PROTOTYPE unit for the future polkit D-Bus daemon.
-# Not installed/enabled by anything yet. The prototype core
-# (afo_daemon.py) does not serve D-Bus; do not enable this unit until a
-# real binding exists (docs/development/AFO_DAEMON.md). When it does, it
+# Shipped in the image DISABLED on purpose (Phase D/E wiring): installed
+# to /etc/systemd/system/ but never enabled -- no multi-user.target.wants
+# symlink, no hook enable, no Calamares enable. Reason: the prototype
+# core (afo_daemon.py) does not serve D-Bus (Type=dbus would never claim
+# the bus name) and the dedicated 'afo-daemon' system user does not
+# exist yet. Do not enable this unit until a real binding and the
+# sysusers.d user exist (docs/development/AFO_DAEMON.md). When they do, it
 # must run as the dedicated unprivileged 'afo-daemon' system user and
 # perform privileged work only through the narrow, polkit-checked
 # methods -- least privilege, no shell, no generic command execution.
@@ -19,7 +23,7 @@ BusName=org.allforone.Daemon
 # from running as root.
 User=afo-daemon
 Group=afo-daemon
-ExecStart=/usr/lib/afo/afo-daemon
+ExecStart=/usr/lib/afo/afo-daemon/afo-daemon
 Restart=on-failure
 RestartSec=2s
 

@@ -1,6 +1,6 @@
 # All For One Alpha 0.1 — known issues
 
-Date: 2026-12-12. This is an engineering alpha, not a production release.
+Date: 2026-12-13 (rebuilt ISOs; boot of these hashes pending). This is an engineering alpha, not a production release.
 Do not use it as your only system, and do not install it on a disk with
 data you cannot lose.
 
@@ -8,8 +8,8 @@ data you cannot lose.
 
 | Arch | File | Size (bytes) | Packages | SHA-256 |
 |---|---|---:|---:|---|
-| AMD64 | `all-for-one-0.1-amd64-amd64.hybrid.iso` | 2,559,070,208 | 2,064 | `823fda44bbdb26cd91423f22bfaad449822946c4633bcf3299d1381cbb0e1e9e` |
-| ARM64 | `all-for-one-0.1-arm64-arm64.hybrid.iso` | 4,138,543,104 | 1,833 | `b68ef99297fa4bc47ecd83e46d45ae7fcb1b287bdf3a4fef87d2dc9434922583` |
+| AMD64 | `all-for-one-0.1-amd64-amd64.hybrid.iso` | 2,559,086,592 | 2,064 | `901cee900e5b50fe9665588bf7374f703aed1a16d69323a175b82e25db3b7c9d` |
+| ARM64 | `all-for-one-0.1-arm64-arm64.hybrid.iso` | 4,138,563,584 | 1,833 | `10f4111bdbbd4983a0b31d0910062f4bc1be87303bd7997c1e603d5ad6449eb4` |
 
 Checksums: `docs/release/SHA256SUMS`. Package manifests:
 `packages.txt` (AMD64, 2,064), `packages-arm64.txt` (ARM64, 1,833).
@@ -23,18 +23,22 @@ replace, or shadow Debian packages.
 
 ## What is proven
 
-- AMD64: QEMU UEFI boot with no key press to the branded desktop /
-  Welcome Center, including a boot under Secure Boot firmware
-  (Debian shim/signed GRUB) to Welcome. Steam, ClamAV, snapd,
-  firewalld, Plymouth and unattended-upgrades are in the image.
-- ARM64: image built and its contents verified in the squashfs — all
-  five AFO launchers are AArch64 ELF binaries, branding updater and
-  config present (GitHub `aio`, branch `main`, folder
-  `all-for-one-source(1)/`), release `packages.txt` + SBOM (both
-  1,833), polkit policy, AFO Shield/firewall units enabled,
-  Calamares, ClamAV, firewalld, snapd, `shim-signed` and
-  `grub-efi-arm64-signed` present. No Steam on ARM64 (Debian has no
-  native ARM64 Steam client; AFO does not fake one).
+- Both rebuilt images: contents verified in the squashfs —
+  `LICENSE.md`/`SECURITY.md`, `afo-update`, `afo-owned-files`,
+  `afo-upgrade-snapshot`, `afo-branding-update`, `afo-info`,
+  `afo-daemon` shipped **disabled** (prototype: no D-Bus binding, no
+  `afo-daemon` user yet), both polkit policies, branding config
+  (GitHub `aio`, branch `main`, folder `all-for-one-source(1)/`),
+  release manifest + SBOM, AFO Shield/firewall. Package lists are
+  identical to the prior ISOs (AMD64 2,064; ARM64 1,833).
+- AMD64: Steam present; shim/GRUB signed. **Boot of this hash
+  (`901cee90…`) is pending** — the proven QEMU UEFI boot (no key
+  press to branded desktop/Welcome, incl. Secure Boot firmware) was
+  the prior ISO `823fda44…`, preserved in `artifacts/iso-backup/`.
+- ARM64: all five AFO launchers are AArch64 ELF binaries,
+  `shim-signed` and `grub-efi-arm64-signed` present, no Steam
+  (Debian has no native ARM64 Steam client; AFO does not fake one).
+  **ARM64 boot remains unproven.**
 
 ## Known issues / not yet proven
 
@@ -43,11 +47,12 @@ replace, or shadow Debian packages.
    AMD64 attempt reached unpackfs 8% before a host restart; later
    retries were blocked by host memory. LUKS2, Btrfs, dual-boot and
    failed-install flows are configuration-level only, not live-proven.
-2. **ARM64 boot unproven.** The ARM64 ISO is built and
-   content-verified, but has not booted: the QEMU run was aborted by
-   a host memory guard (MemAvailable fell 1629 → 435 MB). A boot
-   script is ready (`artifacts/work/qemu-arm64/boot-arm64-run.py` in
-   the build tree; evidence `verification-a2-2026-12-12.md`).
+2. **Boot of the rebuilt ISOs pending; ARM64 boot unproven.**
+   Neither 2026-12-13 hash (`901cee90…` AMD64, `10f4111b…` ARM64)
+   has a boot result yet. The prior AMD64 ISO `823fda44…` booted
+   under QEMU UEFI/Secure Boot firmware; ARM64 has never booted
+   (earlier QEMU run aborted by a host memory guard,
+   MemAvailable 1629 → 435 MB).
 3. **Real hardware untested.** All evidence is QEMU/TCG in a VM.
    No physical AMD64 or ARM64 machine has run these images.
 4. **ClamAV live behaviour unproven.** Packages and AFO Shield wiring
@@ -69,12 +74,13 @@ replace, or shadow Debian packages.
    signing key (see `packaging/README.md` and
    `docs/security/KEY_ROTATION.md`). Debian packages and security
    updates come only from Debian's signed APT metadata.
-8. **Current ISOs predate the license and Phase D/E work.**
-   `LICENSE.md`, the Phase D system tools (`afo-info` diagnostics,
-   `afo-daemon` prototype, `afo-update` prototype, snapshot/backup
-   helpers, owned-files generator) and the Phase E `afo-*` config
-   packages are in source but **not in the current AMD64/ARM64 ISOs**
-   until the next rebuild.
+8. **Phase D/E wiring is in-image, but still prototype-grade.**
+   The rebuilt ISOs contain `LICENSE.md`/`SECURITY.md`, the Phase D
+   tools and Phase E production wiring (squashfs-verified). The
+   Phase E `afo-*` `.deb`s are not installed packages (package lists
+   unchanged) and the unsigned AFO repo snapshot is not in the
+   images. `afo-daemon` ships disabled (no D-Bus binding, no
+   `afo-daemon` user yet).
 9. **Prototypes are prototypes.** `afo-daemon` has no D-Bus binding
    and is dry-run only; `afo-update` apply refuses; the owned-files
    generator is not wired into Calamares install. The Trixie → Forky
