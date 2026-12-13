@@ -45,3 +45,18 @@ completion time in ISO 8601 (e.g. `2026-12-11T10:00:00+00:00`); later
 lines are free-form notes (tool used, target). The marker writer (a
 backup-tool post-backup hook) is not implemented yet — until it exists,
 `afo-health` will correctly report that no backup point is recorded.
+
+## Snapshot + backup marker (Milestone 4)
+
+- `afo-upgrade-snapshot` — `check` reports whether `/` is btrfs;
+  `create` is dry-run by default and, with `--create`, takes a read-only
+  btrfs snapshot plus the package-state snapshot preflight verifies and
+  writes the backup markers. On a non-btrfs root it refuses honestly
+  and writes no marker (a package list alone is not a backup).
+- `afo-backup-marker` — post-backup hook writer: records `--method` and
+  `--location` (required, operator/tool-asserted) as JSON marker +
+  afo-health marker (+ optional preflight backup-point). Dry-run by
+  default; `--write` writes. This implements the marker writer noted
+  as missing above.
+
+Tests: `tests/test_afo_recovery_snapshot.py` (temp dirs/mocks only).

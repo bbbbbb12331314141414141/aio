@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""afo-backup-marker -- record that a real backup completed (Milestone 4).
+
+A backup tool (or the operator, after a disk image / /home+/etc backup)
+runs this as its post-backup hook. It writes the marker forms AFO tools
+read: JSON (/var/lib/afo/backup-marker.json), the afo-health marker
+(first line ISO 8601), and optionally the preflight backup-point.txt.
+
+Honesty contract: --method and --location are required and recorded
+verbatim; this tool does not verify the backup contents and says so in
+the marker ("operator/tool-asserted"). It refuses an empty method or
+location rather than recording a meaningless marker. Dry-run by
+default; --write performs the write. It never creates the backup.
+
+Usage:
+    afo-backup-marker write --method disk-image --location /media/usb/afo.img --write
+    afo-backup-marker show [--json]
+Python standard library only.
+"""
+
+import argparse
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+DEFAULT_MARKER_JSON = "/var/lib/afo/backup-marker.json"
+DEFAULT_HEALTH_MARKER = "/var/lib/afo/backup-marker"
+DEFAULT_BACKUP_POINT = "/var/lib/afo/upgrade/backup-point.txt"
+
+
+def build_marker(method, location, label="manual", when=None):
+    if not (method or "").strip():
+        raise ValueError("--method is required (e.g. btrfs-snapshot, "
+                         "disk-image, home-etc-backup)")
+    if not (location or "").strip():
+        raise ValueError("--location is required (where the backup is)")
+    when = when or datetime.now(timezone.utc)
+    return {"time": when.isoformat(), "method": method.strip(),
+            "location": location.strip(), "label": label,
+            "tool": "afo-backup-marker",
+            "verification": "operator/tool-asserted; marker records that "
+                            "a backup was reported complete, contents "
+                            "were not verified by this tool"}
+
+
+def write_marker(marker, marker_json=DEFAULT_MARKER_JSON,
+                 health_marker=DEFAULT_HEALTH_MARKER,
+                 backup_point=None):
+    written = []
+    forms = [(marker_json,
+              json.dumps(marker, indent=2, sort_keys=True) + "\n"),
+             (health_marker,
+              "%s\nmethod: %s\nlocation: %s\nlabel: %s\n"
+              % (marker["time"], marker["method"], marker["location"],
+                 marker["label"]))]
+    if backup_point:
+        forms.append((backup_point, "%s %s %s (label %s)\n"
+                      % (marker["time"], marker["method"],
+                         marker["location"], marker["label"])))
+    for path, content in forms:
+        if not path:
+            continue
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        written.append(str(path))
+    return written
+
+
+def read_marker(marker_json=DEFAULT_MARKER_JSON):
+    path = Path(marker_json)
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"corrupt": True, "path": str(path)}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Record a completed backup (dry-run by default)")
+    parser.add_argument("command", choices=("write", "show"))
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--write", action="store_true",
+                        help="actually write markers (default dry-run)")
+    parser.add_argument("--method", default="")
+    parser.add_argument("--location", default="")
+    parser.add_argument("--label", default="manual")
+    parser.add_argument("--marker-json", default=DEFAULT_MARKER_JSON)
+    parser.add_argument("--health-marker", default=DEFAULT_HEALTH_MARKER)
+    parser.add_argument("--backup-point", default="",
+                        help="also write preflight backup-point.txt here")
+    args = parser.parse_args(argv)
+    if args.command == "show":
+        marker = read_marker(args.marker_json)
+        if args.json:
+            print(json.dumps({"marker": marker}, indent=2))
+        elif marker is None:
+            print("No backup marker recorded (%s)." % args.marker_json)
+        else:
+            print(json.dumps(marker, indent=2, sort_keys=True))
+        return 0 if marker else 1
+    try:
+        marker = build_marker(args.method, args.location, args.label)
+    except ValueError as exc:
+        print("afo-backup-marker: %s" % exc, file=sys.stderr)
+        return 2
+    if not args.write:
+        result = {"dry_run": True, "performed": False, "marker": marker,
+                  "detail": "dry-run: re-run with --write after the "
+                            "backup has actually completed"}
+        print(json.dumps(result, indent=2) if args.json else result["detail"])
+        return 0
+    written = write_marker(marker, args.marker_json, args.health_marker,
+                           args.backup_point or None)
+    result = {"dry_run": False, "performed": True, "marker": marker,
+              "written": written}
+    print(json.dumps(result, indent=2) if args.json
+          else "Backup marker written: %s" % ", ".join(written))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
