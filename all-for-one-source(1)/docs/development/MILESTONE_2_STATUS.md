@@ -168,9 +168,10 @@ least-privilege units/polkit, no secrets in git).
 - **Release integrity:** `docs/release/SHA256SUMS`, `packages.txt`
   (2,064), CycloneDX `sbom.cdx.json` (2,064 components, count-verified);
   SBOM + manifest also in-image at `/usr/share/afo/release/`.
-- **Security docs:** SECURITY.md (private reporting: GitHub private
-  vulnerability reporting interim; dedicated `security@` address PENDING
-  Adrian confirming a monitored mailbox — none invented),
+- **Security docs:** SECURITY.md (private reporting: GitHub native
+  private vulnerability reporting enabled by Adrian 2026-12-12 on
+  bbbbbb12331314141414141/aio, confirmed channel; dedicated `security@`
+  email optional in addition — none invented),
   `docs/security/KEY_ROTATION.md` (no custom APT repo; Debian signed
   InRelease + debian-archive-keyring is the trust root),
   `docs/security/INSTALLER_TEST_MATRIX.md` (LUKS2/Btrfs/ext4/dual-boot/
@@ -185,3 +186,15 @@ least-privilege units/polkit, no secrets in git).
   Btrfs/dual-boot/failed-install live runs, ClamAV signatures/daemon,
   live Snap install, in-guest branding fetch, real-hardware testing
   (impossible in this VM), ARM64 (paused, no ISO).
+
+## Update 2026-12-12 (production run) — ARM64 ISO built; boot + install deferred on host memory; Phase D/E + license in source
+
+- **ARM64 ISO built:** `build/arm64/live-build/all-for-one-0.1-arm64-arm64.hybrid.iso`, **4,138,543,104 B**, SHA-256 **`b68ef99297fa4bc47ecd83e46d45ae7fcb1b287bdf3a4fef87d2dc9434922583`**, **1,833 packages**, no Steam, kernel 6.12.121 arm64, Plasma 6.3.6, Calamares/ClamAV/firewalld/snapd/`shim-signed`/`grub-efi-arm64-signed`. Contents verified in squashfs: all five AFO launchers are AArch64 ELF, branding updater + config (`aio` `main`, `all-for-one-source(1)/`), release `packages.txt` + SBOM (both 1,833), polkit policy, Shield/firewall units enabled. Evidence: `artifacts/work/qemu-arm64/verification-a2-2026-12-12.md`.
+- **ARM64 boot NOT proven:** the QEMU run was aborted by the host memory guard (MemAvailable 1629 → 435 MB). Boot script `artifacts/work/qemu-arm64/boot-arm64-run.py` is ready for a re-dispatch when the host has headroom. Do not claim ARM64 reaches a desktop yet.
+- **AMD64 ISO unchanged:** 2,559,070,208 B, SHA-256 `823fda44bbdb26cd91423f22bfaad449822946c4633bcf3299d1381cbb0e1e9e`, 2,064 packages; QEMU UEFI + Secure Boot firmware boot to Welcome proven earlier (see above).
+- **Deferred guest work (host memory, MemAvailable collapsed to ~413 MB during final integration):** full Calamares install + installed reboot, LUKS2/Btrfs/dual-boot/failed-install live runs, ARM64 boot, and live PipeWire/NetworkManager/Bluetooth verification (packages present: PipeWire 1.4.2, NetworkManager 1.52.1, bluez 5.82; inventory `artifacts/work/desktop-inventory-c-2026-12-12.md`). ClamAV live signatures/daemon and live Snap install also remain unproven. Real hardware untested.
+- **Phase D (source, tested):** `afo-info` diagnostics, `afo-daemon` design + prototype core (no D-Bus binding, dry-run only), `afo-update` prototype (apply refuses), `afo-upgrade-snapshot` + backup-marker, `afo-owned-files` generator (not wired into Calamares). Forky not frozen (freeze TBA, checked 2026-12-12). 41 new tests.
+- **Phase E (source, tested):** `packaging/` `afo-branding`/`afo-desktop-config`/`afo-system-config` 0.1.0~alpha.1-1 arch-all `.deb`s, reproducible, no Conflicts/Replaces, temp-root install OK; repository snapshot **unsigned by design**, signing tooling test-proven with an ephemeral key, production signing pending Adrian's offline key custody (`packaging/README.md`, `docs/security/KEY_ROTATION.md`). Maintainer email placeholder `maintainer@example.invalid`.
+- **License:** Adrian chose one simple custom non-commercial license. `LICENSE.md` (copyright Adrian Michael Vickery; non-commercial use/copy/modify/share with attribution; no commercial use/sale without prior written permission; no warranty; name/trademark not granted; Debian/third-party under their own licenses), in-image copy at `build/common/includes.chroot/usr/share/afo/LICENSE.md`, README License section, `packaging/*/debian/copyright` = AFO-NonCommercial. **Current AMD64+ARM64 ISOs predate LICENSE/Phase D/E — not in the images until a rebuild.**
+- **Security reporting:** GitHub native private vulnerability reporting enabled by Adrian 2026-12-12 on `bbbbbb12331314141414141/aio` (confirmed channel; `security@` optional extra only).
+- **Release prep:** `docs/release/` now carries both SHA-256 lines, AMD64 + ARM64 manifests/SBOMs, `KNOWN_ISSUES.md`, `ALPHA_0.1_PREP.md`. Nothing tagged, published, pushed, or uploaded.

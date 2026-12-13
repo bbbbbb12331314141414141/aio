@@ -320,3 +320,15 @@ Rules for the upgrade:
   Forky freezes and its Plasma version is known.
 - Whether AFO offers the upgrade in-place at all for the first release
   jump, or recommends reinstall-from-live-media for 0.1-era systems.
+
+## Forky status check — 2026-12-12
+
+Checked 2026-12-12: Debian Forky (14) is still the `testing` release.
+No freeze date has been announced (freeze TBA) and no release date is
+set, so the trixie → forky in-place upgrade test (ROADMAP Milestone 4)
+is **not** forced now: there is no frozen Forky to upgrade to, and AFO
+must not upgrade production installs to a testing release. Trixie
+remains the current stable and the only supported AFO base. Re-check
+when Debian announces the Forky freeze; the QEMU upgrade test runs
+after freeze, against the frozen package set, with preflight +
+snapshot + backup point in place (§3).
