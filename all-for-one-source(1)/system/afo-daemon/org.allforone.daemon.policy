@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- polkit actions for afo-daemon (prototype; see
+     docs/development/AFO_DAEMON.md). Every privileged method is
+     auth_admin for active/inactive/any: no unauthenticated, no
+     auth_self, and no implicit yes. Read-only methods (GetStatus,
+     CheckUpdates) have no action because they mutate nothing.
+     Install to /usr/share/polkit-1/actions/ when packaging lands. -->
+<policyconfig>
+  <vendor>All For One</vendor>
+  <vendor_url>https://github.com/bbbbbb12331314141414141/aio</vendor_url>
+
+  <action id="org.allforone.daemon.apply-security-updates">
+    <description>Apply Debian security updates</description>
+    <message>Authentication is required to apply Debian security updates</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.allforone.daemon.apply-branding-update">
+    <description>Apply AFO branding/assets update</description>
+    <message>Authentication is required to apply an AFO branding update</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.allforone.daemon.restart-unit">
+    <description>Restart an AFO security service</description>
+    <message>Authentication is required to restart an AFO security service</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.allforone.daemon.create-snapshot">
+    <description>Create a pre-upgrade snapshot</description>
+    <message>Authentication is required to create a system snapshot</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

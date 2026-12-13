@@ -1,0 +1,52 @@
+# afo-daemon.service -- PROTOTYPE unit for the future polkit D-Bus daemon.
+# Not installed/enabled by anything yet. The prototype core
+# (afo_daemon.py) does not serve D-Bus; do not enable this unit until a
+# real binding exists (docs/development/AFO_DAEMON.md). When it does, it
+# must run as the dedicated unprivileged 'afo-daemon' system user and
+# perform privileged work only through the narrow, polkit-checked
+# methods -- least privilege, no shell, no generic command execution.
+[Unit]
+Description=All For One system daemon (polkit-mediated D-Bus API, prototype)
+Documentation=file:/usr/share/doc/afo/AFO_DAEMON.md
+After=dbus.service polkit.service
+Wants=dbus.service polkit.service
+
+[Service]
+Type=dbus
+BusName=org.allforone.Daemon
+# Dedicated system user/group to be created by packaging (sysusers.d);
+# never root. Privilege comes from polkit auth_admin per method, not
+# from running as root.
+User=afo-daemon
+Group=afo-daemon
+ExecStart=/usr/lib/afo/afo-daemon
+Restart=on-failure
+RestartSec=2s
+
+# Sandboxing (least privilege; widen only with a documented need).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+# State/history only; everything else read-only under ProtectSystem=strict.
+StateDirectory=afo
+ReadWritePaths=/var/lib/afo
+# No network: updates are fetched by APT/afo-branding-update, not here.
+PrivateNetwork=yes
+IPAddressDeny=any
+
+[Install]
+WantedBy=multi-user.target
