@@ -1,0 +1,112 @@
+#!/bin/sh
+# 0240-afo-production — Phase D/E production wiring verification.
+# Runs in the chroot at build time, after 0230-afo-permissions.
+#
+# The Phase D/E payload ships via includes.chroot (copied wholesale by
+# prepare-live-build.sh, both architectures; every new file is a
+# script/text, arch-independent -- no ELF):
+#   /usr/local/bin/afo-update, afo-owned-files, afo-upgrade-snapshot
+#   /usr/lib/afo/afo-daemon/{afo_daemon.py,afo-daemon,README.md}
+#   /etc/systemd/system/afo-daemon.service        (DISABLED, see below)
+#   /usr/share/polkit-1/actions/org.allforone.daemon.policy
+#   /usr/share/afo/{LICENSE.md,SECURITY.md}
+#   /usr/share/doc/afo/AFO_DAEMON.md
+#
+# afo-daemon ships DISABLED on purpose: the prototype core does not
+# serve D-Bus and the dedicated 'afo-daemon' system user does not
+# exist yet, so enabling it could only fail (Type=dbus never claims
+# the bus name) -- and a future binding must be reviewed before any
+# enablement. This hook therefore asserts there is NO enablement
+# symlink; it never enables the unit. Debian package files are never
+# modified and no APT source is added or changed here.
+#
+# AFO_PRODUCTION_ROOT prefixes every path so tests can exercise this
+# hook against a fake root; unset in real builds.
+set -eu
+
+ROOT="${AFO_PRODUCTION_ROOT:-}"
+
+fail() {
+    echo "0240-afo-production: $1" >&2
+    exit 1
+}
+
+# --- 1. State directories the tools expect ----------------------------------
+mkdir -p "$ROOT/var/lib/afo/upgrade/snapshot" \
+         "$ROOT/var/lib/afo/branding-update"
+
+# --- 2. Programs present and executable --------------------------------------
+for tool in afo-update afo-owned-files afo-upgrade-snapshot \
+            afo-branding-update; do
+    [ -f "$ROOT/usr/local/bin/$tool" ] || \
+        fail "/usr/local/bin/$tool missing"
+    chmod 0755 "$ROOT/usr/local/bin/$tool"
+    [ -x "$ROOT/usr/local/bin/$tool" ] || \
+        fail "/usr/local/bin/$tool not executable"
+done
+for prog in afo_daemon.py afo-daemon; do
+    [ -f "$ROOT/usr/lib/afo/afo-daemon/$prog" ] || \
+        fail "/usr/lib/afo/afo-daemon/$prog missing"
+    chmod 0755 "$ROOT/usr/lib/afo/afo-daemon/$prog"
+done
+[ -f "$ROOT/usr/lib/afo/afo-daemon/README.md" ] || \
+    fail "/usr/lib/afo/afo-daemon/README.md missing"
+
+# --- 3. Daemon unit: present, sandboxed, and NOT enabled ---------------------
+unit="$ROOT/etc/systemd/system/afo-daemon.service"
+[ -f "$unit" ] || fail "/etc/systemd/system/afo-daemon.service missing"
+chmod 0644 "$unit"
+for needle in 'User=afo-daemon' 'ProtectSystem=strict' \
+              'NoNewPrivileges=yes' 'PrivateNetwork=yes' \
+              'ExecStart=/usr/lib/afo/afo-daemon/afo-daemon' \
+              'BusName=org.allforone.Daemon'; do
+    grep -qF "$needle" "$unit" || \
+        fail "afo-daemon.service lacks $needle"
+done
+if grep -qF 'User=root' "$unit"; then
+    fail "afo-daemon.service must never run as root"
+fi
+# Disabled means disabled: no wants symlink anywhere it could autostart.
+for wants in multi-user.target.wants sockets.target.wants \
+             dbus-org.allforone.Daemon.service; do
+    if [ -e "$ROOT/etc/systemd/system/$wants" ] || \
+       [ -L "$ROOT/etc/systemd/system/$wants" ]; then
+        case "$wants" in
+            *.wants)
+                if [ -e "$ROOT/etc/systemd/system/$wants/afo-daemon.service" ] || \
+                   [ -L "$ROOT/etc/systemd/system/$wants/afo-daemon.service" ]; then
+                    fail "afo-daemon.service is enabled via $wants; it must ship disabled"
+                fi
+                ;;
+            *)
+                fail "$wants present; afo-daemon must ship disabled"
+                ;;
+        esac
+    fi
+done
+
+# --- 4. polkit policies: both present, auth_admin only -----------------------
+for policy in org.allforone.policy org.allforone.daemon.policy; do
+    path="$ROOT/usr/share/polkit-1/actions/$policy"
+    [ -f "$path" ] || fail "/usr/share/polkit-1/actions/$policy missing"
+    chmod 0644 "$path"
+    grep -qF '>auth_admin' "$path" || \
+        fail "$policy has no auth_admin action"
+    if grep -qF '>yes<' "$path" || grep -qF '>auth_self' "$path"; then
+        fail "$policy must not grant yes/auth_self"
+    fi
+done
+grep -qF 'id="org.allforone.daemon.apply-security-updates"' \
+    "$ROOT/usr/share/polkit-1/actions/org.allforone.daemon.policy" || \
+    fail "daemon policy lacks apply-security-updates action"
+
+# --- 5. License / security docs in-image -------------------------------------
+for doc in /usr/share/afo/LICENSE.md /usr/share/afo/SECURITY.md \
+           /usr/share/doc/afo/AFO_DAEMON.md; do
+    [ -f "$ROOT$doc" ] || fail "$doc missing"
+    chmod 0644 "$ROOT$doc"
+done
+grep -qF 'private vulnerability' "$ROOT/usr/share/afo/SECURITY.md" || \
+    fail "/usr/share/afo/SECURITY.md lacks private reporting channel"
+
+echo "0240-afo-production: Phase D/E wiring verified (afo-daemon disabled)"
