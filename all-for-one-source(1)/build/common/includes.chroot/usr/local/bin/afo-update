@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""afo-update -- prototype AFO Update on top of Debian APT (Milestone 4).
+
+Binding policy: Debian maintains the kernel, base system, KDE Plasma,
+drivers, firmware, applications and security updates. AFO must not fork,
+patch, rebuild, replace or shadow Debian packages, add APT sources, or
+run its own package repository. This tool only *coordinates* Debian's
+APT: it reads an ``apt-get -s`` simulation, classifies pending updates
+(security lane = the ``*-security`` suite, e.g. trixie-security), keeps
+a local history log, and runs a pre-update snapshot hook before any
+real apply.
+
+Safety contract (prototype):
+  * Dry-run is the default. ``check``/``list``/``history`` are read-only
+    apart from appending a check entry to the history log when asked.
+  * ``apply`` without ``--apply`` prints the plan and changes nothing.
+  * Even with ``--apply`` this prototype refuses to mutate APT state:
+    real application is not implemented yet (it needs the daemon/polkit
+    path, afo-daemon, and a tested snapshot hook). It says so honestly
+    instead of pretending. No real apt mutation, ever, from this file.
+  * Never adds/edits APT sources, never auto-reboots, never answers
+    conffile prompts, never downgrades.
+  * Rollback limits are stated, not hidden: APT/dpkg have no
+    transactional undo; recovery is snapshot/backup restore (see
+    docs/development/UPGRADE_PATH.md). History is an audit log, not an
+    undo mechanism.
+
+Usage:
+    afo-update check [--json] [--security-only]
+    afo-update list [--json] [--security-only]
+    afo-update apply [--security-only] [--apply]   # dry-run unless --apply,
+                                                   # and still refuses (above)
+    afo-update history [--json]
+Options: --history-file PATH --snapshot-hook PATH
+         --simulation-file PATH  (read apt -s output from a file; tests)
+
+Python standard library only.
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+DEFAULT_HISTORY = "/var/lib/afo/update-history.jsonl"
+SECURITY_SUFFIX = "-security"
+ROLLBACK_LIMITS = (
+    "APT/dpkg provide no transactional rollback: once packages are "
+    "unpacked/configured there is no undo command, and downgrades are "
+    "unsupported by Debian. Recovery means restoring the pre-update "
+    "snapshot/backup (afo-upgrade-snapshot) or reinstalling while "
+    "preserving /home. The history log is an audit record, not an undo."
+)
+
+# Inst curl [7.88.1-10] (8.4.0-2 trixie-security [amd64])
+# Inst newpkg (1.0 trixie [amd64])          (newly installed: no [old])
+_INST_RE = re.compile(
+    r"^Inst\s+(\S+)(?:\s+\[([^\]]*)\])?\s+\((\S+)(?:\s+(\S+))?")
+_REM_RE = re.compile(r"^Remv\s+(\S+)(?:\s+\[([^\]]*)\])?")
+_SUMMARY_RE = re.compile(
+    r"^(\d+) upgraded, (\d+) newly installed, (\d+) to remove and "
+    r"(\d+) not upgraded\.")
+
+
+def parse_simulation(text):
+    """Parse `apt-get -s upgrade` output into structured updates.
+
+    Each Inst line: package, installed version (None if new), candidate
+    version, origin suite (e.g. trixie-security; None if apt did not
+    print one -- then security classification is unknown, not guessed).
+    """
+    updates, removals, summary = [], [], None
+    for line in (text or "").splitlines():
+        line = line.strip()
+        match = _INST_RE.match(line)
+        if match:
+            suite = match.group(4)
+            updates.append({
+                "package": match.group(1),
+                "installed_version": match.group(2),
+                "candidate_version": match.group(3),
+                "suite": suite,
+                "security": (suite.endswith(SECURITY_SUFFIX)
+                             if suite else None),
+            })
+            continue
+        match = _REM_RE.match(line)
+        if match:
+            removals.append({"package": match.group(1),
+                             "installed_version": match.group(2)})
+            continue
+        match = _SUMMARY_RE.match(line)
+        if match:
+            summary = {"upgraded": int(match.group(1)),
+                       "newly_installed": int(match.group(2)),
+                       "to_remove": int(match.group(3)),
+                       "not_upgraded": int(match.group(4))}
+    return {"updates": updates, "removals": removals, "summary": summary}
+
+
+def classify(parsed):
+    updates = parsed["updates"]
+    security = [u for u in updates if u["security"] is True]
+    unknown = [u for u in updates if u["security"] is None]
+    return {
+        "total": len(updates),
+        "security": len(security),
+        "non_security": len(updates) - len(security) - len(unknown),
+        "unknown_origin": len(unknown),
+        "removals": len(parsed["removals"]),
+        "security_packages": [u["package"] for u in security],
+    }
+
+
+def run_simulation(runner=None):
+    """Run the read-only simulation. Returns text or None (unknown)."""
+    runner = runner or _default_runner
+    result = runner(["apt-get", "-s", "upgrade"])
+    if result is None or result[0] != 0:
+        return None
+    return result[1]
+
+
+def _default_runner(argv):
+    try:
+        result = subprocess.run(argv, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True,
+                                timeout=120, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.returncode, result.stdout, result.stderr
+
+
+# ------------------------------------------------------------ history log
+
+def append_history(path, entry):
+    """Append one JSONL entry. Creates parent dirs. Returns the entry."""
+    entry = dict(entry)
+    entry.setdefault("time", datetime.now(timezone.utc).isoformat())
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, sort_keys=True) + "\n")
+    return entry
+
+
+def read_history(path):
+    target = Path(path)
+    if not target.is_file():
+        return []
+    entries = []
+    for line in target.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            entries.append(json.loads(line))
+        except ValueError:
+            entries.append({"corrupt_line": line})
+    return entries
+
+
+# --------------------------------------------------------- snapshot hook
+
+def run_snapshot_hook(hook_path, runner=None):
+    """Run the pre-update snapshot hook if configured.
+
+    Returns {configured, ok, detail}. A missing/failing hook is ok=False:
+    a real apply must stop there (no snapshot, no update). The hook is a
+    fixed configured path -- never a caller-supplied command string."""
+    if not hook_path:
+        return {"configured": False, "ok": False,
+                "detail": "no pre-update snapshot hook configured; a real "
+                          "apply must not proceed without a snapshot/"
+                          "backup point"}
+    if not Path(hook_path).is_file():
+        return {"configured": True, "ok": False,
+                "detail": "snapshot hook not found: %s" % hook_path}
+    runner = runner or _default_runner
+    result = runner([str(hook_path), "pre-update"])
+    if result is None:
+        return {"configured": True, "ok": False,
+                "detail": "snapshot hook could not be executed"}
+    rc, out, err = result
+    return {"configured": True, "ok": rc == 0,
+            "detail": (out or err or "").strip() or "exit %d" % rc}
+
+
+# ------------------------------------------------------------------ core
+
+def check(simulation_text=None, runner=None, security_only=False):
+    if simulation_text is None:
+        simulation_text = run_simulation(runner)
+    if simulation_text is None:
+        return {"status": "unknown", "updates": None, "counts": None,
+                "detail": "apt-get simulation unavailable or failed; "
+                          "pending updates unknown (never reported as 0)",
+                "rollback_limits": ROLLBACK_LIMITS}
+    parsed = parse_simulation(simulation_text)
+    counts = classify(parsed)
+    updates = parsed["updates"]
+    if security_only:
+        updates = [u for u in updates if u["security"] is True]
+    return {"status": "ok", "updates": updates, "removals": parsed["removals"],
+            "summary": parsed["summary"], "counts": counts,
+            "security_only": security_only,
+            "detail": "%d pending (%d security, %d other, %d unknown origin)"
+                      % (counts["total"], counts["security"],
+                         counts["non_security"], counts["unknown_origin"]),
+            "rollback_limits": ROLLBACK_LIMITS}
+
+
+def apply_plan(report, snapshot):
+    return {
+        "dry_run": True, "performed": False,
+        "would_apply": [u["package"] for u in (report["updates"] or [])],
+        "snapshot_hook": snapshot,
+        "never": ["add or edit APT sources", "auto-reboot",
+                  "answer conffile prompts", "downgrade packages",
+                  "shadow/fork/patch Debian packages"],
+        "rollback_limits": ROLLBACK_LIMITS,
+        "detail": "prototype: real application is not implemented; it "
+                  "requires the afo-daemon polkit path and a proven "
+                  "snapshot hook. Nothing was changed.",
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="AFO Update prototype (dry-run by default; never "
+                    "mutates APT state)")
+    parser.add_argument("command", choices=("check", "list", "apply", "history"))
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--security-only", action="store_true")
+    parser.add_argument("--apply", action="store_true",
+                        help="request real application (prototype still "
+                             "refuses; see module docstring)")
+    parser.add_argument("--history-file", default=DEFAULT_HISTORY)
+    parser.add_argument("--snapshot-hook",
+                        default=os.environ.get("AFO_UPDATE_SNAPSHOT_HOOK", ""))
+    parser.add_argument("--simulation-file",
+                        help="read apt-get -s output from this file "
+                             "instead of running apt-get (tests/fixtures)")
+    parser.add_argument("--no-history", action="store_true",
+                        help="do not append a check entry to the history log")
+    args = parser.parse_args(argv)
+
+    if args.command == "history":
+        entries = read_history(args.history_file)
+        if args.json:
+            print(json.dumps({"history_file": args.history_file,
+                              "entries": entries}, indent=2))
+        elif not entries:
+            print("No update history recorded (%s)." % args.history_file)
+        else:
+            for entry in entries:
+                print("%s %s %s" % (entry.get("time", "?"),
+                                    entry.get("event", "?"),
+                                    entry.get("detail", "")))
+        return 0
+
+    simulation_text = None
+    if args.simulation_file:
+        try:
+            simulation_text = Path(args.simulation_file).read_text(
+                encoding="utf-8", errors="replace")
+        except OSError as exc:
+            print("afo-update: cannot read simulation file: %s" % exc,
+                  file=sys.stderr)
+            return 2
+    report = check(simulation_text, security_only=args.security_only)
+
+    if args.command in ("check", "list"):
+        if not args.no_history:
+            try:
+                append_history(args.history_file,
+                               {"event": "check", "status": report["status"],
+                                "counts": report["counts"],
+                                "detail": report["detail"]})
+            except OSError as exc:
+                report["history_error"] = str(exc)
+        if args.json:
+            print(json.dumps(report, indent=2, sort_keys=True))
+        else:
+            print(report["detail"])
+            for update in report["updates"] or []:
+                print("  %s %s -> %s (%s)%s" % (
+                    update["package"], update["installed_version"] or "new",
+                    update["candidate_version"], update["suite"] or "unknown origin",
+                    " [security]" if update["security"] else ""))
+            print("Rollback limits: %s" % ROLLBACK_LIMITS)
+        return 0 if report["status"] == "ok" else 1
+
+    # apply: dry-run plan; --apply still refuses in the prototype.
+    snapshot = run_snapshot_hook(args.snapshot_hook)
+    plan = apply_plan(report, snapshot)
+    plan["apply_requested"] = bool(args.apply)
+    if args.apply:
+        plan["refused"] = True
+        plan["detail"] = ("REFUSED: real application is not implemented in "
+                          "this prototype (needs afo-daemon polkit path + "
+                          "proven snapshot hook). Nothing was changed. "
+                          + plan["detail"])
+    try:
+        append_history(args.history_file,
+                       {"event": "apply-dry-run" if not args.apply
+                        else "apply-refused-prototype",
+                        "would_apply": plan["would_apply"],
+                        "snapshot_ok": snapshot["ok"],
+                        "detail": plan["detail"]})
+    except OSError as exc:
+        plan["history_error"] = str(exc)
+    if args.json:
+        print(json.dumps(plan, indent=2, sort_keys=True))
+    else:
+        print(plan["detail"])
+        print("Would apply: %s" % (", ".join(plan["would_apply"]) or "nothing"))
+        print("Snapshot hook: %s" % snapshot["detail"])
+        print("Rollback limits: %s" % ROLLBACK_LIMITS)
+    return 3 if args.apply else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

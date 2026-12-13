@@ -77,6 +77,24 @@ ALLOW_FILES = {
 }
 # Never update this tool through itself.
 SELF_PATH = "usr/local/bin/afo-branding-update"
+# Explicit denials, checked before the allowlist (some would otherwise
+# match an allow prefix). This channel is unsigned (HTTPS + allowlist +
+# approval only), so it must never replace the future privileged
+# daemon, its unit, or any polkit policy -- a weakened policy (e.g.
+# allow_any=yes) or a swapped daemon would be a privilege-escalation
+# path. Those files change only with a new image/package. The new
+# Phase D/E tools (usr/local/bin/afo-update, afo-owned-files,
+# afo-upgrade-snapshot) and usr/share/afo/{LICENSE,SECURITY}.md ARE
+# covered by the allow prefixes above.
+DENY_PREFIXES = (
+    "usr/lib/afo/afo-daemon/",
+    "usr/share/polkit-1/",
+)
+DENY_FILES = {
+    "etc/systemd/system/afo-daemon.service",
+    "usr/share/polkit-1/actions/org.allforone.policy",
+    "usr/share/polkit-1/actions/org.allforone.daemon.policy",
+}
 
 
 def parse_config(text):
@@ -114,6 +132,9 @@ def validate_config(cfg):
 def is_allowlisted(rel):
     """rel: POSIX path relative to filesystem root."""
     if rel == SELF_PATH:
+        return False
+    if rel in DENY_FILES or any(
+            rel.startswith(prefix) for prefix in DENY_PREFIXES):
         return False
     if rel in ALLOW_FILES:
         return True

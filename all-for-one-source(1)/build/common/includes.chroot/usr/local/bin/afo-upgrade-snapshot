@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""afo-upgrade-snapshot -- pre-upgrade snapshot helper (Milestone 4).
+
+Creates the snapshot that afo-upgrade-preflight verifies
+(/var/lib/afo/upgrade/snapshot/: dpkg-selections.txt, apt-sources/,
+afo-owned-files.txt) plus the backup-point marker, and -- only when the
+root filesystem really is btrfs -- a read-only btrfs subvolume snapshot.
+
+Honesty contract:
+  * Dry-run by default: prints the plan, writes nothing. ``--create``
+    is required to write anything.
+  * If / is not btrfs, ``--create`` REFUSES (exit 3) and writes no
+    marker. A package list alone is not a backup (see
+    docs/development/UPGRADE_PATH.md section 3), so this tool will not
+    fabricate a backup point. Alternatives it names: btrfs/LVM/VM
+    snapshot, full disk image, or /home+/etc backup recorded with
+    afo-backup-marker (method/location stated by the operator).
+  * If the btrfs snapshot command fails, no success marker is written.
+  * Rollback is restore-from-snapshot, never an APT undo; downgrades
+    are unsupported by Debian.
+
+Usage:
+    afo-upgrade-snapshot check [--json] [--root /]
+    afo-upgrade-snapshot create [--create] [--json] [--label NAME]
+        [--root /] [--snapshot-dir DIR] [--btrfs-dest DIR]
+        [--backup-point PATH] [--marker-json PATH] [--health-marker PATH]
+        [--apt-sources-list PATH] [--apt-sources-dir DIR]
+        [--owned-files PATH]
+
+Python standard library only. Needs root for a real btrfs snapshot and
+for writing under /var/lib/afo; unprivileged runs fail honestly.
+"""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+DEFAULT_SNAPSHOT_DIR = "/var/lib/afo/upgrade/snapshot"
+DEFAULT_BACKUP_POINT = "/var/lib/afo/upgrade/backup-point.txt"
+DEFAULT_MARKER_JSON = "/var/lib/afo/backup-marker.json"
+DEFAULT_HEALTH_MARKER = "/var/lib/afo/backup-marker"
+_LABEL_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _default_runner(argv):
+    if shutil.which(argv[0]) is None:
+        return None
+    try:
+        result = subprocess.run(argv, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True,
+                                timeout=300, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.returncode, result.stdout, result.stderr
+
+
+def parse_mounts(text):
+    """Parse /proc/mounts into [(mountpoint, fstype, source)]."""
+    mounts = []
+    for line in (text or "").splitlines():
+        parts = line.split()
+        if len(parts) >= 3:
+            mounts.append((parts[1].replace("\\040", " "), parts[2], parts[0]))
+    return mounts
+
+
+def fstype_for(path, mounts_text=None, mounts_path="/proc/mounts"):
+    """Filesystem type of the longest mountpoint containing path, or
+    'unknown' when mounts data is unreadable."""
+    if mounts_text is None:
+        try:
+            mounts_text = Path(mounts_path).read_text(
+                encoding="utf-8", errors="replace")
+        except OSError:
+            return "unknown"
+    target = str(Path(path))
+    best = None
+    for mountpoint, fstype, _source in parse_mounts(mounts_text):
+        prefix = mountpoint.rstrip("/") + "/"
+        if target == mountpoint or target.startswith(prefix):
+            if best is None or len(mountpoint) > len(best[0]):
+                best = (mountpoint, fstype)
+    return best[1] if best else "unknown"
+
+
+def check(root="/", mounts_text=None):
+    fstype = fstype_for(root, mounts_text)
+    return {"root": str(root), "fstype": fstype,
+            "btrfs": fstype == "btrfs",
+            "detail": ("root filesystem is btrfs; a read-only subvolume "
+                       "snapshot is possible" if fstype == "btrfs" else
+                       "root filesystem is %s, not btrfs; no btrfs "
+                       "snapshot is possible and none will be claimed"
+                       % fstype)}
+
+
+def write_backup_markers(marker_json, health_marker, backup_point,
+                         method, location, label="manual", when=None):
+    """Write the three marker forms other AFO tools read:
+    JSON marker (this tool / afo-backup-marker), health marker (first
+    line ISO 8601, read by afo-health), backup-point.txt (preflight).
+    Returns the marker dict."""
+    when = when or datetime.now(timezone.utc)
+    stamp = when.isoformat()
+    marker = {"time": stamp, "method": method, "location": location,
+              "label": label, "tool": "afo-upgrade-snapshot",
+              "note": "restore-from-snapshot is the rollback path; APT "
+                      "has no transactional undo"}
+    for path, content in (
+            (marker_json, json.dumps(marker, indent=2, sort_keys=True) + "\n"),
+            (health_marker, "%s\nmethod: %s\nlocation: %s\nlabel: %s\n"
+                            % (stamp, method, location, label)),
+            (backup_point, "%s %s %s (label %s)\n"
+                           % (stamp, method, location, label))):
+        if path:
+            target = Path(path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+    return marker
+
+
+def create(root="/", snapshot_dir=DEFAULT_SNAPSHOT_DIR, btrfs_dest=None,
+           backup_point=DEFAULT_BACKUP_POINT,
+           marker_json=DEFAULT_MARKER_JSON,
+           health_marker=DEFAULT_HEALTH_MARKER,
+           apt_sources_list="/etc/apt/sources.list",
+           apt_sources_dir="/etc/apt/sources.list.d",
+           owned_files="/var/lib/afo/owned-files.txt",
+           label="manual", do_create=False, mounts_text=None, runner=None,
+           when=None):
+    if not _LABEL_RE.match(label or ""):
+        return {"status": "refused", "performed": False,
+                "detail": "label must match [A-Za-z0-9_-]{1,64}"}
+    runner = runner or _default_runner
+    info = check(root, mounts_text)
+    dest = btrfs_dest or str(Path(snapshot_dir).parent /
+                             ("btrfs-root-%s" % label))
+    plan = {"root": str(root), "fstype": info["fstype"],
+            "btrfs_snapshot": dest, "snapshot_dir": str(snapshot_dir),
+            "writes": [str(Path(snapshot_dir) / "dpkg-selections.txt"),
+                       str(Path(snapshot_dir) / "apt-sources"),
+                       str(Path(snapshot_dir) / "afo-owned-files.txt"),
+                       str(backup_point), str(marker_json),
+                       str(health_marker)]}
+    if not info["btrfs"]:
+        return {"status": "refused", "performed": False, "plan": plan,
+                "detail": info["detail"] + ". Refusing to write a backup "
+                          "marker: a package list alone is not a backup. "
+                          "Use an LVM/VM snapshot or full disk image, or "
+                          "back up /home+/etc and record it with "
+                          "afo-backup-marker --method ... --location ..."}
+    if not do_create:
+        return {"status": "dry-run", "performed": False, "plan": plan,
+                "detail": "dry-run: would take read-only btrfs snapshot "
+                          "of %s at %s and write the package-state "
+                          "snapshot + markers. Re-run with --create."
+                          % (root, dest)}
+    # Real creation: btrfs snapshot first; marker only after success.
+    result = runner(["btrfs", "subvolume", "snapshot", "-r",
+                     str(root), str(dest)])
+    if result is None or result[0] != 0:
+        detail = "btrfs snapshot failed"
+        if result:
+            detail += " (rc=%d): %s" % (result[0],
+                                        (result[2] or result[1]).strip())
+        else:
+            detail += ": btrfs command unavailable"
+        return {"status": "failed", "performed": False, "plan": plan,
+                "detail": detail + "; no backup marker written"}
+    selections = runner(["dpkg", "--get-selections"])
+    if selections is None or selections[0] != 0:
+        return {"status": "failed", "performed": False, "plan": plan,
+                "detail": "dpkg --get-selections failed; btrfs snapshot "
+                          "exists at %s but no marker written" % dest}
+    snap = Path(snapshot_dir)
+    snap.mkdir(parents=True, exist_ok=True)
+    (snap / "dpkg-selections.txt").write_text(selections[1],
+                                              encoding="utf-8")
+    sources_out = snap / "apt-sources"
+    sources_out.mkdir(exist_ok=True)
+    copied = []
+    if Path(apt_sources_list).is_file():
+        shutil.copyfile(apt_sources_list, sources_out / "sources.list")
+        copied.append("sources.list")
+    if Path(apt_sources_dir).is_dir():
+        for child in sorted(Path(apt_sources_dir).iterdir()):
+            if child.is_file():
+                shutil.copyfile(child, sources_out / child.name)
+                copied.append(child.name)
+    owned_src = Path(owned_files)
+    (snap / "afo-owned-files.txt").write_text(
+        owned_src.read_text(encoding="utf-8", errors="replace")
+        if owned_src.is_file() else
+        "# owned-files inventory missing at snapshot time: %s\n" % owned_files,
+        encoding="utf-8")
+    marker = write_backup_markers(
+        marker_json, health_marker, backup_point,
+        method="btrfs-readonly-snapshot", location=str(dest),
+        label=label, when=when)
+    return {"status": "created", "performed": True, "plan": plan,
+            "apt_sources_copied": copied, "marker": marker,
+            "detail": "btrfs snapshot at %s; package-state snapshot in %s; "
+                      "markers written" % (dest, snapshot_dir)}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Pre-upgrade snapshot helper (dry-run by default; "
+                    "refuses honestly when / is not btrfs)")
+    parser.add_argument("command", choices=("check", "create"))
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--create", action="store_true",
+                        help="actually create (default is dry-run)")
+    parser.add_argument("--root", default="/")
+    parser.add_argument("--label", default="manual")
+    parser.add_argument("--snapshot-dir", default=DEFAULT_SNAPSHOT_DIR)
+    parser.add_argument("--btrfs-dest")
+    parser.add_argument("--backup-point", default=DEFAULT_BACKUP_POINT)
+    parser.add_argument("--marker-json", default=DEFAULT_MARKER_JSON)
+    parser.add_argument("--health-marker", default=DEFAULT_HEALTH_MARKER)
+    parser.add_argument("--apt-sources-list", default="/etc/apt/sources.list")
+    parser.add_argument("--apt-sources-dir", default="/etc/apt/sources.list.d")
+    parser.add_argument("--owned-files", default="/var/lib/afo/owned-files.txt")
+    args = parser.parse_args(argv)
+    if args.command == "check":
+        result = check(args.root)
+        print(json.dumps(result, indent=2) if args.json else result["detail"])
+        return 0 if result["btrfs"] else 3
+    result = create(root=args.root, snapshot_dir=args.snapshot_dir,
+                    btrfs_dest=args.btrfs_dest,
+                    backup_point=args.backup_point,
+                    marker_json=args.marker_json,
+                    health_marker=args.health_marker,
+                    apt_sources_list=args.apt_sources_list,
+                    apt_sources_dir=args.apt_sources_dir,
+                    owned_files=args.owned_files, label=args.label,
+                    do_create=args.create)
+    print(json.dumps(result, indent=2, sort_keys=True) if args.json
+          else result["detail"])
+    return {"created": 0, "dry-run": 0, "refused": 3, "failed": 1}[result["status"]]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
