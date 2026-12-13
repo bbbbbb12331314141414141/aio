@@ -7,9 +7,13 @@ system configuration, services, installer experience, update policy, and
 release engineering. Debian maintains the kernel, base system, KDE, and
 application packages; AFO does not fork or rebuild them.
 
-> **Status:** Milestone 1 scaffold. The architecture, repository layout,
-> shared package manifests, and AMD64/ARM64 live-build configurations are in
-> place. Bootable Alpha 0.1 images have **not** yet been built or verified.
+> **Status:** Alpha 0.1 preparation (2026-12-12). AMD64 and ARM64 live
+> images are built (AMD64 2,559,070,208 B / 2,064 packages, SHA-256
+> `823fda44…`, QEMU UEFI + Secure Boot firmware boot to Welcome proven;
+> ARM64 4,138,543,104 B / 1,833 packages, SHA-256 `b68ef992…`, contents
+> verified but boot not yet proven). Full Calamares install, real-hardware
+> testing, and publication are **not** done yet. See `ROADMAP.md` and
+> `docs/release/KNOWN_ISSUES.md`.
 
 ## Initial technical commitments
 
@@ -58,3 +62,13 @@ starts as a controlled Debian foundation with an AFO-owned layer above it,
 then increases independence where ownership matters: branding, defaults,
 desktop components, system services, installer, repositories, signing,
 updates, recovery, documentation, and release infrastructure.
+
+## License
+
+AFO-original code, branding, assets, themes, apps, and configuration are
+copyright Adrian Michael Vickery and licensed under the All For One
+License in `LICENSE.md`: free for personal/non-commercial use, copying,
+modification, and sharing with attribution; no commercial use or sale
+without prior written permission; no warranty. Debian packages and all
+third-party components remain under their own licenses and are not
+relicensed by the AFO license.

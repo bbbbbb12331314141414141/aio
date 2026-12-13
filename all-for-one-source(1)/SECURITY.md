@@ -7,15 +7,15 @@ system yet.
 
 Do not open a public issue for a vulnerability.
 
-- **Interim private channel (available now):** GitHub private vulnerability
+- **Confirmed private channel:** GitHub's native private vulnerability
   reporting on https://github.com/bbbbbb12331314141414141/aio
-  (Security tab -> "Report a vulnerability"). Reports there are visible
-  only to the repository owner.
-- **Private reporting address: PENDING.** AFO must provide a dedicated
-  address of the form `security@<domain Adrian controls>`. No such mailbox
-  exists in this tree and none is invented here: Adrian must supply/confirm
-  the real, monitored address, after which it will be recorded here and in
-  the Welcome Center help. Until then, use the GitHub private channel above.
+  (Security tab -> "Report a vulnerability"), enabled by Adrian on
+  2026-12-12. Reports there are visible only to the repository owner.
+  This is AFO's private vulnerability-reporting channel.
+- A dedicated monitored `security@<domain Adrian controls>` email address
+  is optional in addition to the GitHub channel; none exists yet and none
+  is invented here. If Adrian sets one up, it will be recorded here and in
+  the Welcome Center help.
 
 ## Trust roots and update lanes
 
