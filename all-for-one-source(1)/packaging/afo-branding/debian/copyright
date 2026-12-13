@@ -1,0 +1,15 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: All For One
+Source: https://github.com/bbbbbb12331314141414141/aio
+
+Files: *
+Copyright: 2026 Adrian Michael Vickery
+License: AFO-NonCommercial
+ AFO-original work is licensed under the All For One License: free for
+ personal/non-commercial use, copying, modification and sharing with
+ attribution and license notice retained; no commercial use, sale, or
+ commercial distribution without prior written permission from Adrian
+ Michael Vickery; no warranty. Full text in LICENSE.md in the source
+ tree and /usr/share/afo/LICENSE.md in the image. Debian packages and
+ all third-party components remain under their own licenses and are not
+ relicensed by this license.

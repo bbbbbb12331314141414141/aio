@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+# Monorepo packaging: payload sources live in desktop/, system/ and
+# build/common/includes.chroot/, listed explicitly in ../install.tsv.
+# Canonical builder: packaging/build-packages.py (stdlib + dpkg-deb only;
+# debhelper is not required and was unavailable on the build host).
+# These rules delegate to it so `dpkg-buildpackage -us -uc -b` works from
+# a full tree checkout. Not a standalone upstream source tarball; a
+# debhelper migration is future work once payloads move into the
+# package directories.
+VERSION := $(shell dpkg-parsechangelog -S Version)
+export SOURCE_DATE_EPOCH := $(shell date -u -d "$(shell dpkg-parsechangelog -S Date)" +%s)
+.PHONY: clean build build-arch build-indep binary binary-arch binary-indep
+clean:
+	rm -rf debian/afo-branding debian/files
+build build-arch build-indep:
+binary: binary-indep
+binary-arch:
+binary-indep:
+	python3 ../build-packages.py stage afo-branding debian/afo-branding
+	dpkg-deb --build --root-owner-group debian/afo-branding ../afo-branding_$(VERSION)_all.deb
+	echo "afo-branding_$(VERSION)_all.deb x11 optional" > debian/files

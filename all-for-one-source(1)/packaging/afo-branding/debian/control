@@ -1,0 +1,18 @@
+Source: afo-branding
+Section: x11
+Priority: optional
+Maintainer: Adrian Michael Vickery <maintainer@example.invalid>
+Build-Depends: python3, dpkg-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/bbbbbb12331314141414141/aio
+Rules-Requires-Root: no
+
+Package: afo-branding
+Architecture: all
+Recommends: sddm, plymouth, grub-common
+Description: All For One branding, themes and wallpapers
+ AFO-original artwork and themes only: brand assets and QML theme
+ components, wallpapers (including the KDE wallpaper packages), the
+ Plasma look-and-feel package, and the SDDM, Plymouth and GRUB themes,
+ plus /etc/afo-release. Contains no Debian package files and replaces
+ none; theme selection is done by afo-desktop-config / the image.

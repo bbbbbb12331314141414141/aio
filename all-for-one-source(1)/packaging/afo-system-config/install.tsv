@@ -1,0 +1,19 @@
+# source (repo-relative)	destination (absolute)	mode
+# Explicit file list: AFO-original files only. See packaging/README.md.
+build/common/includes.chroot/etc/apt/apt.conf.d/20afo-auto-upgrades	/etc/apt/apt.conf.d/20afo-auto-upgrades	0644
+build/common/includes.chroot/etc/apt/apt.conf.d/51afo-unattended-upgrades	/etc/apt/apt.conf.d/51afo-unattended-upgrades	0644
+build/common/includes.chroot/etc/firewalld/zones/afo.xml	/etc/firewalld/zones/afo.xml	0644
+build/common/includes.chroot/etc/nftables/afo.nft	/etc/nftables/afo.nft	0644
+build/common/includes.chroot/etc/systemd/system/afo-firewall.service	/usr/lib/systemd/system/afo-firewall.service	0644
+build/common/includes.chroot/etc/systemd/system/afo-shield-freshclam.service	/usr/lib/systemd/system/afo-shield-freshclam.service	0644
+build/common/includes.chroot/etc/systemd/system/afo-shield-freshclam.timer	/usr/lib/systemd/system/afo-shield-freshclam.timer	0644
+build/common/includes.chroot/etc/systemd/system/afo-shield-onaccess.service	/usr/lib/systemd/system/afo-shield-onaccess.service	0644
+packaging/afo-system-config/payload/usr/lib/systemd/system-preset/90-afo.preset	/usr/lib/systemd/system-preset/90-afo.preset	0644
+system/security/firewall/afo-firewall-apply	/usr/libexec/afo-firewall-apply	0755
+system/security/firewall/afo-firewall-status	/usr/libexec/afo-firewall-status	0755
+system/security/antivirus/scripts/afo-shield-ensure-dirs.sh	/usr/share/afo-shield/scripts/afo-shield-ensure-dirs.sh	0755
+system/security/antivirus/scripts/afo-shield-set-prevention.sh	/usr/share/afo-shield/scripts/afo-shield-set-prevention.sh	0755
+build/common/includes.chroot/usr/share/polkit-1/actions/org.allforone.policy	/usr/share/polkit-1/actions/org.allforone.policy	0644
+system/afo-info/afo-info.py	/usr/lib/afo/afo-info/afo-info.py	0755
+system/afo-recovery/afo-health	/usr/bin/afo-health	0755
+system/afo-hardware/afo-hardware-report	/usr/bin/afo-hardware-report	0755

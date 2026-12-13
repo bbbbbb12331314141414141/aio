@@ -1,0 +1,19 @@
+Source: afo-system-config
+Section: admin
+Priority: optional
+Maintainer: Adrian Michael Vickery <maintainer@example.invalid>
+Build-Depends: python3, dpkg-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/bbbbbb12331314141414141/aio
+Rules-Requires-Root: no
+
+Package: afo-system-config
+Architecture: all
+Depends: python3
+Recommends: firewalld, nftables, clamav-daemon, clamav-freshclam, unattended-upgrades
+Description: All For One system configuration, services and tools
+ AFO-original system configuration only: unattended-upgrades policy
+ drop-ins, the AFO firewall zone/ruleset and systemd units, AFO Shield
+ (ClamAV) units and helper scripts, polkit actions for AFO helpers,
+ and the afo-info, afo-health and afo-hardware-report tools. Debian
+ packages themselves are never modified, replaced or shadowed.

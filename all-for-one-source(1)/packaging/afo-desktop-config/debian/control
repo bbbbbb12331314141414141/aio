@@ -1,0 +1,19 @@
+Source: afo-desktop-config
+Section: kde
+Priority: optional
+Maintainer: Adrian Michael Vickery <maintainer@example.invalid>
+Build-Depends: python3, dpkg-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/bbbbbb12331314141414141/aio
+Rules-Requires-Root: no
+
+Package: afo-desktop-config
+Architecture: all
+Depends: afo-branding (= 0.1.0~alpha.1-1)
+Recommends: plasma-desktop, sddm
+Description: All For One desktop defaults and session configuration
+ AFO-original desktop defaults only: system-wide KDE/Plasma defaults
+ under /etc/xdg, new-user defaults under /etc/skel, the SDDM theme
+ selection drop-in, and GRUB theme/command-line drop-ins under
+ /etc/default/grub.d. Live-session-only settings (autologin, screen
+ lock autolock-off) are deliberately not shipped.

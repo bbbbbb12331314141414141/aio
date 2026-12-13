@@ -1,0 +1,12 @@
+# source (repo-relative)	destination (absolute)	mode
+# Explicit file list: AFO-original files only. See packaging/README.md.
+build/common/includes.chroot/etc/xdg/kdeglobals	/etc/xdg/kdeglobals	0644
+build/common/includes.chroot/etc/xdg/kded5rc	/etc/xdg/kded5rc	0644
+build/common/includes.chroot/etc/xdg/kded6rc	/etc/xdg/kded6rc	0644
+build/common/includes.chroot/etc/xdg/plasma-org.kde.plasma.desktop-appletsrc	/etc/xdg/plasma-org.kde.plasma.desktop-appletsrc	0644
+build/common/includes.chroot/etc/xdg/plasma-welcomerc	/etc/xdg/plasma-welcomerc	0644
+build/common/includes.chroot/etc/skel/.config/kdeglobals	/etc/skel/.config/kdeglobals	0644
+build/common/includes.chroot/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc	/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc	0644
+build/common/includes.chroot/etc/default/grub.d/afo-theme.cfg	/etc/default/grub.d/afo-theme.cfg	0644
+build/common/includes.chroot/etc/default/grub.d/afo-cmdline.cfg	/etc/default/grub.d/afo-cmdline.cfg	0644
+packaging/afo-desktop-config/payload/etc/sddm.conf.d/10-afo-theme.conf	/etc/sddm.conf.d/10-afo-theme.conf	0644

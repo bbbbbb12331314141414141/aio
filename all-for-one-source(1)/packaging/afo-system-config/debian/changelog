@@ -1,0 +1,8 @@
+afo-system-config (0.1.0~alpha.1-1) trixie; urgency=medium
+
+  * First AFO-original package build (Milestone 5 packaging).
+  * Architecture: all (QML/assets/configuration/scripts only, no
+    compiled binaries). No Conflicts/Replaces/Breaks against any
+    Debian package; only AFO-original files are shipped.
+
+ -- Adrian Michael Vickery <maintainer@example.invalid>  Sat, 12 Dec 2026 20:24:26 +0000

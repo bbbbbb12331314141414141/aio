@@ -1,0 +1,6 @@
+# All For One service enablement preset (installed system).
+# Presets are applied by the installer/first boot (systemctl preset-all);
+# installing this package alone does not start services.
+enable afo-firewall.service
+enable afo-shield-freshclam.timer
+enable afo-shield-onaccess.service
