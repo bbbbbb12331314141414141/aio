@@ -74,3 +74,16 @@ python3 -m unittest tests.test_upgrade_preflight -v
 
 The tests inject faked `dpkg`/`apt` output and temporary directories; they
 never run a live release upgrade and never touch the host's APT state.
+
+- `afo-update` — prototype AFO Update on top of APT (Milestone 4):
+  `check`/`list` parse an `apt-get -s upgrade` simulation and classify
+  the `trixie-security` lane, `history` shows the JSONL history log,
+  `apply` is dry-run by default and the prototype refuses real
+  application (needs the afo-daemon polkit path + proven snapshot
+  hook). Never adds sources, never auto-reboots; rollback limits are
+  stated in its output. Tests: `tests/test_afo_update.py`.
+- `afo-owned-files` — generates `/var/lib/afo/owned-files.txt` content
+  (AFO-original paths only, `--root` scans an installed root, read-only
+  unless `--output`). Calamares wiring note (proposed, not wired):
+  `docs/development/AFO_OWNED_FILES.md`. Tests:
+  `tests/test_afo_owned_files.py`.
