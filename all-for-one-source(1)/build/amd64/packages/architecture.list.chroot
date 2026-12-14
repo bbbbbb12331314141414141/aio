@@ -7,5 +7,9 @@ firmware-misc-nonfree
 firmware-realtek
 grub-efi-amd64-bin
 grub-efi-amd64-signed
+# BIOS boot (isolinux) alongside UEFI: VirtualBox defaults to BIOS mode,
+# and a UEFI-only ISO gives "no bootable media found" there (2026-12-13).
+isolinux
+syslinux-common
 linux-image-amd64
 shim-signed

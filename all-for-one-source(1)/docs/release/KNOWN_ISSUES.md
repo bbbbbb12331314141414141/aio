@@ -1,6 +1,6 @@
 # All For One Alpha 0.1 — known issues
 
-Date: 2026-12-13 (rebuilt ISOs; boot of these hashes pending). This is an engineering alpha, not a production release.
+Date: 2026-12-13 (AMD64 boot-to-live-desktop, full Calamares install, and reboot into the installed system proven by Adrian in VirtualBox EFI; ARM64 boot/install pending). This is an engineering alpha, not a production release.
 Do not use it as your only system, and do not install it on a disk with
 data you cannot lose.
 
@@ -31,10 +31,13 @@ replace, or shadow Debian packages.
   (GitHub `aio`, branch `main`, folder `all-for-one-source(1)/`),
   release manifest + SBOM, AFO Shield/firewall. Package lists are
   identical to the prior ISOs (AMD64 2,064; ARM64 1,833).
-- AMD64: Steam present; shim/GRUB signed. **Boot of this hash
-  (`901cee90…`) is pending** — the proven QEMU UEFI boot (no key
-  press to branded desktop/Welcome, incl. Secure Boot firmware) was
-  the prior ISO `823fda44…`, preserved in `artifacts/iso-backup/`.
+- AMD64: Steam present; shim/GRUB signed. **Boot-proven by Adrian
+  in VirtualBox with EFI enabled, 2026-12-13** — Adrian reached
+  the live desktop, **completed the Calamares installer, and
+  rebooted into the installed system**. Filesystem choice,
+  encryption, and SDDM-login specifics were not reported, so no
+  claim is made for those details. The prior ISO `823fda44…` also booted
+  under QEMU UEFI/Secure Boot firmware to Welcome.
 - ARM64: all five AFO launchers are AArch64 ELF binaries,
   `shim-signed` and `grub-efi-arm64-signed` present, no Steam
   (Debian has no native ARM64 Steam client; AFO does not fake one).
@@ -42,17 +45,27 @@ replace, or shadow Debian packages.
 
 ## Known issues / not yet proven
 
-1. **Full install unproven.** No complete Calamares install +
-   installed-system reboot has finished on either architecture. An
-   AMD64 attempt reached unpackfs 8% before a host restart; later
-   retries were blocked by host memory. LUKS2, Btrfs, dual-boot and
-   failed-install flows are configuration-level only, not live-proven.
-2. **Boot of the rebuilt ISOs pending; ARM64 boot unproven.**
-   Neither 2026-12-13 hash (`901cee90…` AMD64, `10f4111b…` ARM64)
-   has a boot result yet. The prior AMD64 ISO `823fda44…` booted
-   under QEMU UEFI/Secure Boot firmware; ARM64 has never booted
-   (earlier QEMU run aborted by a host memory guard,
-   MemAvailable 1629 → 435 MB).
+1. **Install matrix mostly unproven.** One AMD64 Calamares
+   install completed and rebooted into the installed system
+   (Adrian, VirtualBox EFI, 2026-12-13; filesystem/encryption
+   choices not reported). ARM64 install is unproven, and LUKS2,
+   Btrfs, dual-boot and failed-install flows remain
+   configuration-level only, not live-proven.
+2. **UEFI-only images — VirtualBox needs EFI enabled.** Both ISOs
+   carry only a UEFI El Torito boot image (`/boot/grub/efi.img`);
+   there is no BIOS/isolinux boot image. VirtualBox defaults to
+   legacy BIOS mode, where it reports "no bootable media found" —
+   observed by Adrian 2026-12-13, then fixed by enabling EFI:
+   VM Settings → System → Motherboard → check **Enable EFI
+   (special OSes only)**, then start the VM with the ISO attached
+   to the optical drive. Secure Boot is not a VirtualBox default
+   and is not required. This matches the UEFI-first design.
+   A BIOS+UEFI hybrid AMD64 image (syslinux/isolinux alongside
+   grub-efi) is prepared in source but NOT in the current ISO;
+   it needs a rebuild and both-firmware boot tests before shipping.
+   ARM64 boot remains unproven (static structure verified: UEFI
+   El Torito image, signed shim/GRUB, kernel/initrd/squashfs
+   present; QEMU run aborted by a host memory guard).
 3. **Real hardware untested.** All evidence is QEMU/TCG in a VM.
    No physical AMD64 or ARM64 machine has run these images.
 4. **ClamAV live behaviour unproven.** Packages and AFO Shield wiring
@@ -88,8 +101,9 @@ replace, or shadow Debian packages.
 10. **Maintainer placeholder.** Package metadata uses
     `maintainer@example.invalid` until Adrian chooses a real address.
 11. **SDDM login screen / installed-system details** (installed GRUB
-    theme, first-boot login) remain unverified pending a completed
-    install test. BIOS/MBR install is not supported in practice
+    theme, first-boot login specifics) were not reported from
+    Adrian's completed AMD64 install, so they remain unverified in
+    detail. BIOS/MBR install is not supported in practice
     (EFI-only layout).
 12. **Performance figures from QEMU/TCG** (multi-minute boots) do not
     predict real-hardware performance.

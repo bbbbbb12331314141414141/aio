@@ -22,6 +22,14 @@ cp "$root"/build/$arch/packages/*.list.chroot "$tree/config/package-lists/"
 # config/bootloaders/grub-pc/* over its stock templates at build time.
 mkdir -p "$tree/config/bootloaders/grub-pc"
 cp "$root"/build/common/bootloaders/grub-pc/* "$tree/config/bootloaders/grub-pc/"
+# BIOS boot (amd64 only): isolinux config override with auto-boot timeout.
+# The amd64 ISO carries both syslinux (BIOS) and grub-efi (UEFI) so it
+# boots in VirtualBox's default BIOS mode as well as UEFI. ARM64 has no
+# BIOS/isolinux and stays grub-efi only.
+if [ "$arch" = "amd64" ]; then
+  mkdir -p "$tree/config/bootloaders/isolinux"
+  cp "$root"/build/common/bootloaders/isolinux/* "$tree/config/bootloaders/isolinux/"
+fi
 cp "$root"/build/common/hooks/live/*.hook.chroot "$tree/config/hooks/live/"
 cp -R "$root/build/common/includes.chroot/." "$tree/config/includes.chroot/"
 if [ -d "$root/build/$arch/includes.chroot" ]; then

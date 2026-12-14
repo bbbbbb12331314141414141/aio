@@ -17,7 +17,7 @@ source tree and shared manifests.
 
 - [x] Build the AMD64 live image on Debian 13
 - [x] Build the ARM64 live image on Debian 13 (rebuilt 2026-12-13: `all-for-one-0.1-arm64-arm64.hybrid.iso`, 4,138,563,584 B, SHA-256 `10f4111b…`, 1,833 packages, no Steam, AArch64 launchers, signed shim/grub-efi-arm64; contents verified in squashfs; prior `b68ef992…` preserved in `artifacts/iso-backup/`)
-- [ ] Boot both images under QEMU with UEFI firmware (**boot pending for the rebuilt 2026-12-13 ISOs** `901cee90…`/`10f4111b…`; prior AMD64 `823fda44…` booted 2026-12-12 incl. Secure Boot firmware to Welcome; ARM64 boot still NOT proven)
+- [ ] Boot both images under QEMU with UEFI firmware (AMD64 `901cee90…` boot-to-live-desktop proven by Adrian in VirtualBox EFI 2026-12-13, Calamares installer completed and rebooted into the installed system (filesystem/encryption/SDDM-login specifics not reported); prior AMD64 `823fda44…` booted 2026-12-12 incl. Secure Boot firmware to Welcome; ARM64 `10f4111b…` boot still NOT proven; both ISOs UEFI-only — VirtualBox needs Enable EFI, BIOS hybrid prepared in source pending rebuild)
 - [x] Record image sizes, package manifests, logs, and SHA-256 hashes (rebuilt 2026-12-13: AMD64 `901cee90…`, 2,559,086,592 B, 2,064 packages, log `artifacts/logs/lb-build-amd64-rebuild2.log` exit 0; ARM64 `10f4111b…`, 4,138,563,584 B, 1,833 packages, log `artifacts/logs/lb-build-arm64-rebuild4.log` SUCCESS; package lists identical to prior manifests; `docs/release/SHA256SUMS`, manifests + SBOMs for both arches)
 - [x] Fix boot, display, input, networking, and live-session defects (AMD64 wired rounds 2026-12-11/12: permissions, firewall zone, proxy leak, Plymouth, wallpaper, Shield engine, apt origins, installer startup)
 - [x] Verify AMD64 Steam packages (`steam-installer`, `steam-libs`,
@@ -29,7 +29,7 @@ intervention.
 ## Milestone 3 — AFO desktop integration
 
 - [ ] Verify Plasma 6/Wayland, SDDM, PipeWire, NetworkManager, and Bluetooth (Plasma/Wayland desktop + SDDM autologin proven live on AMD64; SDDM AFO login screen, PipeWire 1.4.2, NetworkManager 1.52.1, Bluetooth/bluez 5.82 present as packages but NOT verified live; ARM64 desktop not boot-proven)
-- [x] Apply AFO branding, wallpaper, panel layout, defaults, and login theme (wired into AMD64 image and boot-proven 2026-12-12; login theme rendering on installed system pending install test)
+- [x] Apply AFO branding, wallpaper, panel layout, defaults, and login theme (wired into AMD64 image and boot-proven 2026-12-12; installed-system reboot proven by Adrian in VirtualBox EFI 2026-12-13; SDDM login-screen specifics not reported)
 - [x] Package desktop defaults as `afo-desktop-config` (Phase E 2026-12-12: `afo-branding`/`afo-desktop-config`/`afo-system-config` 0.1.0~alpha.1-1, arch-all, reproducible, no Conflicts/Replaces, temp-root install OK; Phase D/E production wiring now in the rebuilt 2026-12-13 ISOs via `build/common/includes.chroot` — the `.deb`s themselves are not installed packages and the unsigned repo snapshot is not in the images)
 - [x] Begin AFO launcher/panel/settings components in Qt 6/QML (Welcome/Store/Files/Settings/Shield launchers wired and boot-proven on AMD64, AArch64 launchers verified in ARM64 image; panel is Debian Plasma's panel with AFO defaults, not a custom AFO panel)
 
@@ -51,11 +51,11 @@ intervention.
 
 ## Milestone 5 — Installer and package infrastructure
 
-- [ ] Complete and test the Calamares installer configuration (configuration completed and GUI proven through partition/mount/unpackfs start 2026-12-12; full install + reboot test blocked by host memory after host restart interrupted attempt 1 at 8% and two memory-guard retries never reached a safe guest size)
+- [x] Complete and test the Calamares installer configuration (AMD64: Adrian completed a full Calamares install from ISO `901cee90…` in VirtualBox with EFI enabled 2026-12-13 and rebooted into the installed system; filesystem choice, encryption, and SDDM-login specifics were not reported. Earlier QEMU attempt reached unpackfs 8% before a host restart. ARM64 install and the LUKS2/Btrfs/dual-boot/failed-install matrix remain open below)
 - [ ] Build the first signed repository snapshot for AFO-original packages only (unsigned snapshot built + signing tooling test-proven with an ephemeral key; production signing pending Adrian's offline key custody)
 - [x] Package `afo-branding`, `afo-desktop-config`, and `afo-system-config` (Phase E 0.1.0~alpha.1-1 arch-all .debs, reproducible; maintainer email placeholder `maintainer@example.invalid`)
 - [ ] Create and maintain the AFO-owned-files inventory (`/var/lib/afo/owned-files.txt`) at install time (generator built Phase D; not wired into Calamares install yet)
-- [ ] Test install, first boot, update, and reboot in QEMU for both arches (AMD64 install completion blocked by host memory; ARM64 pending)
+- [ ] Test install, first boot, update, and reboot in QEMU for both arches (AMD64 install + first boot/reboot proven by Adrian in VirtualBox EFI 2026-12-13, not QEMU; update-after-install unproven; ARM64 install/boot pending)
 - [x] Branding/assets update channel implemented (`afo-branding-update`, GitHub aio main all-for-one-source(1)/, allowlist + approval; unsigned — see docs/development/AFO_BRAND_UPDATES.md)
 - [x] Release checksums, package manifest and CycloneDX SBOM generated for AMD64 image (docs/release/, /usr/share/afo/release/)
 - [x] Least-privilege systemd sandboxing + polkit actions for AFO services (docs/security/LEAST_PRIVILEGE.md)
@@ -70,8 +70,8 @@ metadata.
 ## Milestone 6 — Alpha 0.1
 
 - [ ] Validate desktop stability, networking, audio, and package operations
-- [ ] Publish checksums, manifests, known issues, and source tags (prep updated 2026-12-13 for rebuilt ISOs `901cee90…`/`10f4111b…`: `docs/release/` SHA256SUMS/manifests/SBOMs/KNOWN_ISSUES.md/ALPHA_0.1_PREP.md ready; boot of new ISOs pending; not tagged/published)
-- [ ] Publish internal AMD64 and ARM64 Alpha 0.1 images (both ISOs rebuilt 2026-12-13 with Phase D/E wiring in-image; not published/uploaded; boot of new ISOs + full install unproven)
+- [ ] Publish checksums, manifests, known issues, and source tags (prep updated 2026-12-13 for rebuilt ISOs `901cee90…`/`10f4111b…`: `docs/release/` SHA256SUMS/manifests/SBOMs/KNOWN_ISSUES.md/ALPHA_0.1_PREP.md ready; AMD64 boot-to-live-desktop + full install + installed reboot proven by Adrian in VirtualBox EFI 2026-12-13, ARM64 boot pending; not tagged/published)
+- [ ] Publish internal AMD64 and ARM64 Alpha 0.1 images (both ISOs rebuilt 2026-12-13 with Phase D/E wiring in-image; AMD64 boot + full install + installed reboot proven by Adrian in VirtualBox EFI 2026-12-13, ARM64 boot/install unproven; not published)
 
 **Exit criterion:** Alpha 0.1 is bootable and installable on supported
 virtual hardware. This is an engineering alpha, not a production release.

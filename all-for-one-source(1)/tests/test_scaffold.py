@@ -48,6 +48,39 @@ class ScaffoldTests(unittest.TestCase):
         self.assertIn("build/common/bootloaders/grub-pc", prepare)
         self.assertIn("config/bootloaders/grub-pc", prepare)
 
+    def test_amd64_iso_boots_bios_and_uefi(self):
+        # Regression (2026-12-13): the amd64 ISO was UEFI-only
+        # (--bootloaders grub-efi), so VirtualBox in its default BIOS
+        # mode reported "no bootable media found". The amd64 image must
+        # carry BOTH syslinux/isolinux (BIOS) and grub-efi (UEFI), the
+        # isolinux menu must auto-boot (stock timeout 0 waits forever),
+        # and prepare-live-build.sh must stage the isolinux override.
+        amd64 = (
+            ROOT / "build/amd64/live-build/auto/config"
+        ).read_text(encoding="utf-8")
+        self.assertIn('--bootloaders "syslinux,grub-efi"', amd64)
+        packages = (
+            ROOT / "build/amd64/packages/architecture.list.chroot"
+        ).read_text(encoding="utf-8")
+        self.assertIn("\nisolinux\n", packages)
+        self.assertIn("\nsyslinux-common\n", packages)
+        isolinux = (
+            ROOT / "build/common/bootloaders/isolinux/isolinux.cfg"
+        ).read_text(encoding="utf-8")
+        self.assertIn("timeout 100", isolinux)
+        self.assertNotIn("\ntimeout 0", isolinux)
+        prepare = (ROOT / "scripts/prepare-live-build.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("build/common/bootloaders/isolinux", prepare)
+        self.assertIn("config/bootloaders/isolinux", prepare)
+        # ARM64 has no BIOS/isolinux; it stays UEFI-only by design.
+        arm64 = (
+            ROOT / "build/arm64/live-build/auto/config"
+        ).read_text(encoding="utf-8")
+        self.assertIn("--bootloaders grub-efi", arm64)
+        self.assertNotIn("syslinux", arm64)
+
     def test_debian_maintains_packages_policy(self):
         spec = (ROOT / "docs/architecture/TECHNICAL_SPECIFICATION.md").read_text(
             encoding="utf-8"

@@ -11,8 +11,12 @@ preparing this file.
   2,559,086,592 bytes, 2,064 packages, SHA-256 `901cee900e5b50fe9665588bf7374f703aed1a16d69323a175b82e25db3b7c9d`.
   Log `artifacts/logs/lb-build-amd64-rebuild2.log` exit 0; package
   list identical to prior ISO; Steam + signed shim/GRUB in-image.
-  **Boot of this hash pending** (prior `823fda44…` boot-proven
-  incl. Secure Boot firmware; preserved in `artifacts/iso-backup/`).
+  **Boot + install proven by Adrian in VirtualBox with EFI
+  enabled, 2026-12-13:** live desktop reached, Calamares install
+  completed, rebooted into the installed system (filesystem/
+  encryption/SDDM-login specifics not reported). Prior
+  `823fda44…` boot-proven incl. Secure Boot firmware; preserved
+  in `artifacts/iso-backup/`.
 - ARM64 ISO (rebuilt 2026-12-13): `all-for-one-0.1-arm64-arm64.hybrid.iso`,
   4,138,563,584 bytes, 1,833 packages, SHA-256 `10f4111bdbbd4983a0b31d0910062f4bc1be87303bd7997c1e603d5ad6449eb4`.
   Log `artifacts/logs/lb-build-arm64-rebuild4.log` SUCCESS
@@ -43,9 +47,9 @@ preparing this file.
 
 ## Not ready / must be decided before publishing
 
-See `KNOWN_ISSUES.md`. In short: boot of the rebuilt ISOs pending
-(ARM64 boot never proven), full Calamares install + reboot
-unproven, real hardware untested, ClamAV/Snap live behaviour
+See `KNOWN_ISSUES.md`. In short: ARM64 boot/install never proven
+(AMD64 boot + full install + installed reboot proven by Adrian in
+VirtualBox EFI 2026-12-13), real hardware untested, ClamAV/Snap live behaviour
 unproven, branding channel and AFO package repo unsigned,
 afo-daemon disabled/prototype, maintainer email is the placeholder
 `maintainer@example.invalid`.
@@ -56,9 +60,10 @@ afo-daemon disabled/prototype, maintainer email is the placeholder
    rebuild including `LICENSE.md` and Phase D/E wiring is done;
    sizes/hashes/manifests above are the rebuilt ISOs.)
 2. Complete (or explicitly waive in writing) the deferred guest
-   tests: boot of both rebuilt ISOs (incl. ARM64 QEMU boot),
-   AMD64 Calamares full install + installed reboot,
-   LUKS2/Btrfs/dual-boot/failed-install matrix.
+   tests: ARM64 boot + install, LUKS2/Btrfs/dual-boot/
+   failed-install matrix. (AMD64 boot, full Calamares install,
+   and installed reboot were proven by Adrian in VirtualBox EFI
+   2026-12-13.)
 3. Choose a real maintainer email and update `packaging/*/debian/`
    metadata; rebuild the three `.deb`s if you do.
 4. Signing key: if the AFO package repository is ever to be

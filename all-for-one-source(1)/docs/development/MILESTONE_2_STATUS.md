@@ -209,3 +209,47 @@ least-privilege units/polkit, no secrets in git).
 - **Release metadata regenerated:** `docs/release/SHA256SUMS` (both new hashes), `packages.txt`/`packages-arm64.txt` from the actual `.packages` files, `sbom.cdx.json` (2,064) / `sbom-arm64.cdx.json` (1,833) via `scripts/generate-sbom.py`, count-verified. Source copy at `build/common/includes.chroot/usr/share/afo/release/` synced to the AMD64 docs versions for the next build/commit (in-image copies already match package counts).
 - **Tests:** wiring worker reported `make validate` OK (23 manifests), `make test` 174 OK, security 38/1 skip, installation 15, boot 5, desktop 5. Re-run during release finalization 2026-12-13: `make validate` OK (23 manifests), `make test` 174 OK.
 - **Remaining blockers:** boot of both rebuilt ISOs, full Calamares install + installed reboot, LUKS2/Btrfs/ext4/dual-boot/failed-install live flows, ClamAV signatures/daemon live, Snap live install, PipeWire/NetworkManager/Bluetooth live, real-hardware testing, unsigned branding channel + unsigned AFO package repo (signing pending Adrian's offline key custody), maintainer placeholder `maintainer@example.invalid`. Nothing tagged/published/pushed/uploaded.
+
+## Update 2026-12-13 — VirtualBox: AMD64 boot-proven in EFI mode; ISO is UEFI-only
+
+- Adrian reported "the amd iso is not bootable" / VirtualBox "no bootable
+  media found", then enabled EFI in VirtualBox and reported it "seems to
+  function just fine", and confirmed he reached the live desktop. So
+  AMD64 `901cee90…` is **boot-to-live-desktop proven in VirtualBox EFI**
+  (installer result recorded in the next update below).
+- Root cause: both ISOs are **UEFI-only by design** (`--bootloaders
+  grub-efi`; El Torito catalog has exactly one UEFI image,
+  `/boot/grub/efi.img`, no BIOS/isolinux image, no MBR system area —
+  verified statically with xorriso on `901cee90…`, prior `823fda44…`,
+  and ARM64 `10f4111b…`). VirtualBox defaults to legacy BIOS, hence
+  "no bootable media found". Fix for testers: Settings → System →
+  Motherboard → **Enable EFI (special OSes only)**. Secure Boot is not
+  a VirtualBox default and is not required. Documented in
+  `docs/release/KNOWN_ISSUES.md`.
+- ARM64 static check: UEFI El Torito image present (3,571,712 B
+  efi.img), grub.cfg/kernel 6.12.121 arm64/initrd/squashfs present;
+  boot itself still unproven.
+- **BIOS+UEFI hybrid enhancement prepared in source, NOT shipped:**
+  amd64 `auto/config` now `--bootloaders "syslinux,grub-efi"`
+  (lb config accepts it: LB_BOOTLOADER_BIOS=syslinux,
+  LB_BOOTLOADER_EFI=grub-efi), `isolinux`+`syslinux-common` added to
+  amd64 package list, isolinux auto-boot timeout override
+  (`build/common/bootloaders/isolinux/isolinux.cfg`, timeout 100)
+  staged by prepare-live-build.sh (amd64 only), regression test added.
+  Current ISOs do NOT contain this. Ship only after a rebuild Adrian
+  approves + SeaBIOS and OVMF boot tests of the new hash.
+
+## Update 2026-12-13 — AMD64 full install + installed reboot proven (Adrian, VirtualBox EFI)
+
+- Adrian confirmed the installer **completed and rebooted into the
+  installed system** on AMD64 ISO `901cee90…` in VirtualBox with EFI
+  enabled, after reaching the live desktop. This is the first
+  completed Calamares install + installed-system reboot evidence;
+  earlier QEMU attempts were blocked by host memory (attempt 1
+  interrupted at unpackfs 8%).
+- Not reported, therefore not claimed: filesystem choice (ext4 vs
+  Btrfs), encryption/LUKS2 use, partitioning layout, SDDM
+  login-screen specifics, installed GRUB theme rendering, and
+  post-install update behaviour.
+- Still open: ARM64 boot and install; LUKS2, Btrfs, dual-boot and
+  failed-install live matrix; real-hardware testing.
