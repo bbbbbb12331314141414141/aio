@@ -173,7 +173,10 @@ class ModuleConfigTests(unittest.TestCase):
     def test_displaymanager_is_sddm_plasma(self):
         text = (MODULES / "displaymanager.conf").read_text(encoding="utf-8")
         self.assertIn("- sddm", text)
-        self.assertIn("startplasma-wayland", text)
+        # Plasma X11 is the installed default since 2026-12-13
+        # (Wayland session looped in VirtualBox); Wayland selectable.
+        self.assertIn("startplasma-x11", text)
+        self.assertIn('desktopFile: "plasmax11"', text)
 
     def test_bootloader_is_grub_efi(self):
         text = (MODULES / "bootloader.conf").read_text(encoding="utf-8")

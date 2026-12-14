@@ -17,10 +17,12 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+# First download is hundreds of MB; the 90s default killed it.
+TimeoutStartSec=15min
 ExecStart=/usr/bin/freshclam
 # Reload clamd with the new databases; harmless when clamd is not
 # running (the reload is skipped then).
-ExecStartPost=/bin/sh -c 'systemctl is-active --quiet clamav-daemon.service && systemctl reload clamav-daemon.service || true'
+ExecStartPost=/bin/sh -c 'systemctl is-active --quiet clamav-daemon.service && systemctl reload clamav-daemon.service || systemctl start clamav-daemon.service afo-shield-onaccess.service || true'
 
 # Least privilege: starts as root only so freshclam can drop to the clamav
 # user and the post-step can reload clamd; filesystem access is confined

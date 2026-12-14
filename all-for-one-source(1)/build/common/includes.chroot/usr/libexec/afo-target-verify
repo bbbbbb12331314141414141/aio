@@ -1,0 +1,59 @@
+#!/bin/sh
+# afo-target-verify — run in the installer target chroot at the end
+# of installation (shellprocess@targetcleanup).
+#
+# 2026-12-13: Adrian's installed system looped at TTY login
+# (credentials, blinking cursor, back to login prompt) — an
+# account/PAM/home failure. Whatever the root cause on that install,
+# the installer must not finish silently with an unloginable user.
+# This script repairs what is safely repairable and fails loudly
+# (non-zero) on what is not, so the install reports the problem
+# instead of shipping a locked-out system.
+set -u
+fail=0
+
+# A stray /etc/nologin makes pam_nologin refuse every non-root
+# login (TTY and display manager alike).
+rm -f /etc/nologin
+
+found=0
+while IFS=: read -r name _ uid _ _ home shell; do
+    [ "$uid" -ge 1000 ] 2>/dev/null || continue
+    [ "$uid" -lt 60000 ] 2>/dev/null || continue
+    [ "$name" = "nobody" ] && continue
+    found=1
+    # Shell must exist and be executable.
+    if [ ! -x "$shell" ]; then
+        echo "afo-target-verify: $name shell $shell missing/not executable" >&2
+        fail=1
+    fi
+    # Password must be set (not locked/empty) in shadow.
+    hash=$(awk -F: -v u="$name" '$1==u{print $2}' /etc/shadow)
+    case "$hash" in
+        ""|"!"|"*"|"!!"|"!*"|x)
+            echo "afo-target-verify: $name has no usable password in /etc/shadow" >&2
+            fail=1
+            ;;
+    esac
+    # Home must exist and belong to the user; repair ownership.
+    if [ ! -d "$home" ]; then
+        echo "afo-target-verify: $name home $home missing, creating" >&2
+        mkdir -p "$home" || fail=1
+        cp -a /etc/skel/. "$home"/ 2>/dev/null || true
+    fi
+    chown -R -h "$name:" "$home" 2>/dev/null || {
+        echo "afo-target-verify: cannot chown $home to $name" >&2
+        fail=1
+    }
+    chmod 700 "$home" 2>/dev/null || true
+done < /etc/passwd
+
+if [ "$found" -eq 0 ]; then
+    echo "afo-target-verify: no regular user account on target" >&2
+    fail=1
+fi
+
+# Account database consistency (read-only check).
+pwck -r >/dev/null 2>&1 || echo "afo-target-verify: pwck reports issues" >&2
+
+exit "$fail"

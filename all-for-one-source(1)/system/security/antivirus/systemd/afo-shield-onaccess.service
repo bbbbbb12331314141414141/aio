@@ -25,13 +25,22 @@ Requires=clamav-daemon.service
 After=clamav-daemon.service clamav-daemon.socket network.target
 # clamd must have created its socket before clamonacc starts.
 Wants=clamav-daemon.socket
+# First boot has no signature database yet, so clamd is
+# condition-skipped and its socket never appears. Skip this unit
+# too instead of waiting forever and stalling graphical.target /
+# Plymouth quit. freshclam (timer) populates the database; the
+# Shield app / next boot then starts on-access protection.
+ConditionPathExistsGlob=/var/lib/clamav/main.{cvd,cld}
+StartLimitIntervalSec=300s
+StartLimitBurst=3
 
 [Service]
 Type=simple
 User=root
 # Wait for clamd's local socket; clamonacc exits immediately if the
 # daemon is not reachable yet.
-ExecStartPre=/bin/sh -c 'while [ ! -S /run/clamav/clamd.ctl ]; do sleep 1; done'
+ExecStartPre=/bin/sh -c 'i=0; while [ ! -S /run/clamav/clamd.ctl ] && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done; [ -S /run/clamav/clamd.ctl ]'
+TimeoutStartSec=45s
 ExecStart=/usr/sbin/clamonacc -F --log=/var/log/clamav/clamonacc.log --move=/var/lib/afo-shield/quarantine
 ExecStop=/bin/kill -SIGTERM $MAINPID
 Restart=on-failure

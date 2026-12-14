@@ -192,6 +192,14 @@ for entry in "$ROOT"/etc/default/grub.d/afo-*.cfg; do
     chmod 'a+r,go-w,a-s' "$entry"
 done
 optional_readable /etc/plymouth/plymouthd.conf
+# Safe-graphics GRUB entry generator must stay executable or
+# grub-mkconfig silently skips it.
+if [ -e "$ROOT/etc/grub.d/41_afo_safe_graphics" ]; then
+    chmod 0755 "$ROOT/etc/grub.d/41_afo_safe_graphics"
+fi
+if [ -e "$ROOT/usr/libexec/afo-target-verify" ]; then
+    chmod 0755 "$ROOT/usr/libexec/afo-target-verify"
+fi
 optional_readable /etc/firewalld/zones/afo.xml
 optional_readable /etc/nftables/afo.nft
 # Installed by prepare-live-build.sh from outside includes.chroot:

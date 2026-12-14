@@ -8,12 +8,12 @@ data you cannot lose.
 
 | Arch | File | Size (bytes) | Packages | SHA-256 |
 |---|---|---:|---:|---|
-| AMD64 | `all-for-one-0.1-amd64-amd64.hybrid.iso` | 2,559,086,592 | 2,064 | `901cee900e5b50fe9665588bf7374f703aed1a16d69323a175b82e25db3b7c9d` |
+| AMD64 | `all-for-one-0.1-amd64-amd64.hybrid.iso` | 2,671,247,360 | 2,066 | `741bd2672efe51d4686ca8e765928ad3b883e3ceb441908aeb74bd3542510c65` |
 | ARM64 | `all-for-one-0.1-arm64-arm64.hybrid.iso` | 4,138,563,584 | 1,833 | `10f4111bdbbd4983a0b31d0910062f4bc1be87303bd7997c1e603d5ad6449eb4` |
 
 Checksums: `docs/release/SHA256SUMS`. Package manifests:
-`packages.txt` (AMD64, 2,064), `packages-arm64.txt` (ARM64, 1,833).
-SBOMs: `sbom.cdx.json` (2,064 components), `sbom-arm64.cdx.json`
+`packages.txt` (AMD64, 2,066), `packages-arm64.txt` (ARM64, 1,833).
+SBOMs: `sbom.cdx.json` (2,066 components), `sbom-arm64.cdx.json`
 (1,833 components).
 
 Both images are Debian 13 (Trixie) based with KDE Plasma 6.3.6 and
@@ -51,21 +51,68 @@ replace, or shadow Debian packages.
    choices not reported). ARM64 install is unproven, and LUKS2,
    Btrfs, dual-boot and failed-install flows remain
    configuration-level only, not live-proven.
-2. **UEFI-only images — VirtualBox needs EFI enabled.** Both ISOs
-   carry only a UEFI El Torito boot image (`/boot/grub/efi.img`);
-   there is no BIOS/isolinux boot image. VirtualBox defaults to
-   legacy BIOS mode, where it reports "no bootable media found" —
-   observed by Adrian 2026-12-13, then fixed by enabling EFI:
-   VM Settings → System → Motherboard → check **Enable EFI
-   (special OSes only)**, then start the VM with the ISO attached
-   to the optical drive. Secure Boot is not a VirtualBox default
-   and is not required. This matches the UEFI-first design.
-   A BIOS+UEFI hybrid AMD64 image (syslinux/isolinux alongside
-   grub-efi) is prepared in source but NOT in the current ISO;
-   it needs a rebuild and both-firmware boot tests before shipping.
+2. **Boot firmware.** The current AMD64 ISO is BIOS+UEFI hybrid
+   (syslinux/isolinux alongside grub-efi; the hybrid config was
+   already in the source tree before this rebuild), so VirtualBox
+   should boot it in either mode — BIOS-mode boot of this hash is
+   not yet proven. The prior AMD64 ISO was UEFI-only: VirtualBox
+   default legacy BIOS reported "no bootable media found"
+   (Adrian, 2026-12-13), fixed by VM Settings → System →
+   Motherboard → **Enable EFI (special OSes only)**. ARM64 remains
+   UEFI-only. Secure Boot is not a VirtualBox default and is not
+   required.
    ARM64 boot remains unproven (static structure verified: UEFI
    El Torito image, signed shim/GRUB, kernel/initrd/squashfs
    present; QEMU run aborted by a host memory guard).
+2b. **Black screen after splash on installed AMD64 (VirtualBox).**
+   Reported by Adrian 2026-12-13 evening: installed system, black
+   after the Plymouth splash, cursor visible and static, Ctrl+Alt+F3 dead (no TTY), GRUB menu reachable — a hard graphics/KMS freeze.
+   Likely cause: the SDDM greeter ran on Wayland
+   (`DisplayServer=wayland`, kwin_wayland) and did not paint in
+   VirtualBox; the AFO theme itself is navy, so a loaded greeter
+   would not be black. Contributing stall: AFO Shield on-access
+   waited forever for a ClamAV socket that cannot exist before the
+   first signature download, holding graphical.target/Plymouth
+   quit. **Fix in the current AMD64 ISO (`741bd267…`):** greeter
+   defaults to X11 (`DisplayServer=x11`) and the default session
+   is Plasma X11 (Wayland remains selectable), Shield on-access is condition-skipped until signatures
+   exist with a bounded wait, and freshclam gets a 15-minute
+   first-download timeout. **Recovery on an affected install:**
+   at GRUB press `e`, remove `quiet splash`, add
+   `nomodeset plymouth.enable=0 systemd.unit=multi-user.target`,
+   boot to a TTY, log in, then
+   `sudo sed -i 's/DisplayServer=wayland/DisplayServer=x11/' /etc/sddm.conf.d/10-afo.conf`
+   then `sudo update-grub` is not needed for that edit;
+   reboot normally. The current image also pins
+   `GRUB_GFXMODE=800x600`/`GRUB_GFXPAYLOAD_LINUX=keep` and add an
+   'All For One (safe graphics, recovery)' GRUB entry
+   (`nomodeset plymouth.enable=0`; pick Plasma (X11) at login).
+   Follow-up 2026-12-13: with the greeter working, login looped
+   back to the greeter — the default Plasma **Wayland** session
+   failed to start in VirtualBox (and cannot start under
+   nomodeset at all). Source fix: default session is now Plasma
+   **X11** (`Session=plasmax11`, Calamares defaultDesktopEnvironment
+   likewise); Wayland remains selectable at login. On an affected
+   install, pick "Plasma (X11)" in the session selector before
+   logging in, or from a TTY:
+   `sudo sed -i 's/Session=plasma$/Session=plasmax11/' /etc/sddm.conf.d/10-afo.conf`
+   and clear any remembered Wayland session in
+   `/var/lib/sddm/state.conf`. Diagnostics:
+   `journalctl -b -u sddm -u afo-shield-onaccess --no-pager`.
+   VirtualBox: Settings → Display → Graphics Controller **VMSVGA**,
+   video memory ≥64 MB; try 3D acceleration off if the session
+   still blacks out. TTY login loop on the affected install:
+   boot the live ISO, mount the installed root, and check account,
+   home ownership and previous-boot journal
+   (`journalctl --root=/mnt -b -1 -p err`); the installer now runs
+   `afo-target-verify` and fails loudly instead of shipping an
+   unloginable user (it never resets a valid password).
+   Proof level for `741bd267…`: QEMU UEFI Secure Boot firmware
+   auto-booted through GRUB to the Plymouth splash with no key
+   press, then the test was aborted when host MemAvailable fell
+   below 100 MB — desktop/login on this hash are NOT yet proven
+   here. The ARM64 ISO predates this fix (shared config changes
+   are in source, not in the ARM64 image).
 3. **Real hardware untested.** All evidence is QEMU/TCG in a VM.
    No physical AMD64 or ARM64 machine has run these images.
 4. **ClamAV live behaviour unproven.** Packages and AFO Shield wiring

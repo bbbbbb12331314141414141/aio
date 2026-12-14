@@ -1,0 +1,30 @@
+#!/bin/sh
+# All For One — safe-graphics recovery boot entry.
+#
+# Generates one extra GRUB menu entry that boots without KMS
+# modesetting and without Plymouth. Use it when the normal entry
+# hard-freezes after the splash (observed 2026-12-13 in VirtualBox:
+# static cursor, no TTY). With nomodeset the X11 SDDM greeter falls
+# back to vesa/fbdev; pick the "Plasma (X11)" session at login, or
+# use Ctrl+Alt+F3 for a TTY. This is a recovery path, not the
+# default: the normal entry keeps full KMS/Wayland.
+set -e
+
+# Root filesystem UUID, probed the same way grub-mkconfig does.
+root_uuid=$(grub-probe --target=fs_uuid / 2>/dev/null || true)
+if [ -n "$root_uuid" ]; then
+    root_param="root=UUID=$root_uuid"
+else
+    root_param="root=/dev/sda2"
+fi
+
+echo "menuentry 'All For One (safe graphics, recovery)' {"
+echo "    insmod part_gpt"
+echo "    insmod ext2"
+echo "    insmod fat"
+if [ -n "$root_uuid" ]; then
+    echo "    search --no-floppy --fs-uuid --set=root $root_uuid"
+fi
+echo "    linux /boot/vmlinuz $root_param ro nomodeset plymouth.enable=0"
+echo "    initrd /boot/initrd.img"
+echo "}"
