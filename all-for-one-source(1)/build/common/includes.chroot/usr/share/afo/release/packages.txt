@@ -242,6 +242,7 @@ grub-common	2.12-9+deb13u4
 grub-efi-amd64-bin	2.12-9+deb13u4
 grub-efi-amd64-signed	1+2.12+9+deb13u4
 grub-efi-amd64-unsigned	2.12-9+deb13u4
+grub-pc-bin	2.12-9+deb13u4
 grub2-common	2.12-9+deb13u4
 gsettings-desktop-schemas	48.0-1
 gstreamer1.0-gl:amd64	1.26.2-1+deb13u3

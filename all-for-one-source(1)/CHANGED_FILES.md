@@ -1,26 +1,12 @@
-# Changed files — black-screen fix audit + AMD64 rebuild
+# Changed files — VMware BIOS-mode install fix (2026-12-14)
 
-- `build/common/includes.chroot/etc/sddm.conf.d/10-afo.conf`
-- `build/common/includes.chroot/etc/systemd/system/afo-shield-onaccess.service`
-- `system/security/antivirus/systemd/afo-shield-onaccess.service`
-- `build/common/includes.chroot/etc/systemd/system/afo-shield-freshclam.service`
-- `system/security/antivirus/systemd/afo-shield-freshclam.service`
-- `tests/desktop/test_sddm_greeter.py`
-- `tests/installation/test_calamares_config.py`
-- `docs/release/KNOWN_ISSUES.md`
-- `docs/release/SHA256SUMS`
-- `docs/release/packages.txt`
-- `docs/release/sbom.cdx.json`
-- `ROADMAP.md`
-- `build/common/includes.chroot/etc/default/grub.d/afo-graphics.cfg`
-- `build/common/includes.chroot/etc/grub.d/41_afo_safe_graphics`
-- `build/common/hooks/live/0230-afo-permissions.hook.chroot`
-- `build/common/includes.chroot/etc/calamares/modules/displaymanager.conf`
-- `build/common/includes.chroot/usr/libexec/afo-target-verify`
-- `build/common/includes.chroot/etc/calamares/modules/shellprocess-targetcleanup.conf`
-- `build/common/includes.chroot/usr/share/afo/release/packages.txt`
-- `build/common/includes.chroot/usr/share/afo/release/sbom.cdx.json`
+- build/amd64/packages/architecture.list.chroot — added grub-pc-bin (Debian) so BIOS-mode installs can grub-install --target=i386-pc
+- build/common/includes.chroot/etc/calamares/modules/partition.conf — firmware-mode/manual-layout documentation
+- build/common/includes.chroot/etc/calamares/modules/bootloader.conf — EFI+BIOS bootloader documentation
+- tests/installation/test_calamares_config.py — ESP/GPT defaults, no hardcoded disk device, both GRUB targets regression tests
+- docs/release/KNOWN_ISSUES.md — VMware defect, cause, guidance, manual layout; new ISO hash/size/packages
+- docs/release/packages.txt, docs/release/sbom.cdx.json, docs/release/SHA256SUMS — regenerated for 2,067-package AMD64 ISO 2510dba3…
+- build/common/includes.chroot/usr/share/afo/release/packages.txt, sbom.cdx.json — in-image copies refreshed for next build
 
-Suggested commit message: Fix installed black screen/login loop: X11 greeter+session, target account verify, safe graphics
-
-New AMD64 ISO SHA-256 741bd2672efe51d4686ca8e765928ad3b883e3ceb441908aeb74bd3542510c65 (2,671,247,360 B, 2,066 packages). ARM64 ISO predates fix.
+Suggested commit message:
+Fix VMware BIOS-mode install (add grub-pc-bin) and document manual partition layout

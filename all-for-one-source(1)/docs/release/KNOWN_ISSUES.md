@@ -8,12 +8,12 @@ data you cannot lose.
 
 | Arch | File | Size (bytes) | Packages | SHA-256 |
 |---|---|---:|---:|---|
-| AMD64 | `all-for-one-0.1-amd64-amd64.hybrid.iso` | 2,671,247,360 | 2,066 | `741bd2672efe51d4686ca8e765928ad3b883e3ceb441908aeb74bd3542510c65` |
+| AMD64 | `all-for-one-0.1-amd64-amd64.hybrid.iso` | 2,564,407,296 | 2,067 | `2510dba3ae04d2feae92430f8875008c58bc85d47f64d12088c864d499d40c0b` |
 | ARM64 | `all-for-one-0.1-arm64-arm64.hybrid.iso` | 4,138,563,584 | 1,833 | `10f4111bdbbd4983a0b31d0910062f4bc1be87303bd7997c1e603d5ad6449eb4` |
 
 Checksums: `docs/release/SHA256SUMS`. Package manifests:
-`packages.txt` (AMD64, 2,066), `packages-arm64.txt` (ARM64, 1,833).
-SBOMs: `sbom.cdx.json` (2,066 components), `sbom-arm64.cdx.json`
+`packages.txt` (AMD64, 2,067), `packages-arm64.txt` (ARM64, 1,833).
+SBOMs: `sbom.cdx.json` (2,067 components), `sbom-arm64.cdx.json`
 (1,833 components).
 
 Both images are Debian 13 (Trixie) based with KDE Plasma 6.3.6 and
@@ -113,6 +113,30 @@ replace, or shadow Debian packages.
    below 100 MB — desktop/login on this hash are NOT yet proven
    here. The ARM64 ISO predates this fix (shared config changes
    are in source, not in the ARM64 image).
+2c. **VMware install: boot-partition error, nothing installed to
+   the virtual disk (Adrian, 2026-12-14).** The installer launched,
+   errored creating the boot partition, forced manual partitioning,
+   then appeared to complete without installing to the disk.
+   Likely cause: the VM booted the hybrid ISO in legacy BIOS mode
+   (a VMware default for several guest types). Automated GPT
+   partitioning then needs a bios_grub partition, a hand-made ESP
+   does not help in BIOS mode, and the image shipped no
+   `grub-pc-bin`, so Calamares' bootloader step
+   (`grub-install --target=i386-pc`) had no i386-pc GRUB to install.
+   Fix in current AMD64 ISO `2510dba3…`: `grub-pc-bin` (Debian) added to the AMD64 image (2,067 packages; QEMU SeaBIOS boot to Plymouth splash proven 2026-12-14, desktop/install of this hash not yet proven — Adrian VMware/VirtualBox retest is the fastest proof)
+   alongside grub-efi/shim, with regression tests pinning the ESP
+   layout, both GRUB targets, and no hardcoded disk device
+   (SATA/SCSI/NVMe/virtio all handled by Calamares detection).
+   **VMware guidance:** VM Settings -> Options -> Advanced ->
+   Firmware type **UEFI** (Secure Boot off is fine); virtual disk
+   on **SATA** (NVMe/SCSI should work, SATA is the proven path);
+   3D graphics on. Then use "Erase disk" automated partitioning.
+   **Manual layout if you partition by hand (UEFI):** GPT table;
+   512 MiB FAT32 partition, flags **esp + boot**, mount point
+   `/boot/efi`; root partition ext4, mount point `/`; optional
+   swap. In BIOS mode instead: GPT, small unformatted partition
+   flagged **bios_grub**, root ext4 mounted `/`, no ESP.
+
 3. **Real hardware untested.** All evidence is QEMU/TCG in a VM.
    No physical AMD64 or ARM64 machine has run these images.
 4. **ClamAV live behaviour unproven.** Packages and AFO Shield wiring

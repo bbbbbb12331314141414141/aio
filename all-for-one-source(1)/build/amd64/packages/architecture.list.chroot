@@ -11,5 +11,12 @@ grub-efi-amd64-signed
 # and a UEFI-only ISO gives "no bootable media found" there (2026-12-13).
 isolinux
 syslinux-common
+# BIOS-mode *installed* GRUB: the hybrid ISO boots under legacy BIOS
+# (VirtualBox/VMware defaults), and Calamares' bootloader module then
+# runs grub-install --target=i386-pc, which needs /usr/lib/grub/i386-pc
+# from grub-pc-bin. Without it a BIOS-mode install errors on the boot
+# partition / finishes with no bootloader on the virtual disk
+# (VMware, Adrian 2026-12-14). UEFI installs use grub-efi above.
+grub-pc-bin
 linux-image-amd64
 shim-signed

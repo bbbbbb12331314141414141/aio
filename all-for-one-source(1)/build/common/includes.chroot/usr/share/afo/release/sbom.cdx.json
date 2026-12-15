@@ -2941,6 +2941,18 @@
     },
     {
       "type": "library",
+      "name": "grub-pc-bin",
+      "version": "2.12-9+deb13u4",
+      "purl": "pkg:deb/debian/grub-pc-bin@2.12-9+deb13u4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "grub2-common",
       "version": "2.12-9+deb13u4",
       "purl": "pkg:deb/debian/grub2-common@2.12-9+deb13u4?arch=amd64",

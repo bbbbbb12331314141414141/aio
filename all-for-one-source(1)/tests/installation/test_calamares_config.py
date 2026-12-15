@@ -220,6 +220,47 @@ class ModuleConfigTests(unittest.TestCase):
         self.assertIn("User=user", text)
         self.assertIn("/etc/sudoers.d/live", text)
 
+    def test_partition_esp_and_gpt_defaults(self):
+        # VMware 2026-12-14: installer errored creating the boot
+        # partition, forced manual partitioning, then finished
+        # without installing a bootloader to the virtual disk.
+        # Pin the automated layout Calamares must offer: GPT, a
+        # 512MiB ESP mounted /boot/efi, ext4 root default.
+        data = load_yaml(MODULES / "partition.conf")
+        if data is None:
+            self.skipTest("PyYAML not available")
+        self.assertEqual(data["defaultPartitionTableType"], "gpt")
+        self.assertEqual(data["defaultFileSystemType"], "ext4")
+        self.assertEqual(data["efi"]["mountPoint"], "/boot/efi")
+        self.assertEqual(data["efi"]["recommendedSize"], "512MiB")
+        self.assertEqual(data["efi"]["minimumSize"], "256MiB")
+
+    def test_no_hardcoded_disk_device_in_installer_config(self):
+        # SATA/SCSI (sda), NVMe (nvme0n1) and virtio (vda) target
+        # disks must all work; the install device comes from
+        # Calamares partition data, never a hardcoded node.
+        for name in ("partition.conf", "mount.conf", "bootloader.conf",
+                     "unpackfs.conf", "fstab.conf"):
+            lines = (MODULES / name).read_text(encoding="utf-8").splitlines()
+            text = "\n".join(ln for ln in lines
+                              if not ln.strip().startswith("#"))
+            self.assertNotRegex(text, r"/dev/(sda|nvme\d|vda)", name)
+
+    def test_amd64_image_has_bios_and_efi_grub(self):
+        # The hybrid ISO boots under legacy BIOS (VirtualBox/VMware
+        # defaults), so an install started in BIOS mode needs
+        # grub-pc-bin for grub-install --target=i386-pc; UEFI mode
+        # needs grub-efi + shim. Missing grub-pc-bin shipped a
+        # BIOS-mode install with no bootloader on disk (2026-12-14).
+        text = (ROOT / "build/amd64/packages/architecture.list.chroot").read_text(
+            encoding="utf-8")
+        pkgs = [ln.strip() for ln in text.splitlines()
+                if ln.strip() and not ln.strip().startswith("#")]
+        for pkg in ("grub-pc-bin", "grub-efi-amd64-bin",
+                    "grub-efi-amd64-signed", "shim-signed",
+                    "isolinux", "syslinux-common"):
+            self.assertIn(pkg, pkgs)
+
 
 def _yaml_available():
     try:
