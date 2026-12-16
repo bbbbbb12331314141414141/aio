@@ -11,7 +11,13 @@ gwenview
 kate
 kde-config-gtk-style
 konsole
+# Both compositors: default session is Plasma X11 (plasmax11),
+# which needs kwin_x11 from kwin-x11. It was missing (only
+# kwin-wayland listed), so the default X11 session had no window
+# manager/compositor — black screen with cursor on installed
+# first boot (VMware, Adrian 2026-12-15). Wayland stays selectable.
 kwin-wayland
+kwin-x11
 mesa-utils
 mesa-vulkan-drivers
 okular

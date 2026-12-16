@@ -20,3 +20,9 @@ syslinux-common
 grub-pc-bin
 linux-image-amd64
 shim-signed
+# VMware guest integration: without open-vm-tools the installed
+# system in VMware can come up black-with-cursor on first boot
+# (no vmwgfx guest resize/modeset handshake; Adrian 2026-12-15).
+# Debian-maintained; harmless on real hardware / other hypervisors.
+open-vm-tools
+open-vm-tools-desktop

@@ -49,6 +49,29 @@ class TestSddmGreeter(unittest.TestCase):
         self.assertIn("nomodeset", body)
         self.assertIn("plymouth.enable=0", body)
         self.assertIn("safe graphics", body)
+        # 2026-12-15 VMware: entry emitted /boot/vmlinuz, which does
+        # not exist on Debian (unversioned symlinks live at /vmlinuz
+        # and /initrd.img; real files are versioned). GRUB reported
+        # file not found. The generator must probe versioned paths.
+        self.assertNotIn("linux /boot/vmlinuz ", body)
+        self.assertNotIn("initrd /boot/initrd.img\n", body)
+        self.assertIn("/boot/vmlinuz-*", body)
+        self.assertIn("/boot/initrd.img-$version", body)
+        self.assertIn("make_system_path_relative_to_its_root", body)
+
+    def test_default_session_compositor_package_listed(self):
+        # Default session plasmax11 needs kwin_x11 (kwin-x11);
+        # it was missing, leaving the X11 session without a WM.
+        pkgs = (ROOT / "build/common/packages/desktop.list.chroot").read_text()
+        self.assertIn("\nkwin-x11\n", pkgs)
+        self.assertIn("\nkwin-wayland\n", pkgs)
+
+    def test_vmware_guest_tools_in_amd64_image(self):
+        # 2026-12-15: VMware installed first boot black-with-cursor;
+        # open-vm-tools was missing from the image.
+        pkgs = (ROOT / "build/amd64/packages/architecture.list.chroot").read_text()
+        self.assertIn("\nopen-vm-tools\n", pkgs)
+        self.assertIn("\nopen-vm-tools-desktop\n", pkgs)
 
     def test_target_verify_wired(self):
         script = INC / "usr/libexec/afo-target-verify"

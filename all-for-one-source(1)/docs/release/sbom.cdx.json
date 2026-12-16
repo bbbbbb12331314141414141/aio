@@ -1561,6 +1561,18 @@
     },
     {
       "type": "library",
+      "name": "ethtool",
+      "version": "1:6.14.2-1",
+      "purl": "pkg:deb/debian/ethtool@1:6.14.2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "evolution-data-server-common",
       "version": "3.56.2-0+deb13u1",
       "purl": "pkg:deb/debian/evolution-data-server-common@3.56.2-0+deb13u1?arch=amd64",
@@ -4093,6 +4105,18 @@
     },
     {
       "type": "library",
+      "name": "kwin-x11",
+      "version": "4:6.3.6-1+deb13u1",
+      "purl": "pkg:deb/debian/kwin-x11@4:6.3.6-1+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "kwrited",
       "version": "4:6.3.4-1",
       "purl": "pkg:deb/debian/kwrited@4:6.3.4-1?arch=amd64",
@@ -4564,6 +4588,18 @@
       "name": "libatk1.0-0t64",
       "version": "2.56.2-1+deb13u2",
       "purl": "pkg:deb/debian/libatk1.0-0t64@2.56.2-1+deb13u2?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libatkmm-1.6-1v5",
+      "version": "2.28.4-1+b2",
+      "purl": "pkg:deb/debian/libatkmm-1.6-1v5@2.28.4-1+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -5404,6 +5440,18 @@
       "name": "libcairo2",
       "version": "1.18.4-1+b1",
       "purl": "pkg:deb/debian/libcairo2@1.18.4-1+b1?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcairomm-1.0-1v5",
+      "version": "1.14.5-2+b1",
+      "purl": "pkg:deb/debian/libcairomm-1.0-1v5@1.14.5-2+b1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -8200,6 +8248,18 @@
       "name": "libgtk-4-media-gstreamer",
       "version": "4.18.6+ds-2",
       "purl": "pkg:deb/debian/libgtk-4-media-gstreamer@4.18.6+ds-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgtkmm-3.0-1t64",
+      "version": "3.24.10-1",
+      "purl": "pkg:deb/debian/libgtkmm-3.0-1t64@3.24.10-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -14128,6 +14188,18 @@
       "name": "libpangoft2-1.0-0",
       "version": "1.56.3-1",
       "purl": "pkg:deb/debian/libpangoft2-1.0-0@1.56.3-1?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpangomm-1.4-1v5",
+      "version": "2.46.4-1+b2",
+      "purl": "pkg:deb/debian/libpangomm-1.4-1v5@2.46.4-1+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -20318,8 +20390,8 @@
     {
       "type": "library",
       "name": "login.defs",
-      "version": "1:4.17.4-2+deb13u1",
-      "purl": "pkg:deb/debian/login.defs@1:4.17.4-2+deb13u1?arch=amd64",
+      "version": "1:4.17.5-0+deb13u1",
+      "purl": "pkg:deb/debian/login.defs@1:4.17.5-0+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -20857,6 +20929,30 @@
     },
     {
       "type": "library",
+      "name": "open-vm-tools",
+      "version": "2:12.5.0-2+deb13u1",
+      "purl": "pkg:deb/debian/open-vm-tools@2:12.5.0-2+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "open-vm-tools-desktop",
+      "version": "2:12.5.0-2+deb13u1",
+      "purl": "pkg:deb/debian/open-vm-tools-desktop@2:12.5.0-2+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "openssh-client",
       "version": "1:10.0p1-7+deb13u4",
       "purl": "pkg:deb/debian/openssh-client@1:10.0p1-7+deb13u4?arch=amd64",
@@ -21002,8 +21098,8 @@
     {
       "type": "library",
       "name": "passwd",
-      "version": "1:4.17.4-2+deb13u1",
-      "purl": "pkg:deb/debian/passwd@1:4.17.4-2+deb13u1?arch=amd64",
+      "version": "1:4.17.5-0+deb13u1",
+      "purl": "pkg:deb/debian/passwd@1:4.17.5-0+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -24254,8 +24350,8 @@
     {
       "type": "library",
       "name": "wpasupplicant",
-      "version": "2:2.10-24+deb13u1",
-      "purl": "pkg:deb/debian/wpasupplicant@2:2.10-24+deb13u1?arch=amd64",
+      "version": "2:2.10-24+deb13u2",
+      "purl": "pkg:deb/debian/wpasupplicant@2:2.10-24+deb13u2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -24760,6 +24856,18 @@
       "name": "zenity-common",
       "version": "4.1.90-1",
       "purl": "pkg:deb/debian/zenity-common@4.1.90-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zerofree",
+      "version": "1.1.1-1+b1",
+      "purl": "pkg:deb/debian/zerofree@1.1.1-1+b1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",

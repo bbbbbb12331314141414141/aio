@@ -137,6 +137,36 @@ replace, or shadow Debian packages.
    swap. In BIOS mode instead: GPT, small unformatted partition
    flagged **bios_grub**, root ext4 mounted `/`, no ESP.
 
+2d. **VMware installed first boot black-with-cursor; safe-graphics
+   entry broken (Adrian, 2026-12-15, ISO `2510dba3…`).** Install
+   completed in VMware (2c fix works); first boot black screen,
+   cursor only. The 'safe graphics' GRUB entry then errored that
+   `/boot/vmlinuz` could not be found: the generator script
+   (`/etc/grub.d/41_afo_safe_graphics`) emitted unversioned
+   `/boot/vmlinuz` + `/boot/initrd.img`, which do not exist on
+   Debian (symlinks are at `/vmlinuz`, `/initrd.img`; real files
+   are versioned). Fixed in source: the generator probes the
+   newest `/boot/vmlinuz-<version>` with matching initrd at
+   grub-mkconfig time, makes paths relative to the filesystem
+   root (btrfs `/@` subvolume safe, adds `rootflags`), and emits
+   nothing rather than a broken entry if no kernel is found.
+   Also `open-vm-tools` + `open-vm-tools-desktop` (Debian) added
+   to the AMD64 image — they were missing. Root cause of the
+   black-with-cursor itself: default session is Plasma X11 but
+   `kwin-x11` was not in the image (only `kwin-wayland`), so the
+   X11 session had no window manager/compositor. `kwin-x11`
+   (Debian) added to `desktop.list.chroot` with a regression
+   test pinning both compositors. **Recovery on the
+   affected install:** at GRUB highlight the normal entry, press
+   `e`, append `nomodeset plymouth.enable=0` to the `linux` line
+   (kernel path there is already correct), Ctrl+X to boot; or
+   edit the safe-graphics entry's paths to
+   `/boot/vmlinuz-6.12.121+deb13-amd64` and
+   `/boot/initrd.img-6.12.121+deb13-amd64`. Once in:
+   `sudo apt install kwin-x11 open-vm-tools open-vm-tools-desktop`, then
+   pull the fixed generator via branding update / next ISO and
+   `sudo update-grub`.
+
 3. **Real hardware untested.** All evidence is QEMU/TCG in a VM.
    No physical AMD64 or ARM64 machine has run these images.
 4. **ClamAV live behaviour unproven.** Packages and AFO Shield wiring

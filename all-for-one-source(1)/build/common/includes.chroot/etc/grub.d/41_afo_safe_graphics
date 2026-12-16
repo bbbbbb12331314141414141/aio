@@ -3,28 +3,80 @@
 #
 # Generates one extra GRUB menu entry that boots without KMS
 # modesetting and without Plymouth. Use it when the normal entry
-# hard-freezes after the splash (observed 2026-12-13 in VirtualBox:
-# static cursor, no TTY). With nomodeset the X11 SDDM greeter falls
-# back to vesa/fbdev; pick the "Plasma (X11)" session at login, or
-# use Ctrl+Alt+F3 for a TTY. This is a recovery path, not the
-# default: the normal entry keeps full KMS/Wayland.
+# hard-freezes / black-screens after the splash (observed
+# 2026-12-13 VirtualBox, 2026-12-15 VMware: cursor only). With
+# nomodeset the X11 SDDM greeter falls back to vesa/fbdev; pick
+# the "Plasma (X11)" session at login, or Ctrl+Alt+F3 for a TTY.
+# Recovery path, not the default.
+#
+# Kernel/initrd paths MUST be the versioned files in /boot
+# (/boot/vmlinuz-<version>, /boot/initrd.img-<version>). Debian
+# only creates the unversioned symlinks at /vmlinuz and
+# /initrd.img — there is no /boot/vmlinuz. The first version of
+# this script emitted /boot/vmlinuz and GRUB reported the file
+# not found (Adrian, VMware, 2026-12-15). Paths are therefore
+# probed from the installed /boot at grub-mkconfig time and made
+# relative to the filesystem root (handles the btrfs /@ subvolume
+# layout from Calamares mount.conf).
 set -e
 
-# Root filesystem UUID, probed the same way grub-mkconfig does.
+# Newest installed kernel with a matching initrd.
+kernel=""
+initrd=""
+for candidate in /boot/vmlinuz-*; do
+    [ -e "$candidate" ] || continue
+    version=${candidate#/boot/vmlinuz-}
+    [ -e "/boot/initrd.img-$version" ] || continue
+    if [ -z "$kernel" ] || \
+       [ "$(printf '%s\n%s\n' "$kernel_version" "$version" | sort -V | tail -1)" = "$version" ]; then
+        kernel="$candidate"
+        initrd="/boot/initrd.img-$version"
+        kernel_version="$version"
+    fi
+done
+# No usable kernel found: emit nothing rather than a broken entry.
+[ -n "$kernel" ] || exit 0
+
+# Make paths relative to the filesystem root GRUB will search
+# (prefixes /@ on btrfs subvolume installs, no-op on ext4).
+if [ -r /usr/lib/grub/grub-mkconfig_lib ]; then
+    # shellcheck disable=SC1091
+    . /usr/lib/grub/grub-mkconfig_lib
+    kernel_rel=$(make_system_path_relative_to_its_root "$kernel")
+    initrd_rel=$(make_system_path_relative_to_its_root "$initrd")
+else
+    kernel_rel="$kernel"
+    initrd_rel="$initrd"
+fi
+
 root_uuid=$(grub-probe --target=fs_uuid / 2>/dev/null || true)
 if [ -n "$root_uuid" ]; then
     root_param="root=UUID=$root_uuid"
 else
-    root_param="root=/dev/sda2"
+    # Last resort only; UUID probing works on ext4/btrfs installs.
+    root_param="root=$(findmnt -no SOURCE / 2>/dev/null || echo /dev/sda2)"
+fi
+
+# btrfs subvolume root (Calamares mounts /@ as /): the kernel
+# needs rootflags to find the same subvolume the normal entry uses.
+rootflags=""
+if command -v btrfs >/dev/null 2>&1; then
+    subvol=$(btrfs subvolume show / 2>/dev/null | awk '/^[[:space:]]*Name:/ {print $2}')
+    case "$subvol" in
+        ""|"<FS_TREE>"|"/") ;;
+        @*) rootflags="rootflags=subvol=/$subvol" ;;
+        *) rootflags="rootflags=subvol=$subvol" ;;
+    esac
 fi
 
 echo "menuentry 'All For One (safe graphics, recovery)' {"
 echo "    insmod part_gpt"
 echo "    insmod ext2"
+echo "    insmod btrfs"
 echo "    insmod fat"
 if [ -n "$root_uuid" ]; then
     echo "    search --no-floppy --fs-uuid --set=root $root_uuid"
 fi
-echo "    linux /boot/vmlinuz $root_param ro nomodeset plymouth.enable=0"
-echo "    initrd /boot/initrd.img"
+echo "    linux $kernel_rel $root_param ro $rootflags nomodeset plymouth.enable=0"
+echo "    initrd $initrd_rel"
 echo "}"
