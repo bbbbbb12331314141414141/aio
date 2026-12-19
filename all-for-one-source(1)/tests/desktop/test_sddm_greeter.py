@@ -88,6 +88,27 @@ class TestSddmGreeter(unittest.TestCase):
         unit = (INC / "etc/systemd/system/afo-shield-freshclam.service").read_text()
         self.assertIn("TimeoutStartSec=15min", unit)
 
+    def test_dbus_and_session_stack_listed(self):
+        # 2026-12-19 Adrian hypothesis: locked root breaks dbus.
+        # Root locked (setRootPassword: false) is normal Debian;
+        # dbus system bus runs as messagebus, user bus per-user.
+        # Pin the packages so cleanup cannot silently drop them.
+        base = (ROOT / "build/common/packages/base.list.chroot").read_text()
+        self.assertIn("\ndbus\n", base)
+        pkgs = (ROOT / "build/common/packages/desktop.list.chroot").read_text()
+        for pkg in ("accountsservice", "sddm", "plasma-workspace"):
+            self.assertIn("\n" + pkg + "\n", pkgs)
+        users = (INC / "etc/calamares/modules/users.conf").read_text()
+        self.assertIn("setRootPassword: false", users)
+        self.assertIn("sudoersGroup: sudo", users)
+        services = (INC / "etc/calamares/modules/services-systemd.conf").read_text()
+        self.assertIn("sddm.service", services)
+        # No AFO unit may mask/disable dbus or logind.
+        for unit in (INC / "etc/systemd/system").glob("*.service"):
+            body = unit.read_text()
+            self.assertNotIn("Conflicts=dbus", body, unit.name)
+            self.assertNotIn("Conflicts=systemd-logind", body, unit.name)
+
 
 if __name__ == "__main__":
     unittest.main()

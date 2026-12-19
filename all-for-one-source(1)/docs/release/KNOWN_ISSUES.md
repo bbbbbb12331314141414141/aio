@@ -167,6 +167,34 @@ replace, or shadow Debian packages.
    pull the fixed generator via branding update / next ISO and
    `sudo update-grub`.
 
+2e. **VMware installed boot still black-with-cursor BEFORE login,
+   TTY also blank (Adrian, 2026-12-19, ISO `4d7c3320…`).** The
+   kwin-x11/open-vm-tools/safe-graphics fixes did not cure it.
+   Adrian's hypothesis — locked root account breaks D-Bus — was
+   checked and does not hold: root locked (`setRootPassword:
+   false`, created user in sudo) is normal Debian; the system
+   bus runs as `messagebus`, the user bus is per-user, and the
+   image ships dbus/dbus-daemon/dbus-user-session, polkitd,
+   accountsservice, libpam-systemd, SDDM X11 greeter
+   (`DisplayServer=x11`), Plasma X11 + kwin-x11,
+   xserver-xorg-video-vmware, mesa, open-vm-tools(-desktop),
+   with dbus.socket enabled in sockets.target (system and
+   user) and no AFO unit masking dbus/logind. The AFO SDDM
+   theme also loads clean under Debian 13's sddm-greeter-qt6
+   test mode. Because the failure is pre-login and VT switch
+   shows no getty, the likely layer is the vmwgfx/KMS
+   framebuffer handoff (Plymouth -> SDDM X server) in VMware,
+   not accounts/D-Bus/session. **Recovery/diagnosis:** GRUB
+   `e` on the normal entry, remove `quiet splash`, append
+   `nomodeset plymouth.enable=0 systemd.unit=multi-user.target`,
+   Ctrl+X. If a TTY login appears, log in and capture
+   `systemctl status sddm dbus systemd-logind --no-pager`,
+   `journalctl -b -p err --no-pager`, `loginctl`, `id`,
+   `ls -la /run/user`, `systemctl --user status dbus`.
+   Also try the 'safe graphics' entry and toggling VMware
+   3D acceleration. No source fix identified yet; do not
+   rebuild/upload a guess — Adrian's TTY/journal output is
+   the deciding evidence.
 3. **Real hardware untested.** All evidence is QEMU/TCG in a VM.
    No physical AMD64 or ARM64 machine has run these images.
 4. **ClamAV live behaviour unproven.** Packages and AFO Shield wiring
