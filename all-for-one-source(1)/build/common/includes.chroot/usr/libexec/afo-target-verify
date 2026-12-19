@@ -53,6 +53,33 @@ if [ "$found" -eq 0 ]; then
     fail=1
 fi
 
+
+# Machine ID must exist and be readable by messagebus (dbus-daemon)
+# and every other non-root reader. 2026-12-19: image shipped
+# /etc/machine-id 0660 root:root; Calamares machineid wrote the ID
+# but dbus.service failed on the installed system (firewalld and
+# power-profiles-daemon with it; SDDM greeter never painted).
+# Repair: generate if missing/empty, force 0644, dbus symlink.
+if [ ! -s /etc/machine-id ]; then
+    systemd-machine-id-setup >/dev/null 2>&1 || \
+        dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+fi
+chmod 0644 /etc/machine-id 2>/dev/null || fail=1
+mkdir -p /var/lib/dbus
+ln -sf /etc/machine-id /var/lib/dbus/machine-id
+chmod 0644 /etc/hosts /etc/os-release 2>/dev/null || true
+if [ ! -s /etc/machine-id ]; then
+    echo "afo-target-verify: /etc/machine-id missing/empty; dbus would fail" >&2
+    fail=1
+fi
+# Readability as an unprivileged user is the actual dbus requirement.
+if command -v runuser >/dev/null 2>&1 && id messagebus >/dev/null 2>&1; then
+    runuser -u messagebus -- test -r /etc/machine-id || {
+        echo "afo-target-verify: messagebus cannot read /etc/machine-id" >&2
+        fail=1
+    }
+fi
+
 # Account database consistency (read-only check).
 pwck -r >/dev/null 2>&1 || echo "afo-target-verify: pwck reports issues" >&2
 

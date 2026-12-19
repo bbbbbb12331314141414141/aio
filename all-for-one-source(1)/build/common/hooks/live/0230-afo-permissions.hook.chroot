@@ -252,4 +252,24 @@ find "$ROOT/etc/skel/.config" -type d -exec chmod 0755 {} + -exec chmod a-s {} +
 find "$ROOT/etc/skel/.config" -type f -perm /111 -exec chmod 0755 {} + -exec chmod a-s {} +
 find "$ROOT/etc/skel/.config" -type f ! -perm /111 -exec chmod 0644 {} + -exec chmod a-s {} +
 
+# --- 8. System identity files dbus/systemd must read as non-root ----------
+# 2026-12-19 Adrian's VMware install: dbus.service FAILED (socket OK),
+# afo-firewall + power-profiles-daemon failed with it, sddm/Xorg ran
+# but greeter never painted. Root cause in the image: /etc/machine-id
+# shipped empty mode 0660 root:root (build umask leak; /etc/hosts 0660,
+# /etc/os-release 0640 likewise) and /var/lib/dbus/machine-id missing.
+# Live boot masks it (systemd bind-mounts a transient 0444 machine-id),
+# but on the installed system Calamares machineid writes the ID into
+# the 0660 file and dbus-daemon, running as messagebus, cannot read
+# its machine UUID -> system bus dies. Normalize modes and provide
+# the standard dbus symlink. afo-target-verify re-asserts this on
+# the installed target.
+for f in /etc/machine-id /etc/hosts /etc/os-release /etc/adjtime; do
+    if [ -e "$ROOT$f" ]; then
+        chmod 0644 "$ROOT$f"
+    fi
+done
+mkdir -p "$ROOT/var/lib/dbus"
+ln -sf /etc/machine-id "$ROOT/var/lib/dbus/machine-id"
+
 echo "0230-afo-permissions: AFO path permissions normalized"

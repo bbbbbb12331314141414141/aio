@@ -110,5 +110,32 @@ class TestSddmGreeter(unittest.TestCase):
             self.assertNotIn("Conflicts=systemd-logind", body, unit.name)
 
 
+    def test_machine_id_readable_by_messagebus(self):
+        # 2026-12-19 screenshot: dbus.service FAILED on installed
+        # system (socket OK), afo-firewall/power-profiles with it,
+        # sddm/Xorg running, greeter black. Image shipped
+        # /etc/machine-id empty 0660 root:root and no
+        # /var/lib/dbus/machine-id; dbus-daemon as messagebus could
+        # not read its machine UUID on the target. Pin both repairs.
+        hook = (ROOT / "build/common/hooks/live/0230-afo-permissions.hook.chroot").read_text()
+        self.assertIn("chmod 0644 \"$ROOT$f\"", hook)
+        self.assertIn("/etc/machine-id", hook)
+        self.assertIn('ln -sf /etc/machine-id "$ROOT/var/lib/dbus/machine-id"', hook)
+        verify = (INC / "usr/libexec/afo-target-verify").read_text()
+        self.assertIn("chmod 0644 /etc/machine-id", verify)
+        self.assertIn("ln -sf /etc/machine-id /var/lib/dbus/machine-id", verify)
+        self.assertIn("runuser -u messagebus -- test -r /etc/machine-id", verify)
+        settings = (ROOT / "installer/calamares/settings.conf").read_text()
+        self.assertIn("- machineid", settings)
+
+    def test_afo_dbus_configs_are_valid_xml(self):
+        # Any AFO-shipped dbus policy must parse; invalid XML kills
+        # dbus-daemon at startup. (None shipped today; pin anyway.)
+        import xml.etree.ElementTree as ET
+        for conf in INC.rglob("*.conf"):
+            if "dbus-1" in conf.parts:
+                ET.parse(conf)
+
+
 if __name__ == "__main__":
     unittest.main()

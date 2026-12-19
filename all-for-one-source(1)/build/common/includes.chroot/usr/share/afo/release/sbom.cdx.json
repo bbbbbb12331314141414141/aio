@@ -218,8 +218,8 @@
     {
       "type": "library",
       "name": "ark",
-      "version": "4:25.04.3-1",
-      "purl": "pkg:deb/debian/ark@4:25.04.3-1?arch=amd64",
+      "version": "4:25.04.3-1+deb13u1",
+      "purl": "pkg:deb/debian/ark@4:25.04.3-1+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -12590,8 +12590,8 @@
     {
       "type": "library",
       "name": "libldb2",
-      "version": "2:2.11.0+samba4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/libldb2@2:2.11.0+samba4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:2.11.0+samba4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/libldb2@2:2.11.0+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -16634,8 +16634,8 @@
     {
       "type": "library",
       "name": "libsmbclient0",
-      "version": "2:4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/libsmbclient0@2:4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/libsmbclient0@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -17222,8 +17222,8 @@
     {
       "type": "library",
       "name": "libtalloc2",
-      "version": "2:2.4.3+samba4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/libtalloc2@2:2.4.3+samba4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:2.6.0+samba4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/libtalloc2@2:2.6.0+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -17306,8 +17306,8 @@
     {
       "type": "library",
       "name": "libtdb1",
-      "version": "2:1.4.13+samba4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/libtdb1@2:1.4.13+samba4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:1.4.13+samba4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/libtdb1@2:1.4.13+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -17330,8 +17330,8 @@
     {
       "type": "library",
       "name": "libtevent0t64",
-      "version": "2:0.16.2+samba4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/libtevent0t64@2:0.16.2+samba4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:0.16.2+samba4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/libtevent0t64@2:0.16.2+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -17570,8 +17570,8 @@
     {
       "type": "library",
       "name": "libtomcrypt1",
-      "version": "1.18.2+dfsg-7+b2",
-      "purl": "pkg:deb/debian/libtomcrypt1@1.18.2+dfsg-7+b2?arch=amd64",
+      "version": "1.18.2+dfsg-7+deb13u1",
+      "purl": "pkg:deb/debian/libtomcrypt1@1.18.2+dfsg-7+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -18530,8 +18530,8 @@
     {
       "type": "library",
       "name": "libwbclient0",
-      "version": "2:4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/libwbclient0@2:4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/libwbclient0@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -20245,9 +20245,21 @@
     },
     {
       "type": "operating-system",
+      "name": "linux-image-6.12.122+deb13-amd64",
+      "version": "6.12.122-1",
+      "purl": "pkg:deb/debian/linux-image-6.12.122+deb13-amd64@6.12.122-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
       "name": "linux-image-amd64",
-      "version": "6.12.121-1",
-      "purl": "pkg:deb/debian/linux-image-amd64@6.12.121-1?arch=amd64",
+      "version": "6.12.122-1",
+      "purl": "pkg:deb/debian/linux-image-amd64@6.12.122-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -20258,8 +20270,8 @@
     {
       "type": "library",
       "name": "linux-libc-dev",
-      "version": "6.12.121-1",
-      "purl": "pkg:deb/debian/linux-libc-dev@6.12.121-1?arch=amd64",
+      "version": "6.12.122-1",
+      "purl": "pkg:deb/debian/linux-libc-dev@6.12.122-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -22022,8 +22034,8 @@
     {
       "type": "library",
       "name": "python3-ldb",
-      "version": "2:2.11.0+samba4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/python3-ldb@2:2.11.0+samba4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:2.11.0+samba4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/python3-ldb@2:2.11.0+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -22154,8 +22166,8 @@
     {
       "type": "library",
       "name": "python3-samba",
-      "version": "2:4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/python3-samba@2:4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/python3-samba@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -22178,8 +22190,8 @@
     {
       "type": "library",
       "name": "python3-talloc",
-      "version": "2:2.4.3+samba4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/python3-talloc@2:2.4.3+samba4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:2.6.0+samba4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/python3-talloc@2:2.6.0+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -22190,8 +22202,8 @@
     {
       "type": "library",
       "name": "python3-tdb",
-      "version": "2:1.4.13+samba4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/python3-tdb@2:1.4.13+samba4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:1.4.13+samba4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/python3-tdb@2:1.4.13+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -23390,8 +23402,8 @@
     {
       "type": "library",
       "name": "samba-common",
-      "version": "2:4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/samba-common@2:4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/samba-common@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -23402,8 +23414,8 @@
     {
       "type": "library",
       "name": "samba-common-bin",
-      "version": "2:4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/samba-common-bin@2:4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/samba-common-bin@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -23414,8 +23426,8 @@
     {
       "type": "library",
       "name": "samba-libs",
-      "version": "2:4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/samba-libs@2:4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/samba-libs@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -23906,8 +23918,8 @@
     {
       "type": "library",
       "name": "tdb-tools",
-      "version": "2:1.4.13+samba4.22.11+dfsg-0+deb13u2",
-      "purl": "pkg:deb/debian/tdb-tools@2:1.4.13+samba4.22.11+dfsg-0+deb13u2?arch=amd64",
+      "version": "2:1.4.13+samba4.22.11+dfsg-0+deb13u3",
+      "purl": "pkg:deb/debian/tdb-tools@2:1.4.13+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",

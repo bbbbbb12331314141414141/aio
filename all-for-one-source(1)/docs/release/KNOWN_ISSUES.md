@@ -192,9 +192,35 @@ replace, or shadow Debian packages.
    `journalctl -b -p err --no-pager`, `loginctl`, `id`,
    `ls -la /run/user`, `systemctl --user status dbus`.
    Also try the 'safe graphics' entry and toggling VMware
-   3D acceleration. No source fix identified yet; do not
-   rebuild/upload a guess — Adrian's TTY/journal output is
-   the deciding evidence.
+   3D acceleration. **Update 2026-12-19 (Adrian's boot
+   screenshot): `dbus.service` FAILED (socket listening OK),
+   `afo-firewall.service` and `power-profiles-daemon` failed
+   with it, sddm started, Xorg running, graphical.target
+   reached, then stuck/black. Adrian was right about D-Bus.**
+   Root cause found in the image: `/etc/machine-id` shipped
+   empty mode `0660 root:root` (build-umask leak; `/etc/hosts`
+   0660, `/etc/os-release` 0640 likewise) and
+   `/var/lib/dbus/machine-id` missing. Live boot masks it
+   (systemd bind-mounts a transient 0444 machine-id), but on
+   the installed system Calamares `machineid` writes the ID
+   into the 0660 file and dbus-daemon, running as
+   `messagebus`, cannot read its machine UUID, so the system
+   bus dies and firewalld/power-profiles/SDDM-logind are
+   crippled. No AFO dbus policy confs ship; all Debian dbus
+   confs in the image parse as valid XML. **Fix in source:**
+   0230 permissions hook chmods machine-id/hosts/os-release/
+   adjtime 0644 and creates the `/var/lib/dbus/machine-id`
+   symlink; `afo-target-verify` re-asserts on the target
+   (generates ID if empty, chmod 0644, symlink, verifies
+   `messagebus` can read it, fails install loudly otherwise).
+   Regression tests pin both. **In-place recovery on the
+   affected install:** GRUB `e`, append
+   `systemd.unit=multi-user.target` (add
+   `nomodeset plymouth.enable=0` if no TTY), log in, then
+   `sudo chmod 0644 /etc/machine-id && sudo ln -sf /etc/machine-id /var/lib/dbus/machine-id && sudo systemctl restart dbus`
+   and reboot. Diagnostics: `journalctl -b -u dbus --no-pager`,
+   `systemctl status dbus display-manager sddm --no-pager`,
+   `ls -la /etc/machine-id /var/lib/dbus/`.
 3. **Real hardware untested.** All evidence is QEMU/TCG in a VM.
    No physical AMD64 or ARM64 machine has run these images.
 4. **ClamAV live behaviour unproven.** Packages and AFO Shield wiring
