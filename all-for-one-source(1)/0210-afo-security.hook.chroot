@@ -1,0 +1,176 @@
+#!/bin/sh
+# 0210-afo-security — wire AFO Security (firewall + AFO Shield antivirus)
+# into the image. Runs in the chroot at build time, after the Debian
+# packages are installed. Debian package files are never modified: AFO
+# ships only its own files (via includes.chroot), enables its own units,
+# and edits values in Debian's /etc/clamav/clamd.conf conffile in place
+# (conffiles are meant to be locally configured; dpkg tracks the change
+# on upgrade — this is not a fork, patch, rebuild, or shadowing of any
+# Debian package).
+set -eu
+
+# --- 1. Apply the AFO clamd values without replacing Debian's file --------
+# ClamAV has no conf.d drop-in support, so the AFO values are merged into
+# the Debian-installed /etc/clamav/clamd.conf: each directive is replaced
+# where present (commented or not) or appended when absent. Everything
+# else in the file — every Debian default — is left exactly as Debian
+# shipped it. Wholesale replacement would be wrong: the AFO
+# configs/clamd.conf in the source tree is a hand-written restatement of
+# Debian defaults, and a diff against a real shipped file shows it would
+# silently drop defaults Debian actually sets (e.g. MaxScanSize,
+# PhishingSignatures, CrossFilesystems).
+#
+# The AFO values (see docs/security/ANTIVIRUS.md, "On-access scanning
+# (AFO)" in system/security/antivirus/configs/clamd.conf):
+#   ScanOnAccess yes, OnAccessIncludePath /home,
+#   OnAccessExcludeUname clamav, OnAccessMaxFileSize 100M,
+#   OnAccessPrevention no, OnAccessExcludePath /proc /sys /dev
+#   /var/lib/clamav /var/lib/afo-shield.
+#
+# freshclam.conf needs no value merge: the AFO configs/freshclam.conf
+# contains no AFO-valued directive — every value in it is labelled a
+# Debian default — so Debian's shipped file is used and no AFO
+# freshclam.conf is installed anywhere. It does need one scrub, though:
+# see section 1b (build-environment proxy baked in by the postinst).
+CLAMD_CONF="/etc/clamav/clamd.conf"
+if [ ! -f "$CLAMD_CONF" ]; then
+    echo "0210-afo-security: $CLAMD_CONF missing (clamav-daemon not installed?)" >&2
+    exit 1
+fi
+
+set_clamd_value() {
+    # set_clamd_value <directive> <value>: replace the existing line
+    # (commented or active) or append the directive when absent.
+    key="$1"
+    value="$2"
+    if grep -qE "^[[:space:]]*#?[[:space:]]*$key[[:space:]]" "$CLAMD_CONF"; then
+        sed -i -E "s|^[[:space:]]*#?[[:space:]]*$key[[:space:]]+.*|$key $value|" "$CLAMD_CONF"
+    else
+        printf '%s %s\n' "$key" "$value" >> "$CLAMD_CONF"
+    fi
+}
+
+set_clamd_value ScanOnAccess yes
+set_clamd_value OnAccessIncludePath /home
+set_clamd_value OnAccessExcludeUname clamav
+set_clamd_value OnAccessMaxFileSize 100M
+set_clamd_value OnAccessPrevention no
+# OnAccessExcludePath is multi-valued: drop any active lines Debian
+# shipped, then write exactly the AFO set (commented lines, if any,
+# are left alone — they are documentation, not configuration).
+sed -i -E '/^[[:space:]]*OnAccessExcludePath[[:space:]]/d' "$CLAMD_CONF"
+for path in /proc /sys /dev /var/lib/clamav /var/lib/afo-shield; do
+    printf 'OnAccessExcludePath %s\n' "$path" >> "$CLAMD_CONF"
+done
+
+# Verify the merge landed; fail the build loudly if it did not.
+for expected in \
+    "ScanOnAccess yes" \
+    "OnAccessIncludePath /home" \
+    "OnAccessExcludeUname clamav" \
+    "OnAccessMaxFileSize 100M" \
+    "OnAccessPrevention no" \
+    "OnAccessExcludePath /proc" \
+    "OnAccessExcludePath /sys" \
+    "OnAccessExcludePath /dev" \
+    "OnAccessExcludePath /var/lib/clamav" \
+    "OnAccessExcludePath /var/lib/afo-shield" ; do
+    grep -qF "$expected" "$CLAMD_CONF" || {
+        echo "0210-afo-security: merged clamd.conf lacks: $expected" >&2
+        exit 1
+    }
+done
+
+# --- 1b. Scrub any build-environment proxy from freshclam.conf ------------
+# The clamav-freshclam postinst reads the http_proxy environment variable
+# at package-install time and writes HTTPProxyServer/HTTPProxyPort into
+# /etc/clamav/freshclam.conf. In the live-build chroot that variable is
+# the build host's egress proxy, so without this scrub the shipped image
+# tries to download signatures through a proxy that does not exist on
+# the user's network ("Could not resolve proxy name" at first boot, no
+# signatures, clamd never starts). AFO ships no proxy: strip every
+# HTTPProxy* directive (and the postinst's "# Proxy:" comment naming
+# the build proxy). A user behind a proxy can configure their own in
+# freshclam.conf after install. Fail the build loudly if any proxy
+# directive survives the scrub, so this can never silently ship again.
+FRESHCLAM_CONF="/etc/clamav/freshclam.conf"
+if [ ! -f "$FRESHCLAM_CONF" ]; then
+    echo "0210-afo-security: $FRESHCLAM_CONF missing (clamav-freshclam not installed?)" >&2
+    exit 1
+fi
+sed -i -E '/^[[:space:]]*HTTPProxy(Server|Port|Username|Password)[[:space:]]/d; /^[[:space:]]*#[[:space:]]*Proxy:/d' "$FRESHCLAM_CONF"
+if grep -qE '^[[:space:]]*HTTPProxy(Server|Port|Username|Password)[[:space:]]' "$FRESHCLAM_CONF"; then
+    echo "0210-afo-security: proxy directive remains in $FRESHCLAM_CONF after scrub" >&2
+    exit 1
+fi
+
+# --- 1c. Scrub build-environment apt proxy ---------------------------------
+# firmware-b43-installer's postinst downloads via the apt proxy, so a
+# build may need Acquire::*::Proxy in the chroot. It must never ship:
+# remove any apt.conf.d drop-in naming the build egress proxy.
+for f in /etc/apt/apt.conf.d/*; do
+    [ -f "$f" ] || continue
+    if grep -qs 'hatch-egress-proxy' "$f"; then rm -f "$f"; fi
+done
+if grep -rqs 'hatch-egress-proxy' /etc/apt/apt.conf.d/ 2>/dev/null; then
+    echo "0210-afo-security: build proxy remains in apt.conf.d after scrub" >&2
+    exit 1
+fi
+
+# --- 2. Runtime directories the antivirus needs ---------------------------
+# Creates /var/lib/afo-shield/quarantine (root:clamav 0750). /var/log/clamav
+# is created by Debian's clamav packages; per-user dirs under
+# ~/.local/share/afo-shield are created by the app at runtime.
+sh /usr/share/afo-shield/scripts/afo-shield-ensure-dirs.sh
+
+# --- 3. Make sure the AFO helpers are executable ---------------------------
+# (live-build copies includes.chroot with cp -R; re-assert the modes here
+# so a lost executable bit can never ship a dead helper.)
+chmod 0755 /usr/libexec/afo-firewall-apply /usr/libexec/afo-firewall-status
+chmod 0755 /usr/share/afo-shield/scripts/afo-shield-ensure-dirs.sh \
+            /usr/share/afo-shield/scripts/afo-shield-set-prevention.sh
+chmod 0755 /usr/bin/afo-security /usr/lib/afo/afo-security
+
+# --- 4. Services: enable the AFO units, keep the Debian spares off --------
+# Enable (fail loudly if any of these units is missing — that means the
+# wiring above did not land):
+#   afo-firewall.service         AFO firewall (owns firewalld; see 0100 hook)
+#   clamav-daemon.service        Debian clamd (starts once signatures exist)
+#   afo-shield-onaccess.service  AFO clamonacc (real-time protection)
+#   afo-shield-freshclam.timer   AFO signature updates, every 6 hours
+# afo-shield-freshclam.service is enabled at boot as well as on the
+# 6-hour timer (Adrian, 2026-12-19: clamav-daemon must run upon
+# startup). First boot has no signatures, so Debian's
+# clamav-daemon.service is condition-skipped
+# (ConditionPathExistsGlob=/var/lib/clamav/main.*) — without a
+# boot-time freshclam it stayed skipped until the next 6-hour
+# timer slot. Boot order now: freshclam (network-online) downloads
+# signatures -> its ExecStartPost starts clamav-daemon +
+# afo-shield-onaccess. Later boots have signatures, so clamd
+# starts directly at boot. First-boot download needs network.
+systemctl enable afo-firewall.service clamav-daemon.service \
+    afo-shield-onaccess.service afo-shield-freshclam.timer \
+    afo-shield-freshclam.service
+
+# Explicitly disable (guarded: a unit that does not exist is already off,
+# and the disable must not fail the build for that reason):
+#   nftables.service             raw nftables service; afo-firewall.service
+#                                Conflicts with it so the two never fight
+#                                over the ruleset (the nft package is still
+#                                needed for the nft tool + fallback path)
+#   clamav-clamonacc.service     Debian's clamonacc unit (AFO's
+#                                afo-shield-onaccess.service replaces it)
+#   clamav-freshclam.service     Debian's persistent freshclam daemon
+#   clamav-freshclam-once.timer  Debian's daily update timer (AFO's
+#                                6-hour timer replaces it)
+#   clamav-freshclam-once.service Debian's one-shot update at boot
+#                                (WantedBy=multi-user.target, so disabling
+#                                only its timer still left it running —
+#                                and failing — at every boot; AFO's
+#                                afo-shield-freshclam.timer, enabled
+#                                above, is the only signature updater)
+systemctl disable nftables.service || true
+systemctl disable clamav-clamonacc.service || true
+systemctl disable clamav-freshclam.service || true
+systemctl disable clamav-freshclam-once.timer || true
+systemctl disable clamav-freshclam-once.service || true

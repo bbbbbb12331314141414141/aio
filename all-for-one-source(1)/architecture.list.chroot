@@ -1,0 +1,38 @@
+# AMD64 kernel, boot, and firmware (Debian-maintained)
+firmware-atheros
+firmware-brcm80211
+firmware-iwlwifi
+firmware-linux
+firmware-misc-nonfree
+firmware-realtek
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+# BIOS boot (isolinux) alongside UEFI: VirtualBox defaults to BIOS mode,
+# and a UEFI-only ISO gives "no bootable media found" there (2026-12-13).
+isolinux
+syslinux-common
+# BIOS-mode *installed* GRUB: the hybrid ISO boots under legacy BIOS
+# (VirtualBox/VMware defaults), and Calamares' bootloader module then
+# runs grub-install --target=i386-pc, which needs /usr/lib/grub/i386-pc
+# from grub-pc-bin. Without it a BIOS-mode install errors on the boot
+# partition / finishes with no bootloader on the virtual disk
+# (VMware, Adrian 2026-12-14). UEFI installs use grub-efi above.
+grub-pc-bin
+linux-image-amd64
+shim-signed
+# VMware guest integration: without open-vm-tools the installed
+# system in VMware can come up black-with-cursor on first boot
+# (no vmwgfx guest resize/modeset handshake; Adrian 2026-12-15).
+# Debian-maintained; harmless on real hardware / other hypervisors.
+open-vm-tools
+open-vm-tools-desktop
+# Generic Xorg drivers, explicit (Adrian 2026-12-20): video-all pulls
+# amdgpu/intel/nouveau/qxl/vesa/fbdev/vmware DDXs. Previously present
+# only transitively via xserver-xorg recommends. Note: inside VMware
+# the GPU is VMware SVGA3D (vmwgfx), not host AMD/Intel; the AFO
+# xorg.conf.d snippet routes vmwgfx to modesetting+glamor.
+xserver-xorg
+xserver-xorg-video-all
+xserver-xorg-video-vesa
+xserver-xorg-video-fbdev
+libgl1-mesa-dri
