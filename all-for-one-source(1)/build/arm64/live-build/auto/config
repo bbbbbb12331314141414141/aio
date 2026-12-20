@@ -30,5 +30,5 @@ lb config noauto $extra \
   --updates true \
   --security true \
   --win32-loader false \
-  --bootappend-live "boot=live components username=user hostname=all-for-one locales=en_US.UTF-8 keyboard-layouts=us timezone=Etc/UTC" \
+  --bootappend-live "boot=live components quiet splash username=user hostname=all-for-one locales=en_US.UTF-8 keyboard-layouts=us timezone=Etc/UTC" \
   "${@}"

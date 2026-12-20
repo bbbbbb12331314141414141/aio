@@ -1,0 +1,8 @@
+# Generated build outputs (rebuild: packaging/build-packages.py,
+# packaging/make-repo-snapshot.py). Never commit .deb/repo snapshots
+# as a substitute for a signed, published repository.
+dist/
+repo/
+*.deb
+*.buildinfo
+*.changes
