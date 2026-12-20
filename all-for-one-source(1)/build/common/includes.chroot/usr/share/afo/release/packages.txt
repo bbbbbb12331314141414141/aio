@@ -21,7 +21,6 @@ at-spi2-core	2.56.2-1+deb13u2
 atmel-firmware	1.3-7.1
 avahi-daemon	0.8-16
 b43-fwcutter	1:019-14
-baloo6	6.13.0-1
 base-files	13.8+deb13u8
 base-passwd	3.6.7
 bash	5.2.37-2+b10
@@ -121,10 +120,6 @@ dns-root-data	2025080400~deb13u1
 dnsmasq-base	2.91-1+deb13u2
 docbook-xml	4.5-13
 docbook-xsl	1.79.2+dfsg-7
-dolphin	4:25.04.3-1+deb13u1
-dolphin-data	4:25.04.3-1+deb13u1
-dolphin-doc	4:25.04.3-1+deb13u1
-dolphin-plugins	4:25.04.0-1
 dosfstools	4.2-1.2
 dpkg	1.22.22
 dpkg-dev	1.22.22
@@ -139,7 +134,6 @@ evolution-data-server-common	3.56.2-0+deb13u1
 exfatprogs	1.2.9-1+deb13u1
 fakeroot	1.37.1.1-1
 fdisk	2.41.5-0+deb13u1
-ffmpegthumbs	4:25.04.0-2
 file	1:5.46-5
 findutils	4.10.0-3
 firebird-utils	4.0.5.3140.ds6-17+deb13u1
@@ -328,8 +322,6 @@ kdeconnect	25.04.2-1+deb13u1
 kdeconnect-libs	25.04.2-1+deb13u1
 kded5	5.116.0-1
 kded6	6.13.0-1
-kdegraphics-thumbnailers	4:25.04.0-1
-kdenetwork-filesharing	4:25.04.3-1
 kdoctools6	6.13.0-1
 keditbookmarks	25.04.0-1
 keyboard-configuration	1.242~deb13u1
@@ -443,7 +435,6 @@ libavutil59:amd64	7:7.1.6-0+deb13u1
 libavutil59:i386	7:7.1.6-0+deb13u1
 libb2-1:amd64	0.98.1-1.1+b2
 libbabeltrace1:amd64	1.5.11-4+b2
-libbaloowidgets-bin	4:25.04.0-1
 libbase-java	1.1.6-3
 libbatik-java	1.18+dfsg-2
 libbatterycontrol6	4:6.3.6-2
@@ -584,7 +575,6 @@ libdjvulibre-text	3.5.28-2.2
 libdjvulibre21:amd64	3.5.28-2.2
 libdmtx0t64:amd64	0.7.7-1.2+b1
 libdnnl3.6:amd64	3.7.2+ds-2
-libdolphinvcs6:amd64	4:25.04.3-1+deb13u1
 libdouble-conversion3:amd64	3.3.1-1
 libdpkg-perl	1.22.22
 libdrm-amdgpu1:amd64	2.4.124-2
@@ -953,7 +943,6 @@ libkf6auth-data	6.13.0-1
 libkf6authcore6:amd64	6.13.0-1
 libkf6baloo6:amd64	6.13.0-1
 libkf6balooengine6:amd64	6.13.0-1
-libkf6baloowidgets6:amd64	4:25.04.0-1
 libkf6bluezqt-data	6.13.0-1
 libkf6bluezqt6:amd64	6.13.0-1
 libkf6bookmarks-data	6.13.0-1
@@ -1995,7 +1984,6 @@ plasma-pa	4:6.3.4-1
 plasma-systemmonitor	6.3.6-1
 plasma-thunderbolt	6.3.4-1
 plasma-vault	6.3.5-1
-plasma-welcome	6.3.4-1
 plasma-workspace	4:6.3.6-2
 plasma-workspace-data	4:6.3.6-2
 plasma-workspace-doc	4:6.3.6-2
@@ -2022,11 +2010,8 @@ python3-apt	3.0.0
 python3-arrow	1.3.0-1.1
 python3-attr	25.3.0-1
 python3-autocommand	2.2.2-3
-python3-bcrypt	4.2.0-2.1+b1
 python3-cap-ng	0.8.5-4+b1
 python3-certifi	2025.1.31+ds-1
-python3-cffi-backend:amd64	1.17.1-3
-python3-cryptography	43.0.0-3+deb13u1
 python3-dateutil	2.9.0-4
 python3-dbus	1.4.0-1
 python3-dev	3.13.5-1
@@ -2044,7 +2029,6 @@ python3-jaraco.text	4.0.0-1
 python3-json-pointer	2.4-3
 python3-jsonschema	4.19.2-6
 python3-jsonschema-specifications	2023.12.1-2
-python3-ldb	2:2.11.0+samba4.22.11+dfsg-0+deb13u3
 python3-minimal	3.13.5-1
 python3-more-itertools	10.7.0-1
 python3-nftables	1.1.3-1
@@ -2060,12 +2044,9 @@ python3-rfc3339-validator	0.1.4-2
 python3-rfc3986-validator	0.1.1-2
 python3-rfc3987	1.3.8-3
 python3-rpds-py	0.21.0-2+b1
-python3-samba	2:4.22.11+dfsg-0+deb13u3
 python3-sentry-sdk	2.18.0-1
 python3-setuptools	78.1.1-0.1
 python3-setuptools-whl	78.1.1-0.1
-python3-talloc:amd64	2:2.6.0+samba4.22.11+dfsg-0+deb13u3
-python3-tdb	2:1.4.13+samba4.22.11+dfsg-0+deb13u3
 python3-tornado	6.4.2-3+deb13u2
 python3-typeguard	4.4.2-1
 python3-typeshed	0.0~git20241223.ea91db2-1
@@ -2172,8 +2153,6 @@ readline-common	8.2-6
 rpcsvc-proto	1.4.3-1
 rsync	3.5.0+ds1-0+deb13u2
 rtkit	0.13-5.1
-samba-common	2:4.22.11+dfsg-0+deb13u3
-samba-common-bin	2:4.22.11+dfsg-0+deb13u3
 samba-libs:amd64	2:4.22.11+dfsg-0+deb13u3
 sane-airscan	0.99.35-1
 sane-utils	1.3.1-3+b1
@@ -2215,7 +2194,6 @@ systemd-sysv	257.13-1~deb13u1
 systemsettings	4:6.3.4-2
 sysvinit-utils	3.14-4
 tar	1.35+dfsg-3.1
-tdb-tools	2:1.4.13+samba4.22.11+dfsg-0+deb13u3
 timgm6mb-soundfont	1.3-5
 tpm-udev	0.6+nmu1
 tzdata	2026f-0+deb13u1

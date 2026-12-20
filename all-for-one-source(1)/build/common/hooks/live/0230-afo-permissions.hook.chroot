@@ -171,7 +171,6 @@ require_readable /etc/sddm.conf.d/10-afo.conf
 require_readable /etc/xdg/kdeglobals
 require_readable /etc/xdg/kded6rc
 require_readable /etc/xdg/kded5rc
-require_readable /etc/xdg/plasma-welcomerc
 require_readable /etc/xdg/kscreenlockerrc
 require_readable /etc/xdg/plasma-org.kde.plasma.desktop-appletsrc
 
@@ -306,6 +305,33 @@ if [ -z "$ROOT" ] && dpkg -s plasma-discover >/dev/null 2>&1; then
 fi
 if [ -z "$ROOT" ] && dpkg -s plasma-discover >/dev/null 2>&1; then
     fail "plasma-discover still installed"
+fi
+
+# --- 9b. No Dolphin ----------------------------------------------------------
+# Adrian, 2026-12-20: Dolphin must not be on the install ISO; AFO
+# Files is the file manager. Same belt-and-braces as Discover: the
+# afo-no-dolphin apt pin blocks plasma-desktop's Recommends, and
+# this purges dolphin* if it somehow landed (stale chroot).
+optional_readable /etc/apt/preferences.d/afo-no-dolphin
+if [ -z "$ROOT" ] && dpkg -s dolphin >/dev/null 2>&1; then
+    installed=$(dpkg-query -W -f='${Package}\n' 'dolphin*' 'libdolphinvcs6' \
+        2>/dev/null | tr '\n' ' ')
+    # shellcheck disable=SC2086
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y $installed || true
+fi
+if [ -z "$ROOT" ] && dpkg -s dolphin >/dev/null 2>&1; then
+    fail "dolphin still installed"
+fi
+
+# --- 9c. No KDE Welcome Center -----------------------------------------------
+# Adrian, 2026-12-20: plasma-welcome removed entirely; AFO Welcome
+# remains. Pin blocks plasma-desktop's Recommends; purge if landed.
+optional_readable /etc/apt/preferences.d/afo-no-plasma-welcome
+if [ -z "$ROOT" ] && dpkg -s plasma-welcome >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y plasma-welcome || true
+fi
+if [ -z "$ROOT" ] && dpkg -s plasma-welcome >/dev/null 2>&1; then
+    fail "plasma-welcome still installed"
 fi
 
 # --- 10. Flathub remote, preconfigured system-wide --------------------------

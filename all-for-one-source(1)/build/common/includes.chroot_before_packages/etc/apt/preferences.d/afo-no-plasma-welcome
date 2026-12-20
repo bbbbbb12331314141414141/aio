@@ -1,0 +1,8 @@
+# All For One: no KDE Welcome Center. The AFO Welcome Center is
+# the first-run experience (Adrian, 2026-12-20). plasma-desktop
+# Recommends plasma-welcome, so without this pin apt would pull
+# it back in at image build and on upgrades. Pin-Priority -1 =
+# never install.
+Package: plasma-welcome
+Pin: release *
+Pin-Priority: -1

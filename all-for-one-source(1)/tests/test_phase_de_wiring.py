@@ -103,6 +103,10 @@ class InstalledPayloadTests(unittest.TestCase):
             "apt.conf.d/51afo-unattended-upgrades",
             # 2026-12-19: pin blocking plasma-discover (not a source).
             "preferences.d/afo-no-discover",
+            # 2026-12-20: pin blocking dolphin (not a source).
+            "preferences.d/afo-no-dolphin",
+            # 2026-12-20: pin blocking plasma-welcome (not a source).
+            "preferences.d/afo-no-plasma-welcome",
         })
 
 

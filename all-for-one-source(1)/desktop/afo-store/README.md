@@ -87,7 +87,7 @@ Two corrections came out of that check, and the catalogue reflects them:
   silently.
 
 The remaining Debian names (Firefox ESR, Thunderbird, VLC, GIMP,
-Inkscape, LibreOffice, Kate, Konsole, Okular, Dolphin, Kdenlive, Audacity,
+Inkscape, LibreOffice, Kate, Konsole, Okular, Kdenlive, Audacity,
 Blender, Krita, digiKam, Kodi, Scribus, Calibre, FreeCAD, qBittorrent,
 FileZilla, KeePassXC, Spectacle, Stellarium, 0 A.D., SuperTuxKart) are
 long-standing Debian main packages; spot checks against the trixie list

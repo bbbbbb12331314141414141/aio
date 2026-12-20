@@ -17,7 +17,7 @@ packages (builder-enforced) and never under `/usr/local`.
 | Package | Contents |
 |---|---|
 | `afo-branding` | Brand assets + QML theme components (`/usr/share/afo/afo-brand/`), wallpapers (`/usr/share/afo/wallpapers/`, KDE packages `/usr/share/wallpapers/AFO*/`), Plasma look-and-feel (`org.allforone.desktop`), SDDM theme (`/usr/share/sddm/themes/afo/`), Plymouth theme, GRUB theme, emblem icon, `/etc/afo-release`. Recommends `sddm, plymouth, grub-common`. |
-| `afo-desktop-config` | Desktop defaults: `/etc/xdg/{kdeglobals,kded5rc,kded6rc,plasma-…-appletsrc,plasma-welcomerc}`, `/etc/skel/.config/…`, SDDM theme-selection drop-in `/etc/sddm.conf.d/10-afo-theme.conf`, GRUB drop-ins `/etc/default/grub.d/afo-{theme,cmdline}.cfg`. Depends on `afo-branding (= version)`. |
+| `afo-desktop-config` | Desktop defaults: `/etc/xdg/{kdeglobals,kded5rc,kded6rc,plasma-…-appletsrc}`, `/etc/skel/.config/…`, SDDM theme-selection drop-in `/etc/sddm.conf.d/10-afo-theme.conf`, GRUB drop-ins `/etc/default/grub.d/afo-{theme,cmdline}.cfg`. Depends on `afo-branding (= version)`. |
 | `afo-system-config` | System config/services/tools: unattended-upgrades drop-ins (`/etc/apt/apt.conf.d/20afo-…`, `51afo-…`), firewall zone/ruleset, systemd units in `/usr/lib/systemd/system/` (`afo-firewall`, `afo-shield-freshclam.{service,timer}`, `afo-shield-onaccess`) + preset `90-afo.preset`, firewall helpers in `/usr/libexec/`, Shield scripts, polkit actions `org.allforone.policy`, `afo-info` (`/usr/lib/afo/afo-info/`), `/usr/bin/afo-health`, `/usr/bin/afo-hardware-report`. Depends `python3`; Recommends `firewalld, nftables, clamav-daemon, clamav-freshclam, unattended-upgrades`. |
 
 All `/etc` files are registered as conffiles. Each package ships

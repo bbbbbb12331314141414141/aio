@@ -1,0 +1,4 @@
+# All For One defaults: AFO Files opens folders (no Dolphin,
+# Adrian 2026-12-20).
+[Default Applications]
+inode/directory=afo-files.desktop

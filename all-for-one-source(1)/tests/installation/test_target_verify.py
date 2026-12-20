@@ -116,6 +116,62 @@ class PackageManifestTest(unittest.TestCase):
             self.assertIn("plasma-discover", text)
             self.assertIn("Pin-Priority: -1", text)
 
+    def test_dolphin_absent_and_pinned(self):
+        # Adrian, 2026-12-20: no Dolphin on the install ISO;
+        # AFO Files is the file manager and default folder handler.
+        self.assertNotIn("dolphin", self.packages())
+        for rel in ("includes.chroot_before_packages", "includes.chroot"):
+            pin = (ROOT / "build/common" / rel
+                   / "etc/apt/preferences.d/afo-no-dolphin")
+            self.assertTrue(pin.exists(), pin)
+            text = pin.read_text()
+            self.assertIn("dolphin", text)
+            self.assertIn("Pin-Priority: -1", text)
+        hook = (ROOT / "build/common/hooks/live"
+                / "0230-afo-permissions.hook.chroot").read_text()
+        self.assertIn('fail "dolphin still installed"', hook)
+        mime = (ROOT / "build/common/includes.chroot/etc/xdg"
+                / "mimeapps.list").read_text()
+        self.assertIn("inode/directory=afo-files.desktop", mime)
+        entry = (ROOT / "build/common/includes.chroot/usr/share"
+                 / "applications/afo-files.desktop").read_text()
+        self.assertIn("MimeType=inode/directory;", entry)
+
+    def test_plasma_welcome_absent_and_pinned(self):
+        self.assertNotIn("plasma-welcome", self.packages())
+        for rel in ("includes.chroot_before_packages", "includes.chroot"):
+            pin = (ROOT / "build/common" / rel
+                   / "etc/apt/preferences.d/afo-no-plasma-welcome")
+            self.assertTrue(pin.exists(), pin)
+            self.assertIn("Pin-Priority: -1", pin.read_text())
+        hook = (ROOT / "build/common/hooks/live"
+                / "0230-afo-permissions.hook.chroot").read_text()
+        self.assertIn('fail "plasma-welcome still installed"', hook)
+        # AFO Welcome remains the first-run experience.
+        self.assertTrue((ROOT / "build/common/includes.chroot/etc/xdg"
+                         / "autostart/afo-welcome.desktop").exists())
+
+    def test_live_user_branded_aio(self):
+        conf = (ROOT / "build/common/includes.chroot/etc/live"
+                / "config.conf.d/afo-live-user.conf").read_text()
+        self.assertIn('LIVE_USER_FULLNAME="AIO Live User"', conf)
+        self.assertIn('LIVE_USERNAME="user"', conf)
+        self.assertIn('LIVE_HOSTNAME="all-for-one"', conf)
+        avatar = (ROOT / "build/common/includes.chroot/var/lib"
+                  / "AccountsService/users/user").read_text()
+        self.assertIn("afo-emblem.png", avatar)
+
+    def test_power_profiles_daemon_present_and_nonblocking(self):
+        services = (ROOT / "build/common/packages"
+                    / "services.list.chroot").read_text()
+        self.assertIn("\npower-profiles-daemon\n", services)
+        self.assertIn("\nupower\n", services)
+        dropin = (ROOT / "build/common/includes.chroot/etc/systemd"
+                  / "system/power-profiles-daemon.service.d/afo.conf")
+        text = dropin.read_text()
+        self.assertIn("After=dbus.service", text)
+        self.assertIn("TimeoutStartSec=15s", text)
+
     def test_tools_preinstalled(self):
         pkgs = self.packages()
         for pkg in ("libreoffice", "vlc", "ark", "okular",

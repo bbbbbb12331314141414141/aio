@@ -1,0 +1,7 @@
+# All For One: no KDE Dolphin. AFO Files is the file manager
+# (Adrian, 2026-12-20). plasma-desktop Recommends dolphin, so
+# without this pin apt would pull it back in at image build and
+# on upgrades. Pin-Priority -1 = never install.
+Package: dolphin dolphin-data dolphin-doc dolphin-plugins libdolphinvcs6
+Pin: release *
+Pin-Priority: -1

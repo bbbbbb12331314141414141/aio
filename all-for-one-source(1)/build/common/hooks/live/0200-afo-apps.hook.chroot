@@ -10,14 +10,12 @@ set -eu
 # and the security wiring). Every step is guarded so a missing optional
 # piece cannot fail the build.
 
-# --- 1. Disable the stock plasma-welcome autostart -----------------------
-# In Debian 13 (Plasma 6.3) plasma-welcome has no /etc/xdg/autostart
-# desktop file — it is launched by its kded module. The module is
-# disabled by /etc/xdg/kded6rc + /etc/xdg/kded5rc and neutralised by
-# /etc/xdg/plasma-welcomerc, all shipped via includes.chroot. Remove the
-# autostart file as well in case a later plasma-welcome ships one; the
-# package itself stays installed and launchable from the menu.
+# --- 1. No stock KDE Welcome Center --------------------------------------
+# plasma-welcome is removed entirely (Adrian, 2026-12-20): apt pin
+# afo-no-plasma-welcome + 0230 purge hook. AFO Welcome is the
+# first-run experience. Remove any autostart file defensively.
 rm -f /etc/xdg/autostart/org.kde.plasma-welcome.desktop
+rm -f /etc/xdg/plasma-welcomerc
 
 # --- 2. Plymouth: select the AFO theme ------------------------------------
 # /etc/plymouth/plymouthd.conf (Theme=afo) already ships via

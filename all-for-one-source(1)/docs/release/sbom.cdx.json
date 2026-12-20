@@ -289,18 +289,6 @@
     },
     {
       "type": "library",
-      "name": "baloo6",
-      "version": "6.13.0-1",
-      "purl": "pkg:deb/debian/baloo6@6.13.0-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "base-files",
       "version": "13.8+deb13u8",
       "purl": "pkg:deb/debian/base-files@13.8+deb13u8?arch=amd64",
@@ -1489,54 +1477,6 @@
     },
     {
       "type": "library",
-      "name": "dolphin",
-      "version": "4:25.04.3-1+deb13u1",
-      "purl": "pkg:deb/debian/dolphin@4:25.04.3-1+deb13u1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "dolphin-data",
-      "version": "4:25.04.3-1+deb13u1",
-      "purl": "pkg:deb/debian/dolphin-data@4:25.04.3-1+deb13u1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "dolphin-doc",
-      "version": "4:25.04.3-1+deb13u1",
-      "purl": "pkg:deb/debian/dolphin-doc@4:25.04.3-1+deb13u1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "dolphin-plugins",
-      "version": "4:25.04.0-1",
-      "purl": "pkg:deb/debian/dolphin-plugins@4:25.04.0-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "dosfstools",
       "version": "4.2-1.2",
       "purl": "pkg:deb/debian/dosfstools@4.2-1.2?arch=amd64",
@@ -1696,18 +1636,6 @@
       "name": "fdisk",
       "version": "2.41.5-0+deb13u1",
       "purl": "pkg:deb/debian/fdisk@2.41.5-0+deb13u1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "ffmpegthumbs",
-      "version": "4:25.04.0-2",
-      "purl": "pkg:deb/debian/ffmpegthumbs@4:25.04.0-2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -3973,30 +3901,6 @@
     },
     {
       "type": "library",
-      "name": "kdegraphics-thumbnailers",
-      "version": "4:25.04.0-1",
-      "purl": "pkg:deb/debian/kdegraphics-thumbnailers@4:25.04.0-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "kdenetwork-filesharing",
-      "version": "4:25.04.3-1",
-      "purl": "pkg:deb/debian/kdenetwork-filesharing@4:25.04.3-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "kdoctools6",
       "version": "6.13.0-1",
       "purl": "pkg:deb/debian/kdoctools6@6.13.0-1?arch=amd64",
@@ -5344,18 +5248,6 @@
       "name": "libbabeltrace1",
       "version": "1.5.11-4+b2",
       "purl": "pkg:deb/debian/libbabeltrace1@1.5.11-4+b2?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "libbaloowidgets-bin",
-      "version": "4:25.04.0-1",
-      "purl": "pkg:deb/debian/libbaloowidgets-bin@4:25.04.0-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -7036,18 +6928,6 @@
       "name": "libdnnl3.6",
       "version": "3.7.2+ds-2",
       "purl": "pkg:deb/debian/libdnnl3.6@3.7.2+ds-2?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "libdolphinvcs6",
-      "version": "4:25.04.3-1+deb13u1",
-      "purl": "pkg:deb/debian/libdolphinvcs6@4:25.04.3-1+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -11464,18 +11344,6 @@
       "name": "libkf6balooengine6",
       "version": "6.13.0-1",
       "purl": "pkg:deb/debian/libkf6balooengine6@6.13.0-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "libkf6baloowidgets6",
-      "version": "4:25.04.0-1",
-      "purl": "pkg:deb/debian/libkf6baloowidgets6@4:25.04.0-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -23977,18 +23845,6 @@
     },
     {
       "type": "library",
-      "name": "plasma-welcome",
-      "version": "6.3.4-1",
-      "purl": "pkg:deb/debian/plasma-welcome@6.3.4-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "plasma-workspace",
       "version": "4:6.3.6-2",
       "purl": "pkg:deb/debian/plasma-workspace@4:6.3.6-2?arch=amd64",
@@ -24301,18 +24157,6 @@
     },
     {
       "type": "library",
-      "name": "python3-bcrypt",
-      "version": "4.2.0-2.1+b1",
-      "purl": "pkg:deb/debian/python3-bcrypt@4.2.0-2.1+b1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "python3-cap-ng",
       "version": "0.8.5-4+b1",
       "purl": "pkg:deb/debian/python3-cap-ng@0.8.5-4+b1?arch=amd64",
@@ -24328,30 +24172,6 @@
       "name": "python3-certifi",
       "version": "2025.1.31+ds-1",
       "purl": "pkg:deb/debian/python3-certifi@2025.1.31+ds-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "python3-cffi-backend",
-      "version": "1.17.1-3",
-      "purl": "pkg:deb/debian/python3-cffi-backend@1.17.1-3?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "python3-cryptography",
-      "version": "43.0.0-3+deb13u1",
-      "purl": "pkg:deb/debian/python3-cryptography@43.0.0-3+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -24565,18 +24385,6 @@
     },
     {
       "type": "library",
-      "name": "python3-ldb",
-      "version": "2:2.11.0+samba4.22.11+dfsg-0+deb13u3",
-      "purl": "pkg:deb/debian/python3-ldb@2:2.11.0+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "python3-minimal",
       "version": "3.13.5-1",
       "purl": "pkg:deb/debian/python3-minimal@3.13.5-1?arch=amd64",
@@ -24757,18 +24565,6 @@
     },
     {
       "type": "library",
-      "name": "python3-samba",
-      "version": "2:4.22.11+dfsg-0+deb13u3",
-      "purl": "pkg:deb/debian/python3-samba@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "python3-sentry-sdk",
       "version": "2.18.0-1",
       "purl": "pkg:deb/debian/python3-sentry-sdk@2.18.0-1?arch=amd64",
@@ -24796,30 +24592,6 @@
       "name": "python3-setuptools-whl",
       "version": "78.1.1-0.1",
       "purl": "pkg:deb/debian/python3-setuptools-whl@78.1.1-0.1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "python3-talloc",
-      "version": "2:2.6.0+samba4.22.11+dfsg-0+deb13u3",
-      "purl": "pkg:deb/debian/python3-talloc@2:2.6.0+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "python3-tdb",
-      "version": "2:1.4.13+samba4.22.11+dfsg-0+deb13u3",
-      "purl": "pkg:deb/debian/python3-tdb@2:1.4.13+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -26101,30 +25873,6 @@
     },
     {
       "type": "library",
-      "name": "samba-common",
-      "version": "2:4.22.11+dfsg-0+deb13u3",
-      "purl": "pkg:deb/debian/samba-common@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "samba-common-bin",
-      "version": "2:4.22.11+dfsg-0+deb13u3",
-      "purl": "pkg:deb/debian/samba-common-bin@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "samba-libs",
       "version": "2:4.22.11+dfsg-0+deb13u3",
       "purl": "pkg:deb/debian/samba-libs@2:4.22.11+dfsg-0+deb13u3?arch=amd64",
@@ -26608,18 +26356,6 @@
       "name": "tar",
       "version": "1.35+dfsg-3.1",
       "purl": "pkg:deb/debian/tar@1.35+dfsg-3.1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "tdb-tools",
-      "version": "2:1.4.13+samba4.22.11+dfsg-0+deb13u3",
-      "purl": "pkg:deb/debian/tdb-tools@2:1.4.13+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",

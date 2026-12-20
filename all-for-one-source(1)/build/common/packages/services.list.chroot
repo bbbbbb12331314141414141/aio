@@ -15,6 +15,12 @@ nftables
 openssh-client
 pipewire
 pipewire-pulse
+# Explicit (Adrian, 2026-12-20): power-profiles-daemon failed at
+# boot when dbus was dead (machine-id bug) and appeared to block
+# boot. It is Type=dbus/WantedBy=graphical.target; the drop-in in
+# etc/systemd/system/power-profiles-daemon.service.d/ orders it
+# after dbus and caps start timeout so it can never block boot.
+power-profiles-daemon
 udisks2
 upower
 wireplumber

@@ -4,7 +4,12 @@ ark
 bluedevil
 breeze
 breeze-icon-theme
-dolphin
+# NO dolphin (Adrian, 2026-12-20): AFO Files is the file manager.
+# plasma-desktop Recommends dolphin and live-build installs
+# recommends, so removal here is not enough — the apt pin in
+# etc/apt/preferences.d/afo-no-dolphin (shipped via
+# includes.chroot_before_packages + includes.chroot) blocks it,
+# and the 0230 hook purges it if it somehow landed.
 fonts-noto
 fonts-noto-color-emoji
 gwenview
@@ -22,6 +27,9 @@ mesa-utils
 mesa-vulkan-drivers
 okular
 plasma-desktop
+# NO plasma-welcome (Adrian, 2026-12-20): AFO Welcome is the
+# first-run experience; apt pin afo-no-plasma-welcome blocks
+# plasma-desktop's Recommends, 0230 hook purges if landed.
 # NO plasma-discover (Adrian, 2026-12-19): the AFO Store is the
 # store. plasma-desktop Recommends plasma-discover and live-build
 # installs recommends, so removal here is not enough — the apt pin
