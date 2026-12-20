@@ -132,6 +132,21 @@ class TestSddmGreeter(unittest.TestCase):
         settings = (ROOT / "installer/calamares/settings.conf").read_text()
         self.assertIn("- machineid", settings)
 
+    def test_vmware_graphics_generic_drivers_and_modesetting(self):
+        # 2026-12-20: still black-with-cursor in VMware. Generic
+        # drivers were present only transitively; pin them explicit.
+        # VMware GPU is SVGA3D/vmwgfx, not host AMD/Intel.
+        pkgs = (ROOT / "build/amd64/packages/architecture.list.chroot").read_text()
+        for pkg in ("xserver-xorg", "xserver-xorg-video-all",
+                    "xserver-xorg-video-vesa", "xserver-xorg-video-fbdev",
+                    "libgl1-mesa-dri"):
+            self.assertIn("\n" + pkg + "\n", pkgs)
+        snippet = (INC / "etc/X11/xorg.conf.d/20-afo-vmwgfx-modesetting.conf").read_text()
+        self.assertIn('MatchDriver "vmwgfx"', snippet)
+        self.assertIn('Driver "modesetting"', snippet)
+        conf = (INC / "etc/sddm.conf.d/10-afo.conf").read_text()
+        self.assertIn("LIBGL_ALWAYS_SOFTWARE=1", conf)
+
     def test_afo_dbus_configs_are_valid_xml(self):
         # Any AFO-shipped dbus policy must parse; invalid XML kills
         # dbus-daemon at startup. (None shipped today; pin anyway.)

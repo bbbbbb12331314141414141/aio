@@ -296,3 +296,23 @@ Use GitHub native private vulnerability reporting on
 `bbbbbb12331314141414141/aio` (enabled by Adrian 2026-12-12). See
 `SECURITY.md`. Never commit private signing keys, passwords, tokens,
 or recovery secrets.
+
+   **Update 2026-12-20 (Adrian, ISO b84b8c5c): install completes,
+   live/installer paints, FIRST BOOT installed still black-with-
+   cursor, TTY blank; VMware 3D acceleration OFF and ON both fail.**
+   Generic AMD/Intel drivers cannot help inside VMware (virtual GPU
+   is SVGA3D/vmwgfx, not host GPU) and were already present via
+   xserver-xorg-video-all (amdgpu/intel/nouveau/qxl/vesa/fbdev/
+   vmware) + Mesa vmwgfx DRI + firmware-linux. Live-vs-installed
+   diff: live autologin bypasses the SDDM greeter entirely, so a
+   greeter GL failure fits; installed GRUB quiet splash +
+   gfxmode 800x600 keep. Fix attempt in b3c07451: explicit
+   xserver-xorg/-video-all/-vesa/-fbdev/libgl1-mesa-dri in amd64
+   manifest, xorg.conf.d MatchDriver vmwgfx -> modesetting+glamor
+   (legacy vmware DDX bypassed, real hardware untouched), SDDM
+   GreeterEnvironment software GL/QtQuick (greeter only).
+   Recovery/diagnosis unchanged: safe-graphics entry, or GRUB e
+   remove quiet splash append nomodeset plymouth.enable=0
+   systemd.unit=multi-user.target; then journalctl -b -u sddm,
+   systemctl status dbus sddm, ls -la /etc/machine-id, cat
+   /var/log/Xorg.0.log. Boot/install/login of b3c07451 unproven.

@@ -104,6 +104,19 @@ if grep -qE '^[[:space:]]*HTTPProxy(Server|Port|Username|Password)[[:space:]]' "
     exit 1
 fi
 
+# --- 1c. Scrub build-environment apt proxy ---------------------------------
+# firmware-b43-installer's postinst downloads via the apt proxy, so a
+# build may need Acquire::*::Proxy in the chroot. It must never ship:
+# remove any apt.conf.d drop-in naming the build egress proxy.
+for f in /etc/apt/apt.conf.d/*; do
+    [ -f "$f" ] || continue
+    if grep -qs 'hatch-egress-proxy' "$f"; then rm -f "$f"; fi
+done
+if grep -rqs 'hatch-egress-proxy' /etc/apt/apt.conf.d/ 2>/dev/null; then
+    echo "0210-afo-security: build proxy remains in apt.conf.d after scrub" >&2
+    exit 1
+fi
+
 # --- 2. Runtime directories the antivirus needs ---------------------------
 # Creates /var/lib/afo-shield/quarantine (root:clamav 0750). /var/log/clamav
 # is created by Debian's clamav packages; per-user dirs under
