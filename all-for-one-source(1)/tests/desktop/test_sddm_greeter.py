@@ -77,7 +77,7 @@ class TestSddmGreeter(unittest.TestCase):
         script = INC / "usr/libexec/afo-target-verify"
         self.assertTrue(script.exists())
         body = script.read_text()
-        self.assertIn("rm -f /etc/nologin", body)
+        self.assertIn('rm -f "$ROOT/etc/nologin"', body)
         self.assertIn("/etc/shadow", body)
         cleanup = (INC / "etc/calamares/modules/shellprocess-targetcleanup.conf").read_text()
         self.assertIn("afo-target-verify", cleanup)
@@ -122,9 +122,13 @@ class TestSddmGreeter(unittest.TestCase):
         self.assertIn("/etc/machine-id", hook)
         self.assertIn('ln -sf /etc/machine-id "$ROOT/var/lib/dbus/machine-id"', hook)
         verify = (INC / "usr/libexec/afo-target-verify").read_text()
-        self.assertIn("chmod 0644 /etc/machine-id", verify)
-        self.assertIn("ln -sf /etc/machine-id /var/lib/dbus/machine-id", verify)
-        self.assertIn("runuser -u messagebus -- test -r /etc/machine-id", verify)
+        self.assertIn('chmod 0644 "$ROOT/etc/machine-id"', verify)
+        self.assertIn('ln -sf /etc/machine-id "$ROOT/var/lib/dbus/machine-id"', verify)
+        # 2026-12-19 evening: runuser to nologin messagebus broke
+        # Adrian's install; readability is verified by mode bits.
+        code = "\n".join(l for l in verify.splitlines()
+                         if not l.lstrip().startswith("#"))
+        self.assertNotIn("runuser", code)
         settings = (ROOT / "installer/calamares/settings.conf").read_text()
         self.assertIn("- machineid", settings)
 

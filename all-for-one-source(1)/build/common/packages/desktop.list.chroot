@@ -22,7 +22,11 @@ mesa-utils
 mesa-vulkan-drivers
 okular
 plasma-desktop
-plasma-discover
+# NO plasma-discover (Adrian, 2026-12-19): the AFO Store is the
+# store. plasma-desktop Recommends plasma-discover and live-build
+# installs recommends, so removal here is not enough — the apt pin
+# in etc/apt/preferences.d/afo-no-discover (shipped via
+# includes.chroot_before_packages + includes.chroot) blocks it.
 plasma-nm
 plasma-pa
 plasma-workspace
@@ -33,6 +37,16 @@ kde-spectacle
 vulkan-tools
 xdg-desktop-portal-kde
 xwayland
+
+# Preinstalled tools (Adrian, 2026-12-19 — installed, not merely
+# Store-listed): LibreOffice, VLC media/audio player, Ark archive
+# tool (above), Okular PDF reader (above), Spectacle screenshot app
+# (kde-spectacle, above), Ghostwriter Markdown reader/editor.
+# Visual Studio Code is NOT in Debian and no Microsoft repo may be
+# added (Debian-maintained rule); it stays a Flatpak via AFO Store.
+libreoffice
+vlc
+ghostwriter
 
 # AFO apps — Qt 6 QML runtime. The AFO apps (afo-welcome, afo-store,
 # afo-files, afo-settings) import QtQuick, QtQuick.Controls,

@@ -32,6 +32,15 @@ if [ "$arch" = "amd64" ]; then
 fi
 cp "$root"/build/common/hooks/live/*.hook.chroot "$tree/config/hooks/live/"
 cp -R "$root/build/common/includes.chroot/." "$tree/config/includes.chroot/"
+# Files that must land BEFORE package installation (apt pin blocking
+# plasma-discover, which plasma-desktop Recommends). live-build
+# copies config/includes.chroot_before_packages into the chroot
+# before installing packages; includes.chroot lands after.
+if [ -d "$root/build/common/includes.chroot_before_packages" ]; then
+  mkdir -p "$tree/config/includes.chroot_before_packages"
+  cp -R "$root/build/common/includes.chroot_before_packages/." \
+        "$tree/config/includes.chroot_before_packages/"
+fi
 if [ -d "$root/build/$arch/includes.chroot" ]; then
   cp -R "$root/build/$arch/includes.chroot/." "$tree/config/includes.chroot/"
 fi

@@ -264,12 +264,62 @@ find "$ROOT/etc/skel/.config" -type f ! -perm /111 -exec chmod 0644 {} + -exec c
 # its machine UUID -> system bus dies. Normalize modes and provide
 # the standard dbus symlink. afo-target-verify re-asserts this on
 # the installed target.
-for f in /etc/machine-id /etc/hosts /etc/os-release /etc/adjtime; do
+for f in /etc/machine-id /etc/hosts /etc/os-release /etc/adjtime \
+         /etc/passwd /etc/group /etc/hostname /etc/resolv.conf; do
     if [ -e "$ROOT$f" ]; then
         chmod 0644 "$ROOT$f"
     fi
 done
+# Credential databases stay root:shadow 0640 (never world-readable);
+# sudoers stays 0440. The umask leak must not loosen or tighten
+# these either. (Audit 2026-12-19: passwd/group/shadow/gshadow/
+# sudoers were already correct in bacd1700; pin them anyway.
+# /etc/hosts is reinstalled by live-build after hooks and can land
+# 0660 again — afo-target-verify repairs it on the installed
+# target, where it matters.)
+for f in /etc/shadow /etc/gshadow; do
+    if [ -e "$ROOT$f" ]; then
+        chgrp shadow "$ROOT$f" 2>/dev/null || true
+        chmod 0640 "$ROOT$f"
+    fi
+done
+if [ -e "$ROOT/etc/sudoers" ]; then
+    chmod 0440 "$ROOT/etc/sudoers"
+fi
 mkdir -p "$ROOT/var/lib/dbus"
 ln -sf /etc/machine-id "$ROOT/var/lib/dbus/machine-id"
+# Discover pin must be readable by apt on the installed system.
+optional_readable /etc/apt/preferences.d/afo-no-discover
+
+# --- 9. No Discover ----------------------------------------------------------
+# Belt to the apt pin's braces: if plasma-discover somehow landed
+# (recommends, stale chroot), purge it. AFO Store is the store.
+if [ -z "$ROOT" ] && dpkg -s plasma-discover >/dev/null 2>&1; then
+    # Purge only installed names: apt-get purge with a not-installed
+    # package in the list fails the whole command (2026-12-19:
+    # plasma-discover-notifier was listed but not installed, so
+    # nothing was purged and this hook failed the build).
+    installed=$(dpkg-query -W -f='${Package}\n' 'plasma-discover*' \
+        2>/dev/null | tr '\n' ' ')
+    # shellcheck disable=SC2086
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y $installed || true
+fi
+if [ -z "$ROOT" ] && dpkg -s plasma-discover >/dev/null 2>&1; then
+    fail "plasma-discover still installed"
+fi
+
+# --- 10. Flathub remote, preconfigured system-wide --------------------------
+# Adrian, 2026-12-19: Flathub must be configured out of the box.
+# The shipped /etc/flatpak/remotes.d/flathub.flatpakrepo carries
+# the URL + GPG key, so registering the system remote here needs
+# no network. AFO Store installs Flatpaks from the `flathub`
+# remote; without this it was a first-run setup step.
+optional_readable /etc/flatpak/remotes.d/flathub.flatpakrepo
+if [ -z "$ROOT" ] && command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --system --if-not-exists flathub \
+        /etc/flatpak/remotes.d/flathub.flatpakrepo
+    flatpak remotes --system | grep -q '^flathub' || \
+        fail "flathub system remote not registered"
+fi
 
 echo "0230-afo-permissions: AFO path permissions normalized"

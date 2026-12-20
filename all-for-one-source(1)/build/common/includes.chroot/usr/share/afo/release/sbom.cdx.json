@@ -73,6 +73,18 @@
     },
     {
       "type": "library",
+      "name": "afdko-bin",
+      "version": "4.0.1+dfsg1-2",
+      "purl": "pkg:deb/debian/afdko-bin@4.0.1+dfsg1-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "aha",
       "version": "0.5.1-3",
       "purl": "pkg:deb/debian/aha@0.5.1-3?arch=amd64",
@@ -112,6 +124,30 @@
       "name": "amd64-microcode",
       "version": "3.20250311.1",
       "purl": "pkg:deb/debian/amd64-microcode@3.20250311.1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ant",
+      "version": "1.10.15-1",
+      "purl": "pkg:deb/debian/ant@1.10.15-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ant-optional",
+      "version": "1.10.15-1",
+      "purl": "pkg:deb/debian/ant-optional@1.10.15-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -661,6 +697,18 @@
     },
     {
       "type": "library",
+      "name": "ca-certificates-java",
+      "version": "20240118",
+      "purl": "pkg:deb/debian/ca-certificates-java@20240118?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "calamares",
       "version": "3.3.14-1",
       "purl": "pkg:deb/debian/calamares@3.3.14-1?arch=amd64",
@@ -748,6 +796,78 @@
       "name": "clinfo",
       "version": "3.0.25.02.14-1",
       "purl": "pkg:deb/debian/clinfo@3.0.25.02.14-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "coinor-libcbc3.1",
+      "version": "2.10.12+ds-1",
+      "purl": "pkg:deb/debian/coinor-libcbc3.1@2.10.12+ds-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "coinor-libcgl1",
+      "version": "0.60.9+ds-1",
+      "purl": "pkg:deb/debian/coinor-libcgl1@0.60.9+ds-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "coinor-libclp1",
+      "version": "1.17.10+ds-1",
+      "purl": "pkg:deb/debian/coinor-libclp1@1.17.10+ds-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "coinor-libcoinmp0",
+      "version": "1.8.4+dfsg-2",
+      "purl": "pkg:deb/debian/coinor-libcoinmp0@1.8.4+dfsg-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "coinor-libcoinutils3v5",
+      "version": "2.11.11+ds-5",
+      "purl": "pkg:deb/debian/coinor-libcoinutils3v5@2.11.11+ds-5?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "coinor-libosi1v5",
+      "version": "0.108.10+ds-2",
+      "purl": "pkg:deb/debian/coinor-libosi1v5@0.108.10+ds-2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -1249,6 +1369,30 @@
     },
     {
       "type": "library",
+      "name": "default-jre",
+      "version": "2:1.21-76",
+      "purl": "pkg:deb/debian/default-jre@2:1.21-76?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "default-jre-headless",
+      "version": "2:1.21-76",
+      "purl": "pkg:deb/debian/default-jre-headless@2:1.21-76?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "desktop-base",
       "version": "13.0.4",
       "purl": "pkg:deb/debian/desktop-base@13.0.4?arch=amd64",
@@ -1648,6 +1792,66 @@
       "name": "findutils",
       "version": "4.10.0-3",
       "purl": "pkg:deb/debian/findutils@4.10.0-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "firebird-utils",
+      "version": "4.0.5.3140.ds6-17+deb13u1",
+      "purl": "pkg:deb/debian/firebird-utils@4.0.5.3140.ds6-17+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "firebird4.0-common",
+      "version": "4.0.5.3140.ds6-17+deb13u1",
+      "purl": "pkg:deb/debian/firebird4.0-common@4.0.5.3140.ds6-17+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "firebird4.0-common-doc",
+      "version": "4.0.5.3140.ds6-17+deb13u1",
+      "purl": "pkg:deb/debian/firebird4.0-common-doc@4.0.5.3140.ds6-17+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "firebird4.0-server-core",
+      "version": "4.0.5.3140.ds6-17+deb13u1",
+      "purl": "pkg:deb/debian/firebird4.0-server-core@4.0.5.3140.ds6-17+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "firebird4.0-utils",
+      "version": "4.0.5.3140.ds6-17+deb13u1",
+      "purl": "pkg:deb/debian/firebird4.0-utils@4.0.5.3140.ds6-17+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -2125,9 +2329,57 @@
     },
     {
       "type": "library",
+      "name": "fonts-crosextra-caladea",
+      "version": "20200211-2",
+      "purl": "pkg:deb/debian/fonts-crosextra-caladea@20200211-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-crosextra-carlito",
+      "version": "20230309-2",
+      "purl": "pkg:deb/debian/fonts-crosextra-carlito@20230309-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-dejavu",
+      "version": "2.37-8",
+      "purl": "pkg:deb/debian/fonts-dejavu@2.37-8?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "fonts-dejavu-core",
       "version": "2.37-8",
       "purl": "pkg:deb/debian/fonts-dejavu-core@2.37-8?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-dejavu-extra",
+      "version": "2.37-8",
+      "purl": "pkg:deb/debian/fonts-dejavu-extra@2.37-8?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -2152,6 +2404,18 @@
       "name": "fonts-droid-fallback",
       "version": "1:8.1.0r7-1~1.gbp36536b",
       "purl": "pkg:deb/debian/fonts-droid-fallback@1:8.1.0r7-1~1.gbp36536b?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-freefont-ttf",
+      "version": "20211204+svn4273-2",
+      "purl": "pkg:deb/debian/fonts-freefont-ttf@20211204+svn4273-2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -2188,6 +2452,18 @@
       "name": "fonts-liberation-sans-narrow",
       "version": "1:1.07.6-4",
       "purl": "pkg:deb/debian/fonts-liberation-sans-narrow@1:1.07.6-4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-linuxlibertine",
+      "version": "5.3.0-6",
+      "purl": "pkg:deb/debian/fonts-linuxlibertine@5.3.0-6?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -2317,9 +2593,45 @@
     },
     {
       "type": "library",
+      "name": "fonts-opensymbol",
+      "version": "4:102.12+LibO26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/fonts-opensymbol@4:102.12+LibO26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "fonts-quicksand",
       "version": "0.2016-2.1",
       "purl": "pkg:deb/debian/fonts-quicksand@0.2016-2.1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-sil-gentium",
+      "version": "20081126:1.03-4",
+      "purl": "pkg:deb/debian/fonts-sil-gentium@20081126:1.03-4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-sil-gentium-basic",
+      "version": "1.102-1.1",
+      "purl": "pkg:deb/debian/fonts-sil-gentium-basic@1.102-1.1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -2560,6 +2872,18 @@
       "name": "ghostscript",
       "version": "10.05.1~dfsg-1+deb13u3",
       "purl": "pkg:deb/debian/ghostscript@10.05.1~dfsg-1+deb13u3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ghostwriter",
+      "version": "25.04.0+ds-1",
+      "purl": "pkg:deb/debian/ghostwriter@25.04.0+ds-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -3001,6 +3325,30 @@
     },
     {
       "type": "library",
+      "name": "gstreamer1.0-libav",
+      "version": "1.26.2-1+deb13u1",
+      "purl": "pkg:deb/debian/gstreamer1.0-libav@1.26.2-1+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gstreamer1.0-plugins-bad",
+      "version": "1.26.2-3+deb13u4",
+      "purl": "pkg:deb/debian/gstreamer1.0-plugins-bad@1.26.2-3+deb13u4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "gstreamer1.0-plugins-base",
       "version": "1.26.2-1+deb13u3",
       "purl": "pkg:deb/debian/gstreamer1.0-plugins-base@1.26.2-1+deb13u3?arch=amd64",
@@ -3016,6 +3364,18 @@
       "name": "gstreamer1.0-plugins-good",
       "version": "1.26.2-1+deb13u3",
       "purl": "pkg:deb/debian/gstreamer1.0-plugins-good@1.26.2-1+deb13u3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gstreamer1.0-plugins-ugly",
+      "version": "1.26.3-4+deb13u1",
+      "purl": "pkg:deb/debian/gstreamer1.0-plugins-ugly@1.26.3-4+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -3172,6 +3532,18 @@
       "name": "ifupdown",
       "version": "0.8.44+deb13u1",
       "purl": "pkg:deb/debian/ifupdown@0.8.44+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "imagemagick-7-common",
+      "version": "8:7.1.1.43+dfsg1-1+deb13u15",
+      "purl": "pkg:deb/debian/imagemagick-7-common@8:7.1.1.43+dfsg1-1+deb13u15?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -3388,6 +3760,30 @@
       "name": "iucode-tool",
       "version": "2.3.1-3",
       "purl": "pkg:deb/debian/iucode-tool@2.3.1-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "java-common",
+      "version": "0.76",
+      "purl": "pkg:deb/debian/java-common@0.76?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "java-wrappers",
+      "version": "0.5",
+      "purl": "pkg:deb/debian/java-wrappers@0.5?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -4153,6 +4549,18 @@
     },
     {
       "type": "library",
+      "name": "liba52-0.7.4",
+      "version": "0.7.4-20+b3",
+      "purl": "pkg:deb/debian/liba52-0.7.4@0.7.4-20+b3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libaa1",
       "version": "1.4p5-51.1+b1",
       "purl": "pkg:deb/debian/libaa1@1.4p5-51.1+b1?arch=amd64",
@@ -4180,6 +4588,18 @@
       "name": "libabsl20240722",
       "version": "20240722.0-4",
       "purl": "pkg:deb/debian/libabsl20240722@20240722.0-4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libabw-0.1-1",
+      "version": "0.1.3-1+b2",
+      "purl": "pkg:deb/debian/libabw-0.1-1@0.1.3-1+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -4228,6 +4648,18 @@
       "name": "libacl1",
       "version": "2.3.2-2+b1",
       "purl": "pkg:deb/debian/libacl1@2.3.2-2+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libactivation-java",
+      "version": "1.2.0-2",
+      "purl": "pkg:deb/debian/libactivation-java@1.2.0-2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -4297,6 +4729,18 @@
     },
     {
       "type": "library",
+      "name": "libantlr4-runtime4.9",
+      "version": "4.9+dfsg-3+b3",
+      "purl": "pkg:deb/debian/libantlr4-runtime4.9@4.9+dfsg-3+b3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libaom3",
       "version": "3.12.1-1+deb13u1",
       "purl": "pkg:deb/debian/libaom3@3.12.1-1+deb13u1?arch=amd64",
@@ -4312,6 +4756,18 @@
       "name": "libaom3",
       "version": "3.12.1-1+deb13u1",
       "purl": "pkg:deb/debian/libaom3@3.12.1-1+deb13u1?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libapache-pom-java",
+      "version": "33-2",
+      "purl": "pkg:deb/debian/libapache-pom-java@33-2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -4384,6 +4840,18 @@
       "name": "libarchive13t64",
       "version": "3.7.4-4+deb13u1",
       "purl": "pkg:deb/debian/libarchive13t64@3.7.4-4+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libargon2-1",
+      "version": "0~20190702+dfsg-4+b2",
+      "purl": "pkg:deb/debian/libargon2-1@0~20190702+dfsg-4+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -4564,6 +5032,30 @@
       "name": "libatk-bridge2.0-0t64",
       "version": "2.56.2-1+deb13u2",
       "purl": "pkg:deb/debian/libatk-bridge2.0-0t64@2.56.2-1+deb13u2?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libatk-wrapper-java",
+      "version": "0.40.0-3",
+      "purl": "pkg:deb/debian/libatk-wrapper-java@0.40.0-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libatk-wrapper-java-jni",
+      "version": "0.40.0-3+b3",
+      "purl": "pkg:deb/debian/libatk-wrapper-java-jni@0.40.0-3+b3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -4873,6 +5365,18 @@
     },
     {
       "type": "library",
+      "name": "libavtp0",
+      "version": "0.2.0-2",
+      "purl": "pkg:deb/debian/libavtp0@0.2.0-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libavutil59",
       "version": "7:7.1.6-0+deb13u1",
       "purl": "pkg:deb/debian/libavutil59@7:7.1.6-0+deb13u1?arch=amd64",
@@ -4933,9 +5437,81 @@
     },
     {
       "type": "library",
+      "name": "libbase-java",
+      "version": "1.1.6-3",
+      "purl": "pkg:deb/debian/libbase-java@1.1.6-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbatik-java",
+      "version": "1.18+dfsg-2",
+      "purl": "pkg:deb/debian/libbatik-java@1.18+dfsg-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libbatterycontrol6",
       "version": "4:6.3.6-2",
       "purl": "pkg:deb/debian/libbatterycontrol6@4:6.3.6-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbcmail-java",
+      "version": "1.80-3",
+      "purl": "pkg:deb/debian/libbcmail-java@1.80-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbcpkix-java",
+      "version": "1.80-3",
+      "purl": "pkg:deb/debian/libbcpkix-java@1.80-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbcprov-java",
+      "version": "1.80-3",
+      "purl": "pkg:deb/debian/libbcprov-java@1.80-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbcutil-java",
+      "version": "1.80-3",
+      "purl": "pkg:deb/debian/libbcutil-java@1.80-3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -5161,6 +5737,30 @@
     },
     {
       "type": "library",
+      "name": "libboost-iostreams1.83.0",
+      "version": "1.83.0-4.2",
+      "purl": "pkg:deb/debian/libboost-iostreams1.83.0@1.83.0-4.2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libboost-locale1.83.0",
+      "version": "1.83.0-4.2",
+      "purl": "pkg:deb/debian/libboost-locale1.83.0@1.83.0-4.2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libboost-program-options1.83.0",
       "version": "1.83.0-4.2",
       "purl": "pkg:deb/debian/libboost-program-options1.83.0@1.83.0-4.2?arch=amd64",
@@ -5176,6 +5776,18 @@
       "name": "libboost-thread1.83.0",
       "version": "1.83.0-4.2",
       "purl": "pkg:deb/debian/libboost-thread1.83.0@1.83.0-4.2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbox2d2",
+      "version": "2.4.1-3+b3",
+      "purl": "pkg:deb/debian/libbox2d2@2.4.1-3+b3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -5248,6 +5860,18 @@
       "name": "libbsd0",
       "version": "0.12.2-2",
       "purl": "pkg:deb/debian/libbsd0@0.12.2-2?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbsh-java",
+      "version": "2.0b4-20",
+      "purl": "pkg:deb/debian/libbsh-java@2.0b4-20?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -5581,9 +6205,33 @@
     },
     {
       "type": "library",
+      "name": "libcdio19t64",
+      "version": "2.2.0-4.1~deb13u1",
+      "purl": "pkg:deb/debian/libcdio19t64@2.2.0-4.1~deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libcdparanoia0",
       "version": "3.10.2+debian-14+b1",
       "purl": "pkg:deb/debian/libcdparanoia0@3.10.2+debian-14+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcdr-0.1-1",
+      "version": "0.1.7-1+b3",
+      "purl": "pkg:deb/debian/libcdr-0.1-1@0.1.7-1+b3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -5701,6 +6349,66 @@
     },
     {
       "type": "library",
+      "name": "libclucene-contribs1t64",
+      "version": "2.3.3.4+dfsg-1.2+b1",
+      "purl": "pkg:deb/debian/libclucene-contribs1t64@2.3.3.4+dfsg-1.2+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libclucene-core1t64",
+      "version": "2.3.3.4+dfsg-1.2+b1",
+      "purl": "pkg:deb/debian/libclucene-core1t64@2.3.3.4+dfsg-1.2+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcmark-gfm-extensions0.29.0.gfm.13",
+      "version": "0.29.0.gfm.13-4",
+      "purl": "pkg:deb/debian/libcmark-gfm-extensions0.29.0.gfm.13@0.29.0.gfm.13-4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcmark-gfm0.29.0.gfm.13",
+      "version": "0.29.0.gfm.13-4",
+      "purl": "pkg:deb/debian/libcmark-gfm0.29.0.gfm.13@0.29.0.gfm.13-4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcmis-0.6-6t64",
+      "version": "0.6.2-2.1+b1",
+      "purl": "pkg:deb/debian/libcmis-0.6-6t64@0.6.2-2.1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libcodec2-1.2",
       "version": "1.2.0-3",
       "purl": "pkg:deb/debian/libcodec2-1.2@1.2.0-3?arch=amd64",
@@ -5716,6 +6424,18 @@
       "name": "libcodec2-1.2",
       "version": "1.2.0-3",
       "purl": "pkg:deb/debian/libcodec2-1.2@1.2.0-3?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcolamd3",
+      "version": "1:7.10.1+dfsg-1",
+      "purl": "pkg:deb/debian/libcolamd3@1:7.10.1+dfsg-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -5797,9 +6517,69 @@
     },
     {
       "type": "library",
+      "name": "libcommons-collections3-java",
+      "version": "3.2.2-3",
+      "purl": "pkg:deb/debian/libcommons-collections3-java@3.2.2-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcommons-io-java",
+      "version": "2.19.0-1",
+      "purl": "pkg:deb/debian/libcommons-io-java@2.19.0-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcommons-logging-java",
+      "version": "1.3.0-2",
+      "purl": "pkg:deb/debian/libcommons-logging-java@1.3.0-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcommons-parent-java",
+      "version": "56-1",
+      "purl": "pkg:deb/debian/libcommons-parent-java@56-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libconfig++11",
       "version": "1.7.3-2",
       "purl": "pkg:deb/debian/libconfig++11@1.7.3-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcpuinfo0",
+      "version": "0.0~git20250327.39ea79a-1",
+      "purl": "pkg:deb/debian/libcpuinfo0@0.0~git20250327.39ea79a-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -6097,6 +6877,18 @@
     },
     {
       "type": "library",
+      "name": "libdca0",
+      "version": "0.0.7-2+b2",
+      "purl": "pkg:deb/debian/libdca0@0.0.7-2+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libdconf1",
       "version": "0.40.0-5",
       "purl": "pkg:deb/debian/libdconf1@0.40.0-5?arch=amd64",
@@ -6277,9 +7069,45 @@
     },
     {
       "type": "library",
+      "name": "libdjvulibre-text",
+      "version": "3.5.28-2.2",
+      "purl": "pkg:deb/debian/libdjvulibre-text@3.5.28-2.2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libdjvulibre21",
+      "version": "3.5.28-2.2",
+      "purl": "pkg:deb/debian/libdjvulibre21@3.5.28-2.2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libdmtx0t64",
       "version": "0.7.7-1.2+b1",
       "purl": "pkg:deb/debian/libdmtx0t64@0.7.7-1.2+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libdnnl3.6",
+      "version": "3.7.2+ds-2",
+      "purl": "pkg:deb/debian/libdnnl3.6@3.7.2+ds-2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -6505,6 +7333,18 @@
     },
     {
       "type": "library",
+      "name": "libe-book-0.1-1",
+      "version": "0.1.3-2+b4",
+      "purl": "pkg:deb/debian/libe-book-0.1-1@0.1.3-2+b4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libebackend-1.2-11t64",
       "version": "3.56.2-0+deb13u1",
       "purl": "pkg:deb/debian/libebackend-1.2-11t64@3.56.2-0+deb13u1?arch=amd64",
@@ -6697,9 +7537,33 @@
     },
     {
       "type": "library",
+      "name": "libehcache-java",
+      "version": "2.6.11-5",
+      "purl": "pkg:deb/debian/libehcache-java@2.6.11-5?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libeis1",
       "version": "1.3.901-1",
       "purl": "pkg:deb/debian/libeis1@1.3.901-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libel-api-java",
+      "version": "3.0.0-3",
+      "purl": "pkg:deb/debian/libel-api-java@3.0.0-3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -6745,6 +7609,18 @@
     },
     {
       "type": "library",
+      "name": "libeot0",
+      "version": "0.01-5+deb13u1",
+      "purl": "pkg:deb/debian/libeot0@0.01-5+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libepoxy0",
       "version": "1.5.10-2",
       "purl": "pkg:deb/debian/libepoxy0@1.5.10-2?arch=amd64",
@@ -6781,9 +7657,33 @@
     },
     {
       "type": "library",
+      "name": "libepubgen-0.1-1",
+      "version": "0.1.1-1+b2",
+      "purl": "pkg:deb/debian/libepubgen-0.1-1@0.1.1-1+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "liberror-perl",
       "version": "0.17030-1",
       "purl": "pkg:deb/debian/liberror-perl@0.17030-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libetonyek-0.1-1",
+      "version": "0.1.12-1",
+      "purl": "pkg:deb/debian/libetonyek-0.1-1@0.1.12-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -6877,9 +7777,45 @@
     },
     {
       "type": "library",
+      "name": "libexpat1-dev",
+      "version": "2.9.0-1~deb13u1",
+      "purl": "pkg:deb/debian/libexpat1-dev@2.9.0-1~deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libext2fs2t64",
       "version": "1.47.2-3+b12",
       "purl": "pkg:deb/debian/libext2fs2t64@1.47.2-3+b12?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libexttextcat-2.0-0",
+      "version": "3.4.7-1+b1",
+      "purl": "pkg:deb/debian/libexttextcat-2.0-0@3.4.7-1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libexttextcat-data",
+      "version": "3.4.7-1",
+      "purl": "pkg:deb/debian/libexttextcat-data@3.4.7-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -6916,6 +7852,18 @@
       "name": "libfakeroot",
       "version": "1.37.1.1-1",
       "purl": "pkg:deb/debian/libfakeroot@1.37.1.1-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libfbclient2",
+      "version": "4.0.5.3140.ds6-17+deb13u1",
+      "purl": "pkg:deb/debian/libfbclient2@4.0.5.3140.ds6-17+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -7117,6 +8065,30 @@
     },
     {
       "type": "library",
+      "name": "libfluidsynth3",
+      "version": "2.4.4+dfsg-1+deb13u3",
+      "purl": "pkg:deb/debian/libfluidsynth3@2.4.4+dfsg-1+deb13u3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libflute-java",
+      "version": "1:1.1.6-5",
+      "purl": "pkg:deb/debian/libflute-java@1:1.1.6-5?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libfmt10",
       "version": "10.1.1+ds1-4",
       "purl": "pkg:deb/debian/libfmt10@10.1.1+ds1-4?arch=amd64",
@@ -7189,9 +8161,45 @@
     },
     {
       "type": "library",
+      "name": "libfonts-java",
+      "version": "1.1.6.dfsg2-1",
+      "purl": "pkg:deb/debian/libfonts-java@1.1.6.dfsg2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libformula-java",
+      "version": "1.1.7.dfsg-4",
+      "purl": "pkg:deb/debian/libformula-java@1.1.7.dfsg-4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libfreeaptx0",
       "version": "0.2.2-1",
       "purl": "pkg:deb/debian/libfreeaptx0@0.2.2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libfreehand-0.1-1",
+      "version": "0.1.2-3",
+      "purl": "pkg:deb/debian/libfreehand-0.1-1@0.1.2-3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -7540,6 +8548,18 @@
       "name": "libgfortran5",
       "version": "14.2.0-19",
       "purl": "pkg:deb/debian/libgfortran5@14.2.0-19?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgif7",
+      "version": "5.2.2-1+deb13u1",
+      "purl": "pkg:deb/debian/libgif7@5.2.2-1+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -8125,9 +9145,33 @@
     },
     {
       "type": "library",
+      "name": "libgssdp-1.6-0",
+      "version": "1.6.4-1~deb13u1",
+      "purl": "pkg:deb/debian/libgssdp-1.6-0@1.6.4-1~deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libgstreamer-gl1.0-0",
       "version": "1.26.2-1+deb13u3",
       "purl": "pkg:deb/debian/libgstreamer-gl1.0-0@1.26.2-1+deb13u3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgstreamer-plugins-bad1.0-0",
+      "version": "1.26.2-3+deb13u4",
+      "purl": "pkg:deb/debian/libgstreamer-plugins-bad1.0-0@1.26.2-3+deb13u4?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -8305,6 +9349,30 @@
     },
     {
       "type": "library",
+      "name": "libgupnp-1.6-0",
+      "version": "1.6.8-2",
+      "purl": "pkg:deb/debian/libgupnp-1.6-0@1.6.8-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgupnp-igd-1.6-0",
+      "version": "1.6.0-4+b1",
+      "purl": "pkg:deb/debian/libgupnp-igd-1.6-0@1.6.0-4+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libgusb2",
       "version": "0.4.9-1+b1",
       "purl": "pkg:deb/debian/libgusb2@0.4.9-1+b1?arch=amd64",
@@ -8332,6 +9400,18 @@
       "name": "libgvpr2",
       "version": "2.42.4-3",
       "purl": "pkg:deb/debian/libgvpr2@2.42.4-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libharfbuzz-icu0",
+      "version": "10.2.0-1+deb13u1",
+      "purl": "pkg:deb/debian/libharfbuzz-icu0@10.2.0-1+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -8476,6 +9556,18 @@
       "name": "libhogweed6t64",
       "version": "3.10.1-1",
       "purl": "pkg:deb/debian/libhogweed6t64@3.10.1-1?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libhsqldb1.8.0-java",
+      "version": "1.8.0.10+dfsg-12.1+deb13u2",
+      "purl": "pkg:deb/debian/libhsqldb1.8.0-java@1.8.0.10+dfsg-12.1+deb13u2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -8680,6 +9772,18 @@
       "name": "libhwy1t64",
       "version": "1.2.0-2+b2",
       "purl": "pkg:deb/debian/libhwy1t64@1.2.0-2+b2?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libhyphen0",
+      "version": "2.8.8-7+b2",
+      "purl": "pkg:deb/debian/libhyphen0@2.8.8-7+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -8941,6 +10045,18 @@
     },
     {
       "type": "library",
+      "name": "libinstpatch-1.0-2",
+      "version": "1.1.6-1+b2",
+      "purl": "pkg:deb/debian/libinstpatch-1.0-2@1.1.6-1+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libio-compress-brotli-perl",
       "version": "0.004001-2+b3",
       "purl": "pkg:deb/debian/libio-compress-brotli-perl@0.004001-2+b3?arch=amd64",
@@ -9061,6 +10177,18 @@
     },
     {
       "type": "library",
+      "name": "libitext-java",
+      "version": "2.1.7-16",
+      "purl": "pkg:deb/debian/libitext-java@2.1.7-16?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libitm1",
       "version": "14.2.0-19",
       "purl": "pkg:deb/debian/libitm1@14.2.0-19?arch=amd64",
@@ -9112,6 +10240,18 @@
       "name": "libjansson4",
       "version": "2.14-2+b3",
       "purl": "pkg:deb/debian/libjansson4@2.14-2+b3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libjaxp1.3-java",
+      "version": "1.3.05-6",
+      "purl": "pkg:deb/debian/libjaxp1.3-java@1.3.05-6?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -9181,6 +10321,18 @@
     },
     {
       "type": "library",
+      "name": "libjcommon-java",
+      "version": "1.0.24+ds-2",
+      "purl": "pkg:deb/debian/libjcommon-java@1.0.24+ds-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libjim0.83",
       "version": "0.83-2",
       "purl": "pkg:deb/debian/libjim0.83@0.83-2?arch=amd64",
@@ -9241,6 +10393,18 @@
     },
     {
       "type": "library",
+      "name": "libjs-sphinxdoc",
+      "version": "8.1.3-5",
+      "purl": "pkg:deb/debian/libjs-sphinxdoc@8.1.3-5?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libjs-underscore",
       "version": "1.13.4~dfsg+~1.11.4-3",
       "purl": "pkg:deb/debian/libjs-underscore@1.13.4~dfsg+~1.11.4-3?arch=amd64",
@@ -9289,6 +10453,18 @@
     },
     {
       "type": "library",
+      "name": "libjsp-api-java",
+      "version": "2.3.4-3",
+      "purl": "pkg:deb/debian/libjsp-api-java@2.3.4-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libjxl0.11",
       "version": "0.11.2-0.1~deb13u3",
       "purl": "pkg:deb/debian/libjxl0.11@0.11.2-0.1~deb13u3?arch=amd64",
@@ -9304,6 +10480,30 @@
       "name": "libjxl0.11",
       "version": "0.11.2-0.1~deb13u3",
       "purl": "pkg:deb/debian/libjxl0.11@0.11.2-0.1~deb13u3?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libjxr-tools",
+      "version": "1.2~git20170615.f752187-5.3",
+      "purl": "pkg:deb/debian/libjxr-tools@1.2~git20170615.f752187-5.3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libjxr0t64",
+      "version": "1.2~git20170615.f752187-5.3",
+      "purl": "pkg:deb/debian/libjxr0t64@1.2~git20170615.f752187-5.3?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -12469,6 +13669,30 @@
     },
     {
       "type": "library",
+      "name": "liblangtag-common",
+      "version": "0.6.7-1",
+      "purl": "pkg:deb/debian/liblangtag-common@0.6.7-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblangtag1",
+      "version": "0.6.7-1+b2",
+      "purl": "pkg:deb/debian/liblangtag1@0.6.7-1+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "liblapack3",
       "version": "3.12.1-6",
       "purl": "pkg:deb/debian/liblapack3@3.12.1-6?arch=amd64",
@@ -12496,6 +13720,18 @@
       "name": "liblayershellqtinterface6",
       "version": "6.3.4-1",
       "purl": "pkg:deb/debian/liblayershellqtinterface6@6.3.4-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblayout-java",
+      "version": "0.2.10-5",
+      "purl": "pkg:deb/debian/liblayout-java@0.2.10-5?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -12625,6 +13861,18 @@
     },
     {
       "type": "library",
+      "name": "liblibreoffice-java",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/liblibreoffice-java@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "liblilv-0-0",
       "version": "0.24.26-1",
       "purl": "pkg:deb/debian/liblilv-0-0@0.24.26-1?arch=amd64",
@@ -12676,6 +13924,18 @@
       "name": "liblmdb0",
       "version": "0.9.31-1+b2",
       "purl": "pkg:deb/debian/liblmdb0@0.9.31-1+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libloader-java",
+      "version": "1.1.6.dfsg-5",
+      "purl": "pkg:deb/debian/libloader-java@1.1.6.dfsg-5?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -12757,6 +14017,30 @@
     },
     {
       "type": "library",
+      "name": "liblqr-1-0",
+      "version": "0.4.2-2.1+b2",
+      "purl": "pkg:deb/debian/liblqr-1-0@0.4.2-2.1+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblrdf0",
+      "version": "0.6.1-4+b2",
+      "purl": "pkg:deb/debian/liblrdf0@0.6.1-4+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "liblsan0",
       "version": "14.2.0-19",
       "purl": "pkg:deb/debian/liblsan0@14.2.0-19?arch=amd64",
@@ -12772,6 +14056,18 @@
       "name": "liblsof0",
       "version": "4.99.4+dfsg-2",
       "purl": "pkg:deb/debian/liblsof0@4.99.4+dfsg-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libltc11",
+      "version": "1.3.2-1+b2",
+      "purl": "pkg:deb/debian/libltc11@1.3.2-1+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -12925,6 +14221,54 @@
     },
     {
       "type": "library",
+      "name": "libmagickcore-7.q16-10",
+      "version": "8:7.1.1.43+dfsg1-1+deb13u15",
+      "purl": "pkg:deb/debian/libmagickcore-7.q16-10@8:7.1.1.43+dfsg1-1+deb13u15?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmagickcore-7.q16-10-extra",
+      "version": "8:7.1.1.43+dfsg1-1+deb13u15",
+      "purl": "pkg:deb/debian/libmagickcore-7.q16-10-extra@8:7.1.1.43+dfsg1-1+deb13u15?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmagickwand-7.q16-10",
+      "version": "8:7.1.1.43+dfsg1-1+deb13u15",
+      "purl": "pkg:deb/debian/libmagickwand-7.q16-10@8:7.1.1.43+dfsg1-1+deb13u15?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmail-java",
+      "version": "1.6.5-3",
+      "purl": "pkg:deb/debian/libmail-java@1.6.5-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libmailtools-perl",
       "version": "2.22-1",
       "purl": "pkg:deb/debian/libmailtools-perl@2.22-1?arch=amd64",
@@ -12940,6 +14284,18 @@
       "name": "libmalcontent-0-0",
       "version": "0.13.0-2+deb13u1",
       "purl": "pkg:deb/debian/libmalcontent-0-0@0.13.0-2+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmariadb3",
+      "version": "1:11.8.9+ds-0+deb13u1",
+      "purl": "pkg:deb/debian/libmariadb3@1:11.8.9+ds-0+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13069,6 +14425,18 @@
     },
     {
       "type": "library",
+      "name": "libmd4c-html0",
+      "version": "0.5.2-2+b1",
+      "purl": "pkg:deb/debian/libmd4c-html0@0.5.2-2+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libmd4c0",
       "version": "0.5.2-2+b1",
       "purl": "pkg:deb/debian/libmd4c0@0.5.2-2+b1?arch=amd64",
@@ -13081,9 +14449,33 @@
     },
     {
       "type": "library",
+      "name": "libmhash2",
+      "version": "0.9.9.9-10",
+      "purl": "pkg:deb/debian/libmhash2@0.9.9.9-10?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libminizip1t64",
       "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
       "purl": "pkg:deb/debian/libminizip1t64@1:1.3.dfsg+really1.3.1-1+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmjpegutils-2.1-0t64",
+      "version": "1:2.1.0+debian-8.1+b1",
+      "purl": "pkg:deb/debian/libmjpegutils-2.1-0t64@1:2.1.0+debian-8.1+b1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13120,6 +14512,18 @@
       "name": "libmnl0",
       "version": "1.0.5-3",
       "purl": "pkg:deb/debian/libmnl0@1.0.5-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmodplug1",
+      "version": "1:0.8.9.0-3+b2",
+      "purl": "pkg:deb/debian/libmodplug1@1:0.8.9.0-3+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13201,6 +14605,30 @@
     },
     {
       "type": "library",
+      "name": "libmpeg2-4",
+      "version": "0.5.1-9+b3",
+      "purl": "pkg:deb/debian/libmpeg2-4@0.5.1-9+b3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmpeg2encpp-2.1-0t64",
+      "version": "1:2.1.0+debian-8.1+b1",
+      "purl": "pkg:deb/debian/libmpeg2encpp-2.1-0t64@1:2.1.0+debian-8.1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libmpfr6",
       "version": "4.2.2-1",
       "purl": "pkg:deb/debian/libmpfr6@4.2.2-1?arch=amd64",
@@ -13237,9 +14665,33 @@
     },
     {
       "type": "library",
+      "name": "libmplex2-2.1-0t64",
+      "version": "1:2.1.0+debian-8.1+b1",
+      "purl": "pkg:deb/debian/libmplex2-2.1-0t64@1:2.1.0+debian-8.1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libmspack0t64",
       "version": "0.11-1.1+b1",
       "purl": "pkg:deb/debian/libmspack0t64@0.11-1.1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmspub-0.1-1",
+      "version": "0.1.4-3+b5",
+      "purl": "pkg:deb/debian/libmspub-0.1-1@0.1.4-3+b5?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13297,9 +14749,33 @@
     },
     {
       "type": "library",
+      "name": "libmwaw-0.3-3",
+      "version": "0.3.22-1+b2",
+      "purl": "pkg:deb/debian/libmwaw-0.3-3@0.3.22-1+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libmysofa1",
       "version": "1.3.3+dfsg-1",
       "purl": "pkg:deb/debian/libmysofa1@1.3.3+dfsg-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmythes-1.2-0",
+      "version": "2:1.2.5-1+b2",
+      "purl": "pkg:deb/debian/libmythes-1.2-0@2:1.2.5-1+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13336,6 +14812,18 @@
       "name": "libndp0",
       "version": "1.9-1+b1",
       "purl": "pkg:deb/debian/libndp0@1.9-1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libneon27t64",
+      "version": "0.34.2-1",
+      "purl": "pkg:deb/debian/libneon27t64@0.34.2-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13537,6 +15025,18 @@
     },
     {
       "type": "library",
+      "name": "libnice10",
+      "version": "0.1.22-1",
+      "purl": "pkg:deb/debian/libnice10@0.1.22-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libnl-3-200",
       "version": "3.7.0-2",
       "purl": "pkg:deb/debian/libnl-3-200@3.7.0-2?arch=amd64",
@@ -13612,6 +15112,18 @@
       "name": "libnotificationmanager1",
       "version": "4:6.3.6-2",
       "purl": "pkg:deb/debian/libnotificationmanager1@4:6.3.6-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libnotify4",
+      "version": "0.8.6-1",
+      "purl": "pkg:deb/debian/libnotify4@0.8.6-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13717,6 +15229,30 @@
     },
     {
       "type": "library",
+      "name": "libnumbertext-1.0-0",
+      "version": "1.0.11-4+b2",
+      "purl": "pkg:deb/debian/libnumbertext-1.0-0@1.0.11-4+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libnumbertext-data",
+      "version": "1.0.11-4",
+      "purl": "pkg:deb/debian/libnumbertext-data@1.0.11-4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libnvme1t64",
       "version": "1.13-2",
       "purl": "pkg:deb/debian/libnvme1t64@1.13-2?arch=amd64",
@@ -13732,6 +15268,18 @@
       "name": "libobjc4",
       "version": "14.2.0-19",
       "purl": "pkg:deb/debian/libobjc4@14.2.0-19?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libodfgen-0.1-1",
+      "version": "0.1.8-2+b2",
+      "purl": "pkg:deb/debian/libodfgen-0.1-1@0.1.8-2+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13780,6 +15328,54 @@
       "name": "libonig5",
       "version": "6.9.9-1+b1",
       "purl": "pkg:deb/debian/libonig5@6.9.9-1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libonnx1t64",
+      "version": "1.17.0-3+b1",
+      "purl": "pkg:deb/debian/libonnx1t64@1.17.0-3+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libonnxruntime1.21",
+      "version": "1.21.0+dfsg-1",
+      "purl": "pkg:deb/debian/libonnxruntime1.21@1.21.0+dfsg-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libopenal-data",
+      "version": "1:1.24.2-1",
+      "purl": "pkg:deb/debian/libopenal-data@1:1.24.2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libopenal1",
+      "version": "1:1.24.2-1",
+      "purl": "pkg:deb/debian/libopenal1@1:1.24.2-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -13885,6 +15481,18 @@
     },
     {
       "type": "library",
+      "name": "libopenh264-8",
+      "version": "2.6.0+dfsg-2",
+      "purl": "pkg:deb/debian/libopenh264-8@2.6.0+dfsg-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libopenjp2-7",
       "version": "2.5.3-2.1~deb13u2",
       "purl": "pkg:deb/debian/libopenjp2-7@2.5.3-2.1~deb13u2?arch=amd64",
@@ -13924,6 +15532,18 @@
       "name": "libopenmpt0t64",
       "version": "0.7.13-1+b1",
       "purl": "pkg:deb/debian/libopenmpt0t64@0.7.13-1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libopenni2-0",
+      "version": "2.2.0.33+dfsg-18+b2",
+      "purl": "pkg:deb/debian/libopenni2-0@2.2.0.33+dfsg-18+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -14020,6 +15640,18 @@
       "name": "libpackagekitqt6-1",
       "version": "1.1.2-1+b1",
       "purl": "pkg:deb/debian/libpackagekitqt6-1@1.1.2-1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpagemaker-0.0-0",
+      "version": "0.0.4-1+b2",
+      "purl": "pkg:deb/debian/libpagemaker-0.0-0@0.0.4-1+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -14353,6 +15985,18 @@
     },
     {
       "type": "library",
+      "name": "libpentaho-reporting-flow-engine-java",
+      "version": "0.9.4-6",
+      "purl": "pkg:deb/debian/libpentaho-reporting-flow-engine-java@0.9.4-6?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libperl5.40",
       "version": "5.40.1-6+deb13u1",
       "purl": "pkg:deb/debian/libperl5.40@5.40.1-6+deb13u1?arch=amd64",
@@ -14452,6 +16096,18 @@
       "name": "libpipewire-0.3-modules",
       "version": "1.4.2-1",
       "purl": "pkg:deb/debian/libpipewire-0.3-modules@1.4.2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpixie-java",
+      "version": "1:1.1.6-5",
+      "purl": "pkg:deb/debian/libpixie-java@1:1.1.6-5?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -14773,6 +16429,18 @@
     },
     {
       "type": "library",
+      "name": "libpq5",
+      "version": "17.12-0+deb13u1",
+      "purl": "pkg:deb/debian/libpq5@17.12-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libproc2-0",
       "version": "2:4.0.4-9",
       "purl": "pkg:deb/debian/libproc2-0@2:4.0.4-9?arch=amd64",
@@ -14881,6 +16549,18 @@
     },
     {
       "type": "library",
+      "name": "libpthreadpool0",
+      "version": "0.0~git20240616.560c60d-1",
+      "purl": "pkg:deb/debian/libpthreadpool0@0.0~git20240616.560c60d-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libpulse-mainloop-glib0",
       "version": "17.0+dfsg1-2+b1",
       "purl": "pkg:deb/debian/libpulse-mainloop-glib0@17.0+dfsg1-2+b1?arch=amd64",
@@ -14953,6 +16633,18 @@
     },
     {
       "type": "library",
+      "name": "libpython3-dev",
+      "version": "3.13.5-1",
+      "purl": "pkg:deb/debian/libpython3-dev@3.13.5-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libpython3-stdlib",
       "version": "3.13.5-1",
       "purl": "pkg:deb/debian/libpython3-stdlib@3.13.5-1?arch=amd64",
@@ -14968,6 +16660,18 @@
       "name": "libpython3.13",
       "version": "3.13.5-2+deb13u5",
       "purl": "pkg:deb/debian/libpython3.13@3.13.5-2+deb13u5?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpython3.13-dev",
+      "version": "3.13.5-2+deb13u5",
+      "purl": "pkg:deb/debian/libpython3.13-dev@3.13.5-2+deb13u5?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -16009,9 +17713,45 @@
     },
     {
       "type": "library",
+      "name": "libqxp-0.0-0",
+      "version": "0.0.2-1+b4",
+      "purl": "pkg:deb/debian/libqxp-0.0-0@0.0.2-1+b4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "librabbitmq4",
       "version": "0.15.0-1+deb13u2",
       "purl": "pkg:deb/debian/librabbitmq4@0.15.0-1+deb13u2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libraptor2-0",
+      "version": "2.0.16-6",
+      "purl": "pkg:deb/debian/libraptor2-0@2.0.16-6?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "librasqal3t64",
+      "version": "0.9.33-2.1+b2",
+      "purl": "pkg:deb/debian/librasqal3t64@0.9.33-2.1+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -16069,6 +17809,30 @@
     },
     {
       "type": "library",
+      "name": "librdf0t64",
+      "version": "1.0.17-4+b1",
+      "purl": "pkg:deb/debian/librdf0t64@1.0.17-4+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libre2-11",
+      "version": "20240702-3+b1",
+      "purl": "pkg:deb/debian/libre2-11@20240702-3+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libreadline8t64",
       "version": "8.2-6",
       "purl": "pkg:deb/debian/libreadline8t64@8.2-6?arch=amd64",
@@ -16093,9 +17857,441 @@
     },
     {
       "type": "library",
+      "name": "libreoffice",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-base",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-base@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-base-core",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-base-core@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-base-drivers",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-base-drivers@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-calc",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-calc@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-common",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-common@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-core",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-core@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-draw",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-draw@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-impress",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-impress@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-java-common",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-java-common@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-jsuno",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-jsuno@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-math",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-math@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-nlpsolver",
+      "version": "4:0.9+LibO26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-nlpsolver@4:0.9+LibO26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-report-builder",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-report-builder@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-report-builder-bin",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-report-builder-bin@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-script-provider-bsh",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-script-provider-bsh@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-script-provider-js",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-script-provider-js@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-script-provider-python",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-script-provider-python@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-sdbc-firebird",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-sdbc-firebird@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-sdbc-hsqldb",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-sdbc-hsqldb@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-sdbc-mysql",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-sdbc-mysql@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-sdbc-postgresql",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-sdbc-postgresql@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-style-colibre",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-style-colibre@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-uiconfig-base",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-uiconfig-base@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-uiconfig-calc",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-uiconfig-calc@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-uiconfig-common",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-uiconfig-common@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-uiconfig-draw",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-uiconfig-draw@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-uiconfig-impress",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-uiconfig-impress@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-uiconfig-math",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-uiconfig-math@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-uiconfig-report-builder",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-uiconfig-report-builder@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-uiconfig-writer",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-uiconfig-writer@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-wiki-publisher",
+      "version": "4:1.2.0+LibO26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-wiki-publisher@4:1.2.0+LibO26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreoffice-writer",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libreoffice-writer@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "librepository-java",
+      "version": "1.1.6-4",
+      "purl": "pkg:deb/debian/librepository-java@1.1.6-4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libresid-builder0c2a",
       "version": "2.1.1-16",
       "purl": "pkg:deb/debian/libresid-builder0c2a@2.1.1-16?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "librevenge-0.0-0",
+      "version": "0.0.5-3+b2",
+      "purl": "pkg:deb/debian/librevenge-0.0-0@0.0.5-3+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "librhino-java",
+      "version": "1.7.15.1-0.1~deb13u1",
+      "purl": "pkg:deb/debian/librhino-java@1.7.15.1-0.1~deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -16192,6 +18388,18 @@
       "name": "librubberband2",
       "version": "3.3.0+dfsg-2+b3",
       "purl": "pkg:deb/debian/librubberband2@3.3.0+dfsg-2+b3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsac-java",
+      "version": "1.3+dfsg-6",
+      "purl": "pkg:deb/debian/libsac-java@1.3+dfsg-6?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -16477,6 +18685,42 @@
     },
     {
       "type": "library",
+      "name": "libserializer-java",
+      "version": "1.1.6-6",
+      "purl": "pkg:deb/debian/libserializer-java@1.1.6-6?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libservlet-api-java",
+      "version": "4.0.1-2",
+      "purl": "pkg:deb/debian/libservlet-api-java@4.0.1-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libservlet3.1-java",
+      "version": "1:4.0.1-2",
+      "purl": "pkg:deb/debian/libservlet3.1-java@1:4.0.1-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libsframe1",
       "version": "2.44-3",
       "purl": "pkg:deb/debian/libsframe1@2.44-3?arch=amd64",
@@ -16540,6 +18784,18 @@
       "name": "libshout3",
       "version": "2.4.6-1+b3",
       "purl": "pkg:deb/debian/libshout3@2.4.6-1+b3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsidplay1v5",
+      "version": "1.36.60-1+b2",
+      "purl": "pkg:deb/debian/libsidplay1v5@1.36.60-1+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -16741,6 +18997,18 @@
     },
     {
       "type": "library",
+      "name": "libsoundtouch1",
+      "version": "2.4.0+ds-1",
+      "purl": "pkg:deb/debian/libsoundtouch1@2.4.0+ds-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libsoup-3.0-0",
       "version": "3.6.5-3",
       "purl": "pkg:deb/debian/libsoup-3.0-0@3.6.5-3?arch=amd64",
@@ -16828,6 +19096,18 @@
       "name": "libspa-0.2-modules",
       "version": "1.4.2-1",
       "purl": "pkg:deb/debian/libspa-0.2-modules@1.4.2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libspandsp2t64",
+      "version": "0.0.6+dfsg-2.2",
+      "purl": "pkg:deb/debian/libspandsp2t64@0.0.6+dfsg-2.2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -16993,6 +19273,18 @@
     },
     {
       "type": "library",
+      "name": "libsrtp2-1",
+      "version": "2.7.0-3",
+      "purl": "pkg:deb/debian/libsrtp2-1@2.7.0-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libss2",
       "version": "1.47.2-3+b12",
       "purl": "pkg:deb/debian/libss2@1.47.2-3+b12?arch=amd64",
@@ -17053,6 +19345,18 @@
     },
     {
       "type": "library",
+      "name": "libstaroffice-0.0-0",
+      "version": "0.0.7-1+b2",
+      "purl": "pkg:deb/debian/libstaroffice-0.0-0@0.0.7-1+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libstdc++-14-dev",
       "version": "14.2.0-19",
       "purl": "pkg:deb/debian/libstdc++-14-dev@14.2.0-19?arch=amd64",
@@ -17104,6 +19408,18 @@
       "name": "libstoken1t64",
       "version": "0.92-1.1+b2",
       "purl": "pkg:deb/debian/libstoken1t64@0.92-1.1+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsuitesparseconfig7",
+      "version": "1:7.10.1+dfsg-1",
+      "purl": "pkg:deb/debian/libsuitesparseconfig7@1:7.10.1+dfsg-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -17893,6 +20209,78 @@
     },
     {
       "type": "library",
+      "name": "libuno-cppu3t64",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libuno-cppu3t64@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libuno-cppuhelpergcc3-3t64",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libuno-cppuhelpergcc3-3t64@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libuno-purpenvhelpergcc3-3t64",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libuno-purpenvhelpergcc3-3t64@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libuno-sal3t64",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libuno-sal3t64@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libuno-salhelpergcc3-3t64",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libuno-salhelpergcc3-3t64@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libunoloader-java",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/libunoloader-java@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libunwind8",
       "version": "1.8.1-0.1",
       "purl": "pkg:deb/debian/libunwind8@1.8.1-0.1?arch=amd64",
@@ -18205,6 +20593,18 @@
     },
     {
       "type": "library",
+      "name": "libvisio-0.1-1",
+      "version": "0.1.7-1+deb13u1",
+      "purl": "pkg:deb/debian/libvisio-0.1-1@0.1.7-1+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libvisual-0.4-0",
       "version": "0.4.2-2+b2",
       "purl": "pkg:deb/debian/libvisual-0.4-0@0.4.2-2+b2?arch=amd64",
@@ -18244,6 +20644,42 @@
       "name": "libvlccore9",
       "version": "3.0.24-0+deb13u1",
       "purl": "pkg:deb/debian/libvlccore9@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libvncclient1",
+      "version": "0.9.15+dfsg-1+deb13u2",
+      "purl": "pkg:deb/debian/libvncclient1@0.9.15+dfsg-1+deb13u2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libvo-aacenc0",
+      "version": "0.1.3-3",
+      "purl": "pkg:deb/debian/libvo-aacenc0@0.1.3-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libvo-amrwbenc0",
+      "version": "0.1.3-2+b2",
+      "purl": "pkg:deb/debian/libvo-amrwbenc0@0.1.3-2+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -18625,9 +21061,81 @@
     },
     {
       "type": "library",
+      "name": "libwebsocket-api-java",
+      "version": "1.1-2",
+      "purl": "pkg:deb/debian/libwebsocket-api-java@1.1-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwildmidi2",
+      "version": "0.4.3-1+b3",
+      "purl": "pkg:deb/debian/libwildmidi2@0.4.3-1+b3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libwireplumber-0.5-0",
       "version": "0.5.8-2",
       "purl": "pkg:deb/debian/libwireplumber-0.5-0@0.5.8-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwmflite-0.2-7",
+      "version": "0.2.13-1.1+b3",
+      "purl": "pkg:deb/debian/libwmflite-0.2-7@0.2.13-1.1+b3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwpd-0.10-10",
+      "version": "0.10.3-2+b2",
+      "purl": "pkg:deb/debian/libwpd-0.10-10@0.10.3-2+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwpg-0.3-3",
+      "version": "0.3.4-3+b2",
+      "purl": "pkg:deb/debian/libwpg-0.3-3@0.3.4-3+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwps-0.4-4",
+      "version": "0.4.14-2+b2",
+      "purl": "pkg:deb/debian/libwps-0.4-4@0.4.14-2+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -19633,6 +22141,30 @@
     },
     {
       "type": "library",
+      "name": "libxml-commons-external-java",
+      "version": "1.4.01-6",
+      "purl": "pkg:deb/debian/libxml-commons-external-java@1.4.01-6?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxml-java",
+      "version": "1.1.7-1",
+      "purl": "pkg:deb/debian/libxml-java@1.1.7-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libxml-parser-perl",
       "version": "2.47-2~deb13u1",
       "purl": "pkg:deb/debian/libxml-parser-perl@2.47-2~deb13u1?arch=amd64",
@@ -19717,9 +22249,33 @@
     },
     {
       "type": "library",
+      "name": "libxmlgraphics-commons-java",
+      "version": "2.10-3",
+      "purl": "pkg:deb/debian/libxmlgraphics-commons-java@2.10-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libxmlsec1t64",
       "version": "1.2.41-1+b1",
       "purl": "pkg:deb/debian/libxmlsec1t64@1.2.41-1+b1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxmlsec1t64-nss",
+      "version": "1.2.41-1+b1",
+      "purl": "pkg:deb/debian/libxmlsec1t64-nss@1.2.41-1+b1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -19756,6 +22312,18 @@
       "name": "libxmuu1",
       "version": "2:1.1.3-3+b4",
       "purl": "pkg:deb/debian/libxmuu1@2:1.1.3-3+b4?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxnnpack0.20241108",
+      "version": "0.0~git20241108.4ea82e5-2",
+      "purl": "pkg:deb/debian/libxnnpack0.20241108@0.0~git20241108.4ea82e5-2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -20029,6 +22597,18 @@
     },
     {
       "type": "library",
+      "name": "libyajl2",
+      "version": "2.1.0-5+b2",
+      "purl": "pkg:deb/debian/libyajl2@2.1.0-5+b2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libyaml-0-2",
       "version": "0.2.5-2",
       "purl": "pkg:deb/debian/libyaml-0-2@0.2.5-2?arch=amd64",
@@ -20089,6 +22669,18 @@
     },
     {
       "type": "library",
+      "name": "libzbar0t64",
+      "version": "0.23.93-8",
+      "purl": "pkg:deb/debian/libzbar0t64@0.23.93-8?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "libze1",
       "version": "1.20.6-1",
       "purl": "pkg:deb/debian/libze1@1.20.6-1?arch=amd64",
@@ -20128,6 +22720,18 @@
       "name": "libzix-0-0",
       "version": "0.6.2-1",
       "purl": "pkg:deb/debian/libzix-0-0@0.6.2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libzmf-0.0-0",
+      "version": "0.0.2-1+b9",
+      "purl": "pkg:deb/debian/libzmf-0.0-0@0.0.2-1+b9?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -20200,6 +22804,18 @@
       "name": "libzvbi0t64",
       "version": "0.2.44-1",
       "purl": "pkg:deb/debian/libzvbi0t64@0.2.44-1?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libzxcvbn0",
+      "version": "2.5+dfsg-2+b2",
+      "purl": "pkg:deb/debian/libzxcvbn0@2.5+dfsg-2+b2?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -20557,6 +23173,18 @@
     },
     {
       "type": "library",
+      "name": "mariadb-common",
+      "version": "1:11.8.9+ds-0+deb13u1",
+      "purl": "pkg:deb/debian/mariadb-common@1:11.8.9+ds-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "mawk",
       "version": "1.3.4.20250131-1",
       "purl": "pkg:deb/debian/mawk@1.3.4.20250131-1?arch=amd64",
@@ -20773,6 +23401,18 @@
     },
     {
       "type": "library",
+      "name": "mysql-common",
+      "version": "5.8+1.1.1",
+      "purl": "pkg:deb/debian/mysql-common@5.8+1.1.1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "nano",
       "version": "8.4-1+deb13u1",
       "purl": "pkg:deb/debian/nano@8.4-1+deb13u1?arch=amd64",
@@ -20956,6 +23596,30 @@
       "name": "open-vm-tools-desktop",
       "version": "2:12.5.0-2+deb13u1",
       "purl": "pkg:deb/debian/open-vm-tools-desktop@2:12.5.0-2+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "openjdk-21-jre",
+      "version": "21.0.13.1+2-1~deb13u1",
+      "purl": "pkg:deb/debian/openjdk-21-jre@21.0.13.1+2-1~deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "openjdk-21-jre-headless",
+      "version": "21.0.13.1+2-1~deb13u1",
+      "purl": "pkg:deb/debian/openjdk-21-jre-headless@21.0.13.1+2-1~deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -21385,42 +24049,6 @@
     },
     {
       "type": "library",
-      "name": "plasma-discover",
-      "version": "6.3.6-1",
-      "purl": "pkg:deb/debian/plasma-discover@6.3.6-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "plasma-discover-backend-fwupd",
-      "version": "6.3.6-1",
-      "purl": "pkg:deb/debian/plasma-discover-backend-fwupd@6.3.6-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "plasma-discover-common",
-      "version": "6.3.6-1",
-      "purl": "pkg:deb/debian/plasma-discover-common@6.3.6-1?arch=amd64",
-      "properties": [
-        {
-          "name": "afo:maintainer",
-          "value": "Debian"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "name": "plasma-disks",
       "version": "6.3.4-1",
       "purl": "pkg:deb/debian/plasma-disks@6.3.4-1?arch=amd64",
@@ -21829,6 +24457,18 @@
     },
     {
       "type": "library",
+      "name": "python3-autocommand",
+      "version": "2.2.2-3",
+      "purl": "pkg:deb/debian/python3-autocommand@2.2.2-3?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "python3-bcrypt",
       "version": "4.2.0-2.1+b1",
       "purl": "pkg:deb/debian/python3-bcrypt@4.2.0-2.1+b1?arch=amd64",
@@ -21913,6 +24553,18 @@
     },
     {
       "type": "library",
+      "name": "python3-dev",
+      "version": "3.13.5-1",
+      "purl": "pkg:deb/debian/python3-dev@3.13.5-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "python3-distro-info",
       "version": "1.13",
       "purl": "pkg:deb/debian/python3-distro-info@1.13?arch=amd64",
@@ -21985,9 +24637,57 @@
     },
     {
       "type": "library",
+      "name": "python3-inflect",
+      "version": "7.3.1-2",
+      "purl": "pkg:deb/debian/python3-inflect@7.3.1-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "python3-isoduration",
       "version": "20.11.0+git20211126.ae0bd61-2",
       "purl": "pkg:deb/debian/python3-isoduration@20.11.0+git20211126.ae0bd61-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-jaraco.context",
+      "version": "6.0.1-1+deb13u1",
+      "purl": "pkg:deb/debian/python3-jaraco.context@6.0.1-1+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-jaraco.functools",
+      "version": "4.1.0-1",
+      "purl": "pkg:deb/debian/python3-jaraco.functools@4.1.0-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-jaraco.text",
+      "version": "4.0.0-1",
+      "purl": "pkg:deb/debian/python3-jaraco.text@4.0.0-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -22057,9 +24757,69 @@
     },
     {
       "type": "library",
+      "name": "python3-more-itertools",
+      "version": "10.7.0-1",
+      "purl": "pkg:deb/debian/python3-more-itertools@10.7.0-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "python3-nftables",
       "version": "1.1.3-1",
       "purl": "pkg:deb/debian/python3-nftables@1.1.3-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-packaging",
+      "version": "25.0-1",
+      "purl": "pkg:deb/debian/python3-packaging@25.0-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-pip",
+      "version": "25.1.1+dfsg-1",
+      "purl": "pkg:deb/debian/python3-pip@25.1.1+dfsg-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-pip-whl",
+      "version": "25.1.1+dfsg-1",
+      "purl": "pkg:deb/debian/python3-pip-whl@25.1.1+dfsg-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-pkg-resources",
+      "version": "78.1.1-0.1",
+      "purl": "pkg:deb/debian/python3-pkg-resources@78.1.1-0.1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -22189,6 +24949,30 @@
     },
     {
       "type": "library",
+      "name": "python3-setuptools",
+      "version": "78.1.1-0.1",
+      "purl": "pkg:deb/debian/python3-setuptools@78.1.1-0.1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-setuptools-whl",
+      "version": "78.1.1-0.1",
+      "purl": "pkg:deb/debian/python3-setuptools-whl@78.1.1-0.1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "python3-talloc",
       "version": "2:2.6.0+samba4.22.11+dfsg-0+deb13u3",
       "purl": "pkg:deb/debian/python3-talloc@2:2.6.0+samba4.22.11+dfsg-0+deb13u3?arch=amd64",
@@ -22225,9 +25009,45 @@
     },
     {
       "type": "library",
+      "name": "python3-typeguard",
+      "version": "4.4.2-1",
+      "purl": "pkg:deb/debian/python3-typeguard@4.4.2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "python3-typeshed",
       "version": "0.0~git20241223.ea91db2-1",
       "purl": "pkg:deb/debian/python3-typeshed@0.0~git20241223.ea91db2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-typing-extensions",
+      "version": "4.13.2-1",
+      "purl": "pkg:deb/debian/python3-typing-extensions@4.13.2-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-uno",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/python3-uno@4:26.8.3.1-0+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -22261,9 +25081,45 @@
     },
     {
       "type": "library",
+      "name": "python3-venv",
+      "version": "3.13.5-1",
+      "purl": "pkg:deb/debian/python3-venv@3.13.5-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "python3-webcolors",
       "version": "1.13-1",
       "purl": "pkg:deb/debian/python3-webcolors@1.13-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-wheel",
+      "version": "0.46.1-2",
+      "purl": "pkg:deb/debian/python3-wheel@0.46.1-2?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3-zipp",
+      "version": "3.21.0-1",
+      "purl": "pkg:deb/debian/python3-zipp@3.21.0-1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -22285,9 +25141,33 @@
     },
     {
       "type": "library",
+      "name": "python3.13-dev",
+      "version": "3.13.5-2+deb13u5",
+      "purl": "pkg:deb/debian/python3.13-dev@3.13.5-2+deb13u5?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "python3.13-minimal",
       "version": "3.13.5-2+deb13u5",
       "purl": "pkg:deb/debian/python3.13-minimal@3.13.5-2+deb13u5?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python3.13-venv",
+      "version": "3.13.5-2+deb13u5",
+      "purl": "pkg:deb/debian/python3.13-venv@3.13.5-2+deb13u5?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -23929,6 +26809,18 @@
     },
     {
       "type": "library",
+      "name": "timgm6mb-soundfont",
+      "version": "1.3-5",
+      "purl": "pkg:deb/debian/timgm6mb-soundfont@1.3-5?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "tpm-udev",
       "version": "0.6+nmu1",
       "purl": "pkg:deb/debian/tpm-udev@0.6+nmu1?arch=amd64",
@@ -24025,6 +26917,18 @@
     },
     {
       "type": "library",
+      "name": "uno-libs-private",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/uno-libs-private@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "unzip",
       "version": "6.0-29+deb13u1",
       "purl": "pkg:deb/debian/unzip@6.0-29+deb13u1?arch=amd64",
@@ -24052,6 +26956,30 @@
       "name": "upower",
       "version": "1.90.9-1",
       "purl": "pkg:deb/debian/upower@1.90.9-1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ure",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/ure@4:26.8.3.1-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ure-java",
+      "version": "4:26.8.3.1-0+deb13u1",
+      "purl": "pkg:deb/debian/ure-java@4:26.8.3.1-0+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -24241,9 +27169,57 @@
     },
     {
       "type": "library",
+      "name": "vlc",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vlc-bin",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-bin@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "vlc-data",
       "version": "3.0.24-0+deb13u1",
       "purl": "pkg:deb/debian/vlc-data@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vlc-l10n",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-l10n@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vlc-plugin-access-extra",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-plugin-access-extra@3.0.24-0+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -24265,9 +27241,81 @@
     },
     {
       "type": "library",
+      "name": "vlc-plugin-notify",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-plugin-notify@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vlc-plugin-qt",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-plugin-qt@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vlc-plugin-samba",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-plugin-samba@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vlc-plugin-skins2",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-plugin-skins2@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "vlc-plugin-video-output",
       "version": "3.0.24-0+deb13u1",
       "purl": "pkg:deb/debian/vlc-plugin-video-output@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vlc-plugin-video-splitter",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-plugin-video-splitter@3.0.24-0+deb13u1?arch=amd64",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vlc-plugin-visualization",
+      "version": "3.0.24-0+deb13u1",
+      "purl": "pkg:deb/debian/vlc-plugin-visualization@3.0.24-0+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",
@@ -24916,6 +27964,18 @@
       "name": "zlib1g",
       "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
       "purl": "pkg:deb/debian/zlib1g@1:1.3.dfsg+really1.3.1-1+deb13u1?arch=i386",
+      "properties": [
+        {
+          "name": "afo:maintainer",
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zlib1g-dev",
+      "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "purl": "pkg:deb/debian/zlib1g-dev@1:1.3.dfsg+really1.3.1-1+deb13u1?arch=amd64",
       "properties": [
         {
           "name": "afo:maintainer",

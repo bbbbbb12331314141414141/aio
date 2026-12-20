@@ -101,6 +101,8 @@ class InstalledPayloadTests(unittest.TestCase):
         self.assertEqual(names, {
             "apt.conf.d/20afo-auto-upgrades",
             "apt.conf.d/51afo-unattended-upgrades",
+            # 2026-12-19: pin blocking plasma-discover (not a source).
+            "preferences.d/afo-no-discover",
         })
 
 

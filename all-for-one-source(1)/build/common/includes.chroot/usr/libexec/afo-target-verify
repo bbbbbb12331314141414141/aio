@@ -7,80 +7,147 @@
 # account/PAM/home failure. Whatever the root cause on that install,
 # the installer must not finish silently with an unloginable user.
 # This script repairs what is safely repairable and fails loudly
-# (non-zero) on what is not, so the install reports the problem
+# (non-zero) only on what is not, so the install reports the problem
 # instead of shipping a locked-out system.
+#
+# 2026-12-19 (dbus-fix ISO bacd1700): the fail-loud policy itself
+# broke Adrian's install. The machine-id repair had worked (chmod
+# 0644 ran), but the readability check used
+# `runuser -u messagebus -- test -r /etc/machine-id`. messagebus's
+# shell is /usr/sbin/nologin, so runuser could never execute the
+# test — "runuser: failed to execute test: Permission denied" on
+# every install, regardless of permissions — and Calamares reported
+# Installation Failed. Lessons pinned here:
+#   * verify readability by mode bits/ownership, never by executing
+#     a command as a nologin system user;
+#   * repair first, then verify; repairable permission problems
+#     must never fail the whole install;
+#   * pwck noise (missing spool dirs for lp/news/uucp/www-data/list/
+#     irc — normal on Debian) is a warning, never fatal.
+#
+# AFO_TARGET_ROOT prefixes every path so tests can exercise this
+# script against a fake target root; unset in real installs, where
+# Calamares runs it inside the target chroot.
 set -u
+ROOT="${AFO_TARGET_ROOT:-}"
 fail=0
+
+warn() { echo "afo-target-verify: $1" >&2; }
+
+# --- 1. Permission repair (build-umask leak safety net) ---------------------
+# The image build leaked restrictive umask modes onto /etc identity
+# files (machine-id/hosts 0660, os-release 0640 in bacd1700's
+# predecessors; hosts is reinstalled by live-build after the 0230
+# hook, so it can still land 0660). Normalize the standard Debian
+# modes on the installed target. Every step is best-effort repair:
+# a chmod that fails is reported but only the machine-id check in
+# section 3 can fail the install.
+chmod 0755 "$ROOT/etc" 2>/dev/null || true
+for f in passwd group hosts hostname os-release machine-id adjtime \
+         resolv.conf; do
+    [ -e "$ROOT/etc/$f" ] && chmod 0644 "$ROOT/etc/$f" 2>/dev/null || true
+done
+for f in shadow gshadow; do
+    if [ -e "$ROOT/etc/$f" ]; then
+        chgrp shadow "$ROOT/etc/$f" 2>/dev/null || true
+        chmod 0640 "$ROOT/etc/$f" 2>/dev/null || true
+    fi
+done
+[ -e "$ROOT/etc/sudoers" ] && chmod 0440 "$ROOT/etc/sudoers" 2>/dev/null || true
+if [ -d "$ROOT/etc/sudoers.d" ]; then
+    chmod 0755 "$ROOT/etc/sudoers.d" 2>/dev/null || true
+    for f in "$ROOT"/etc/sudoers.d/*; do
+        [ -f "$f" ] || continue
+        [ "${f##*/}" = "README" ] && continue
+        chmod 0440 "$f" 2>/dev/null || true
+    done
+fi
+# Build-chroot marker; must not ship on an installed system.
+rm -f "$ROOT/etc/debian_chroot"
 
 # A stray /etc/nologin makes pam_nologin refuse every non-root
 # login (TTY and display manager alike).
-rm -f /etc/nologin
+rm -f "$ROOT/etc/nologin"
 
+# --- 2. Regular user account -------------------------------------------------
 found=0
 while IFS=: read -r name _ uid _ _ home shell; do
     [ "$uid" -ge 1000 ] 2>/dev/null || continue
     [ "$uid" -lt 60000 ] 2>/dev/null || continue
     [ "$name" = "nobody" ] && continue
     found=1
-    # Shell must exist and be executable.
-    if [ ! -x "$shell" ]; then
-        echo "afo-target-verify: $name shell $shell missing/not executable" >&2
+    # Shell must exist and be executable (in the target).
+    if [ ! -x "$ROOT$shell" ]; then
+        warn "$name shell $shell missing/not executable"
         fail=1
     fi
     # Password must be set (not locked/empty) in shadow.
-    hash=$(awk -F: -v u="$name" '$1==u{print $2}' /etc/shadow)
+    hash=$(awk -F: -v u="$name" '$1==u{print $2}' "$ROOT/etc/shadow")
     case "$hash" in
         ""|"!"|"*"|"!!"|"!*"|x)
-            echo "afo-target-verify: $name has no usable password in /etc/shadow" >&2
+            warn "$name has no usable password in /etc/shadow"
             fail=1
             ;;
     esac
     # Home must exist and belong to the user; repair ownership.
-    if [ ! -d "$home" ]; then
-        echo "afo-target-verify: $name home $home missing, creating" >&2
-        mkdir -p "$home" || fail=1
-        cp -a /etc/skel/. "$home"/ 2>/dev/null || true
+    if [ ! -d "$ROOT$home" ]; then
+        warn "$name home $home missing, creating"
+        mkdir -p "$ROOT$home" || fail=1
+        cp -a "$ROOT/etc/skel/." "$ROOT$home"/ 2>/dev/null || true
     fi
-    chown -R -h "$name:" "$home" 2>/dev/null || {
-        echo "afo-target-verify: cannot chown $home to $name" >&2
-        fail=1
-    }
-    chmod 700 "$home" 2>/dev/null || true
-done < /etc/passwd
+    if [ -z "$ROOT" ]; then
+        chown -R -h "$name:" "$home" 2>/dev/null || {
+            warn "cannot chown $home to $name"
+            fail=1
+        }
+    fi
+    chmod 700 "$ROOT$home" 2>/dev/null || true
+done < "$ROOT/etc/passwd"
 
 if [ "$found" -eq 0 ]; then
-    echo "afo-target-verify: no regular user account on target" >&2
+    warn "no regular user account on target"
     fail=1
 fi
 
-
-# Machine ID must exist and be readable by messagebus (dbus-daemon)
-# and every other non-root reader. 2026-12-19: image shipped
-# /etc/machine-id 0660 root:root; Calamares machineid wrote the ID
-# but dbus.service failed on the installed system (firewalld and
+# --- 3. Machine ID (dbus) ----------------------------------------------------
+# Must exist and be readable by messagebus (dbus-daemon) and every
+# other non-root reader. 2026-12-19: image shipped /etc/machine-id
+# 0660 root:root; Calamares machineid wrote the ID but dbus.service
+# failed on the installed system (firewalld and
 # power-profiles-daemon with it; SDDM greeter never painted).
 # Repair: generate if missing/empty, force 0644, dbus symlink.
-if [ ! -s /etc/machine-id ]; then
-    systemd-machine-id-setup >/dev/null 2>&1 || \
-        dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+# Verify by mode bits: other-read set means messagebus can read it
+# whoever owns it. Never runuser/su to a nologin system account.
+if [ ! -s "$ROOT/etc/machine-id" ]; then
+    if [ -z "$ROOT" ]; then
+        systemd-machine-id-setup >/dev/null 2>&1 || \
+            dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+    fi
 fi
-chmod 0644 /etc/machine-id 2>/dev/null || fail=1
-mkdir -p /var/lib/dbus
-ln -sf /etc/machine-id /var/lib/dbus/machine-id
-chmod 0644 /etc/hosts /etc/os-release 2>/dev/null || true
-if [ ! -s /etc/machine-id ]; then
-    echo "afo-target-verify: /etc/machine-id missing/empty; dbus would fail" >&2
+chmod 0644 "$ROOT/etc/machine-id" 2>/dev/null || true
+mkdir -p "$ROOT/var/lib/dbus"
+ln -sf /etc/machine-id "$ROOT/var/lib/dbus/machine-id"
+if [ ! -s "$ROOT/etc/machine-id" ]; then
+    warn "/etc/machine-id missing/empty; dbus would fail"
     fail=1
-fi
-# Readability as an unprivileged user is the actual dbus requirement.
-if command -v runuser >/dev/null 2>&1 && id messagebus >/dev/null 2>&1; then
-    runuser -u messagebus -- test -r /etc/machine-id || {
-        echo "afo-target-verify: messagebus cannot read /etc/machine-id" >&2
-        fail=1
-    }
+else
+    mode=$(stat -c %a "$ROOT/etc/machine-id" 2>/dev/null || echo "")
+    case "$mode" in
+        *[4567]) : ;;  # other-read bit (4) set: messagebus can read it
+        *)
+            warn "/etc/machine-id mode $mode not other-readable; dbus would fail"
+            fail=1
+            ;;
+    esac
 fi
 
-# Account database consistency (read-only check).
-pwck -r >/dev/null 2>&1 || echo "afo-target-verify: pwck reports issues" >&2
+# --- 4. Account database consistency (warning only) --------------------------
+# pwck exits non-zero on every stock Debian install (missing spool
+# home dirs for lp/news/uucp/www-data/list/irc). That is benign and
+# must never fail an install; surface it as a warning only.
+if [ -z "$ROOT" ] && command -v pwck >/dev/null 2>&1; then
+    pwck -r >/dev/null 2>&1 || \
+        warn "pwck reports issues (usually benign missing spool dirs)"
+fi
 
 exit "$fail"

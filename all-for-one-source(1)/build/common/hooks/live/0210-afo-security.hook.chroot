@@ -125,8 +125,19 @@ chmod 0755 /usr/bin/afo-security /usr/lib/afo/afo-security
 #   clamav-daemon.service        Debian clamd (starts once signatures exist)
 #   afo-shield-onaccess.service  AFO clamonacc (real-time protection)
 #   afo-shield-freshclam.timer   AFO signature updates, every 6 hours
+# afo-shield-freshclam.service is enabled at boot as well as on the
+# 6-hour timer (Adrian, 2026-12-19: clamav-daemon must run upon
+# startup). First boot has no signatures, so Debian's
+# clamav-daemon.service is condition-skipped
+# (ConditionPathExistsGlob=/var/lib/clamav/main.*) — without a
+# boot-time freshclam it stayed skipped until the next 6-hour
+# timer slot. Boot order now: freshclam (network-online) downloads
+# signatures -> its ExecStartPost starts clamav-daemon +
+# afo-shield-onaccess. Later boots have signatures, so clamd
+# starts directly at boot. First-boot download needs network.
 systemctl enable afo-firewall.service clamav-daemon.service \
-    afo-shield-onaccess.service afo-shield-freshclam.timer
+    afo-shield-onaccess.service afo-shield-freshclam.timer \
+    afo-shield-freshclam.service
 
 # Explicitly disable (guarded: a unit that does not exist is already off,
 # and the disable must not fail the build for that reason):

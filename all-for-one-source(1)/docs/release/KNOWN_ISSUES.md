@@ -221,6 +221,33 @@ replace, or shadow Debian packages.
    and reboot. Diagnostics: `journalctl -b -u dbus --no-pager`,
    `systemctl status dbus display-manager sddm --no-pager`,
    `ls -la /etc/machine-id /var/lib/dbus/`.
+   **Update 2026-12-19 evening (Adrian, ISO `bacd1700…`): the
+   fail-loud verify broke the install itself** — Calamares
+   "Installation Failed", `afo-target-verify` exit 1:
+   `runuser: failed to execute test: Permission denied`,
+   `messagebus cannot read /etc/machine-id`, `pwck reports
+   issues`. The chmod repair had worked; the check was
+   impossible: `messagebus`'s shell is `/usr/sbin/nologin`, so
+   runuser can never execute `test` as that user. pwck noise is
+   benign stock Debian (missing spool dirs lp/news/uucp/
+   www-data/list/irc, exit 2). **Fix:** verify repairs first
+   (passwd/group/hosts/hostname/os-release/machine-id 0644,
+   shadow/gshadow 0640 root:shadow, sudoers 0440, dbus symlink,
+   removes `/etc/debian_chroot`), verifies machine-id by mode
+   bits, pwck warning-only; repairable perms never fail an
+   install. Same rebuild (Adrian): no Discover (manifest +
+   apt pin `afo-no-discover` + hook purge; AFO Store is the
+   store), LibreOffice/VLC/Ghostwriter preinstalled (Ark/
+   Okular/Spectacle already were; VS Code stays Flatpak via
+   Store — not in Debian, no Microsoft repo), Flathub remote
+   preconfigured system-wide (shipped `.flatpakrepo` + GPG
+   key, registered at build), ClamAV silent at startup:
+   freshclam enabled at boot -> downloads signatures -> starts
+   clamav-daemon + on-access (first boot needs network for
+   signatures; no Shield GUI autostart/popup). New AMD64 ISO
+   `b84b8c5c…22a4` (3,268,362,240 B, 2,332 packages);
+   install/login/desktop of this hash unproven, awaiting
+   Adrian's VMware retest.
 3. **Real hardware untested.** All evidence is QEMU/TCG in a VM.
    No physical AMD64 or ARM64 machine has run these images.
 4. **ClamAV live behaviour unproven.** Packages and AFO Shield wiring

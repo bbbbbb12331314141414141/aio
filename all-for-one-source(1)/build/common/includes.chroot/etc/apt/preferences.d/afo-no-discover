@@ -1,0 +1,7 @@
+# All For One: no KDE Discover. The AFO Store is the store
+# (Adrian, 2026-12-19). plasma-desktop Recommends plasma-discover,
+# so without this pin apt would pull it back in at image build and
+# on upgrades. Pin-Priority -1 = never install.
+Package: plasma-discover plasma-discover-backend-flatpak plasma-discover-backend-fwupd plasma-discover-backend-snap plasma-discover-common plasma-discover-notifier
+Pin: release *
+Pin-Priority: -1
