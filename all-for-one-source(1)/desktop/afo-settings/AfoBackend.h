@@ -45,6 +45,29 @@ public:
     Q_INVOKABLE QString runAfoInfo() const;
     Q_INVOKABLE bool openSystemSettings(const QString &module);
     Q_INVOKABLE bool applyWallpaper(const QString &fileUrl);
+    // Network (NetworkManager via nmcli) + Sound (PipeWire/Pulse via
+    // pactl), 2026-12-24: real in-app controls, statuses from the
+    // system, no placeholders. JSON strings for QML.
+    Q_INVOKABLE QString networkStatus();
+    Q_INVOKABLE bool networkAction(const QString &action,
+                                   const QString &arg,
+                                   const QString &password);
+    Q_INVOKABLE QString soundStatus();
+    Q_INVOKABLE bool soundAction(const QString &action, int value);
+    // Detailed Plasma-like categories (2026-12-24): display,
+    // bluetooth, power, users, datetime, accessibility, updates,
+    // security. Real backends only (kscreen-doctor, bluetoothctl,
+    // powerprofilesctl/upower, getent, timedatectl/localectl,
+    // kreadconfig6/kwriteconfig6, apt, firewall-cmd/systemctl);
+    // JSON {title, lines[], actions[{id,label}]}; actions are a
+    // fixed allowlist in systemAction, never arbitrary commands.
+    Q_INVOKABLE QString systemStatus(const QString &panel);
+    Q_INVOKABLE bool systemAction(const QString &panel,
+                                  const QString &action);
+    Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
+    QString lastError() const { return m_lastError; }
+signals:
+    void lastErrorChanged();
 
 private:
     QMap<QString, QString> readConfig(QStringList *orderOut = nullptr) const;
@@ -56,4 +79,10 @@ private:
     QString m_configPath;
     QString m_wallpaperDir;
     QString m_afoInfoPath;
+    QString m_lastError;
+    void setError(const QString &e) {
+        if (m_lastError != e) { m_lastError = e; emit lastErrorChanged(); }
+    }
+    QString runTool(const QString &program, const QStringList &args,
+                    bool *ok = nullptr);
 };

@@ -13,8 +13,10 @@
 //   Wallpaper — real: lists the PNGs in desktop/afo-brand/wallpapers/,
 //     records the choice in the config file, and applies it through
 //     plasma-apply-wallpaperimage when that tool exists.
-//   Network / Sound — planned in-app controls; the buttons open the real
-//     Plasma System Settings module (kcmshell6) where available.
+//   Network — real in-app controls via NetworkManager (nmcli):
+//     status, devices/IP/DNS/gateway, connections, Wi-Fi scan/connect,
+//     networking/Wi-Fi toggles, forget. Sound — real volume/mute via
+//     pactl (PipeWire/Pulse). Plasma modules remain as advanced route.
 //   About — real: runs system/afo-info/afo-info.py --json via QProcess
 //     (through afoBackend) and shows name/version/arch/kernel plus the
 //     "Debian maintains packages" line.
@@ -47,6 +49,66 @@ ApplicationWindow {
     property bool darkMode: true
     property var sysInfo: null
     property string aboutError: ""
+    property var networkInfo: null
+    property string networkError: ""
+    property var soundInfo: null
+    property string soundError: ""
+    property var systemInfo: null
+    property string systemError: ""
+    readonly property var systemPanels: ["display","bluetooth","power",
+        "users","datetime","accessibility","updates","security"]
+    function refreshSystem() {
+        root.systemInfo = null; root.systemError = "";
+        if (!root.backend || typeof root.backend.systemStatus !== "function") {
+            root.systemError = "Detailed settings need the updated AFO Settings backend.";
+            return;
+        }
+        try { root.systemInfo = JSON.parse(root.backend.systemStatus(root.currentPanel)); }
+        catch (e) { root.systemError = "Could not read system status."; }
+    }
+    function systemDo(action) {
+        if (!root.backend) return;
+        if (!root.backend.systemAction(root.currentPanel, action))
+            root.systemError = root.backend.lastError;
+        refreshSystem();
+    }
+
+    function refreshNetwork() {
+        root.networkInfo = null; root.networkError = "";
+        if (!root.backend || typeof root.backend.networkStatus !== "function") {
+            root.networkError = "Network controls need the updated AFO Settings backend.";
+            return;
+        }
+        try {
+            var info = JSON.parse(root.backend.networkStatus());
+            if (!info.available) root.networkError = info.error || "NetworkManager unavailable";
+            else root.networkInfo = info;
+        } catch (e) { root.networkError = "Could not read network status."; }
+    }
+    function networkDo(action, arg, password) {
+        if (!root.backend) return;
+        if (!root.backend.networkAction(action, arg || "", password || ""))
+            root.networkError = root.backend.lastError;
+        refreshNetwork();
+    }
+    function refreshSound() {
+        root.soundInfo = null; root.soundError = "";
+        if (!root.backend || typeof root.backend.soundStatus !== "function") {
+            root.soundError = "Sound controls need the updated AFO Settings backend.";
+            return;
+        }
+        try {
+            var info = JSON.parse(root.backend.soundStatus());
+            if (!info.available) root.soundError = info.error || "Audio unavailable";
+            else root.soundInfo = info;
+        } catch (e) { root.soundError = "Could not read sound status."; }
+    }
+    function soundDo(action, value) {
+        if (!root.backend) return;
+        if (!root.backend.soundAction(action, value))
+            root.soundError = root.backend.lastError;
+        refreshSound();
+    }
 
     readonly property var accents: [
         { name: "heroRed", label: "Hero Red", color: "#E63946" },
@@ -102,6 +164,9 @@ ApplicationWindow {
 
     function switchPanel(key) {
         root.currentPanel = key;
+        if (key === "network") refreshNetwork();
+        if (key === "sound") refreshSound();
+        if (root.systemPanels.indexOf(key) !== -1) refreshSystem();
     }
 
     // -- Wallpaper --------------------------------------------------------
@@ -195,8 +260,16 @@ ApplicationWindow {
     readonly property var categories: [
         { key: "appearance", label: "Appearance", icon: "icon-settings.svg" },
         { key: "wallpaper",  label: "Wallpaper",  icon: "icon-grid.svg" },
+        { key: "display",    label: "Display",    icon: "icon-grid.svg" },
         { key: "network",    label: "Network",    icon: "icon-list.svg" },
+        { key: "bluetooth",  label: "Bluetooth",  icon: "icon-list.svg" },
         { key: "sound",      label: "Sound",      icon: "icon-star.svg" },
+        { key: "power",      label: "Power",      icon: "icon-star.svg" },
+        { key: "users",      label: "Users",      icon: "icon-info.svg" },
+        { key: "datetime",   label: "Date, Time & Language", icon: "icon-info.svg" },
+        { key: "accessibility", label: "Accessibility", icon: "icon-info.svg" },
+        { key: "updates",    label: "Updates",    icon: "icon-settings.svg" },
+        { key: "security",   label: "Security & Firewall", icon: "icon-settings.svg" },
         { key: "about",      label: "About",      icon: "icon-info.svg" }
     ]
 
@@ -452,93 +525,225 @@ ApplicationWindow {
                     }
                 }
 
-                // -- Network panel (planned in-app controls) ---------------
+                // -- Network panel (real NetworkManager controls) -------
                 Item {
                     anchors.fill: parent
                     visible: root.currentPanel === "network"
-
-                    Column {
+                    ScrollView {
                         anchors.fill: parent
-                        anchors.margins: AFOTheme.spacingLg
-                        spacing: AFOTheme.spacingMd
-
-                        AFOSectionTitle { text: "Network" }
-
-                        AFOCard {
+                        Column {
                             width: parent.width
-                            height: 190
-                            title: "Network settings"
-                            content: Column {
-                                anchors.fill: parent
+                            anchors.margins: AFOTheme.spacingLg
+                            spacing: AFOTheme.spacingMd
+                            AFOSectionTitle { text: "Network" }
+                            Text {
+                                text: root.networkError !== "" ? root.networkError
+                                    : root.networkInfo
+                                      ? ("State: " + root.networkInfo.state
+                                         + " · Connectivity: " + root.networkInfo.connectivity
+                                         + " · Networking: " + root.networkInfo.networking
+                                         + " · Wi-Fi: " + root.networkInfo.wifi)
+                                      : "Loading…"
+                                color: AFOTheme.textPrimary; wrapMode: Text.WordWrap
+                                width: parent.width
+                                font.family: AFOTheme.fontFamily
+                                font.pixelSize: AFOTheme.fontBody
+                            }
+                            Row {
                                 spacing: AFOTheme.spacingSm
-                                Text {
-                                    text: "In-app network controls are planned. For now, network settings live in Plasma System Settings."
-                                    font.family: AFOTheme.fontFamily
-                                    font.pixelSize: AFOTheme.fontBody
-                                    color: AFOTheme.textPrimary
-                                    wrapMode: Text.WordWrap
-                                    width: parent.width
-                                }
-                                AFOChip { text: "Planned"; highlighted: false }
+                                AFOButton { text: "Refresh"; onClicked: root.refreshNetwork() }
                                 AFOButton {
-                                    text: "Open Network Settings"
-                                    onClicked: root.openModule("network", networkStatus)
+                                    text: root.networkInfo && root.networkInfo.networking === "enabled"
+                                          ? "Disable networking" : "Enable networking"
+                                    onClicked: root.networkDo(
+                                        root.networkInfo && root.networkInfo.networking === "enabled"
+                                        ? "networking-off" : "networking-on", "", "")
                                 }
+                                AFOButton {
+                                    text: root.networkInfo && root.networkInfo.wifi === "enabled"
+                                          ? "Disable Wi-Fi" : "Enable Wi-Fi"
+                                    onClicked: root.networkDo(
+                                        root.networkInfo && root.networkInfo.wifi === "enabled"
+                                        ? "wifi-off" : "wifi-on", "", "")
+                                }
+                                AFOButton { text: "Rescan Wi-Fi"
+                                    onClicked: root.networkDo("rescan", "", "") }
+                            }
+                            AFOSectionTitle { text: "Devices" }
+                            Repeater {
+                                model: root.networkInfo ? root.networkInfo.devices : []
                                 Text {
-                                    id: networkStatus
-                                    text: ""
+                                    text: modelData.device + " (" + modelData.type + ") — "
+                                          + modelData.state
+                                          + (modelData.connection ? " · " + modelData.connection : "")
+                                          + (modelData.ip4 ? "\nIP: " + modelData.ip4
+                                             + " · Gateway: " + modelData.gateway
+                                             + " · DNS: " + modelData.dns : "")
+                                    color: AFOTheme.textPrimary; wrapMode: Text.WordWrap
+                                    width: parent.width
                                     font.family: AFOTheme.fontFamily
                                     font.pixelSize: AFOTheme.fontBody
-                                    color: AFOTheme.textMuted
-                                    wrapMode: Text.WordWrap
-                                    width: parent.width
                                 }
                             }
+                            AFOSectionTitle { text: "Saved connections" }
+                            Repeater {
+                                model: root.networkInfo ? root.networkInfo.connections : []
+                                Row {
+                                    spacing: AFOTheme.spacingSm
+                                    Text {
+                                        text: modelData.name + " (" + modelData.type + ")"
+                                              + (modelData.active ? " — active" : "")
+                                        color: AFOTheme.textPrimary
+                                        font.family: AFOTheme.fontFamily
+                                        font.pixelSize: AFOTheme.fontBody
+                                    }
+                                    AFOButton {
+                                        text: modelData.active ? "Disconnect" : "Connect"
+                                        onClicked: root.networkDo(
+                                            modelData.active ? "disconnect" : "connect",
+                                            modelData.name, "")
+                                    }
+                                    AFOButton { text: "Forget"
+                                        onClicked: root.networkDo("forget", modelData.name, "") }
+                                }
+                            }
+                            AFOSectionTitle { text: "Wi-Fi networks" }
+                            TextField {
+                                id: wifiPassword
+                                placeholderText: "Wi-Fi password (if needed)"
+                                echoMode: TextInput.Password
+                                width: 320
+                            }
+                            Repeater {
+                                model: root.networkInfo ? root.networkInfo.wifiNetworks : []
+                                Row {
+                                    spacing: AFOTheme.spacingSm
+                                    Text {
+                                        text: (modelData.inUse ? "* " : "") + modelData.ssid
+                                              + " · " + modelData.signal + "% · "
+                                              + (modelData.security || "open")
+                                        color: AFOTheme.textPrimary
+                                        font.family: AFOTheme.fontFamily
+                                        font.pixelSize: AFOTheme.fontBody
+                                    }
+                                    AFOButton { text: "Connect"
+                                        onClicked: root.networkDo("wifi-connect",
+                                            modelData.ssid, wifiPassword.text) }
+                                }
+                            }
+                            AFOButton { text: "Advanced: Plasma Network Settings"
+                                onClicked: root.openModule("network", networkStatus) }
+                            Text { id: networkStatus; text: ""
+                                color: AFOTheme.textMuted
+                                font.family: AFOTheme.fontFamily
+                                font.pixelSize: AFOTheme.fontBody }
                         }
                     }
                 }
 
-                // -- Sound panel (planned in-app controls) -----------------
+                // -- Sound panel (real pactl controls) ------------------
                 Item {
                     anchors.fill: parent
                     visible: root.currentPanel === "sound"
-
                     Column {
                         anchors.fill: parent
                         anchors.margins: AFOTheme.spacingLg
                         spacing: AFOTheme.spacingMd
-
                         AFOSectionTitle { text: "Sound" }
+                        Text {
+                            text: root.soundError !== "" ? root.soundError
+                                : root.soundInfo
+                                  ? ("Output: " + root.soundInfo.sink
+                                     + " · Volume: " + root.soundInfo.volume + "%"
+                                     + (root.soundInfo.muted ? " · Muted" : ""))
+                                  : "Loading…"
+                            color: AFOTheme.textPrimary; wrapMode: Text.WordWrap
+                            width: parent.width
+                            font.family: AFOTheme.fontFamily
+                            font.pixelSize: AFOTheme.fontBody
+                        }
+                        Slider {
+                            id: volumeSlider
+                            from: 0; to: 150; stepSize: 1; width: 420
+                            value: root.soundInfo ? root.soundInfo.volume : 50
+                            onMoved: root.soundDo("volume", Math.round(value))
+                        }
+                        Row {
+                            spacing: AFOTheme.spacingSm
+                            AFOButton { text: "Refresh"; onClicked: root.refreshSound() }
+                            AFOButton {
+                                text: root.soundInfo && root.soundInfo.muted ? "Unmute" : "Mute"
+                                onClicked: root.soundDo("mute",
+                                    root.soundInfo && root.soundInfo.muted ? 0 : 1)
+                            }
+                        }
+                        Repeater {
+                            model: root.soundInfo ? root.soundInfo.sinks : []
+                            Text {
+                                text: modelData.name + " — " + modelData.state
+                                color: AFOTheme.textPrimary
+                                font.family: AFOTheme.fontFamily
+                                font.pixelSize: AFOTheme.fontBody
+                            }
+                        }
+                        AFOButton { text: "Advanced: Plasma Sound Settings"
+                            onClicked: root.openModule("sound", soundStatus) }
+                        Text { id: soundStatus; text: ""
+                            color: AFOTheme.textMuted
+                            font.family: AFOTheme.fontFamily
+                            font.pixelSize: AFOTheme.fontBody }
+                    }
+                }
 
+
+                // -- Detailed system categories (real backends) -----
+                Item {
+                    anchors.fill: parent
+                    visible: root.systemPanels.indexOf(root.currentPanel) !== -1
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: AFOTheme.spacingLg
+                        spacing: AFOTheme.spacingMd
+                        AFOSectionTitle {
+                            text: root.systemInfo ? root.systemInfo.title : "Settings"
+                        }
+                        Text {
+                            width: parent.width; wrapMode: Text.Wrap
+                            visible: root.systemError !== ""
+                            text: root.systemError
+                            color: root.contentTextColor
+                            font.family: AFOTheme.fontFamily
+                        }
                         AFOCard {
                             width: parent.width
-                            height: 190
-                            title: "Sound settings"
-                            content: Column {
-                                anchors.fill: parent
-                                spacing: AFOTheme.spacingSm
-                                Text {
-                                    text: "In-app sound controls are planned. For now, sound settings live in Plasma System Settings."
-                                    font.family: AFOTheme.fontFamily
-                                    font.pixelSize: AFOTheme.fontBody
-                                    color: AFOTheme.textPrimary
-                                    wrapMode: Text.WordWrap
-                                    width: parent.width
+                            Column {
+                                width: parent.width
+                                spacing: AFOTheme.spacingXs
+                                Repeater {
+                                    model: root.systemInfo ? root.systemInfo.lines : []
+                                    delegate: Text {
+                                        width: parent.width; wrapMode: Text.Wrap
+                                        text: modelData
+                                        color: root.contentTextColor
+                                        font.family: AFOTheme.fontFamily
+                                        font.pixelSize: AFOTheme.fontBody
+                                    }
                                 }
-                                AFOChip { text: "Planned"; highlighted: false }
-                                AFOButton {
-                                    text: "Open Sound Settings"
-                                    onClicked: root.openModule("sound", soundStatus)
+                            }
+                        }
+                        Flow {
+                            width: parent.width
+                            spacing: AFOTheme.spacingSm
+                            Repeater {
+                                model: root.systemInfo ? root.systemInfo.actions : []
+                                delegate: AFOButton {
+                                    text: modelData.label
+                                    onClicked: root.systemDo(modelData.id)
                                 }
-                                Text {
-                                    id: soundStatus
-                                    text: ""
-                                    font.family: AFOTheme.fontFamily
-                                    font.pixelSize: AFOTheme.fontBody
-                                    color: AFOTheme.textMuted
-                                    wrapMode: Text.WordWrap
-                                    width: parent.width
-                                }
+                            }
+                            AFOButton {
+                                text: "Refresh"
+                                onClicked: root.refreshSystem()
                             }
                         }
                     }

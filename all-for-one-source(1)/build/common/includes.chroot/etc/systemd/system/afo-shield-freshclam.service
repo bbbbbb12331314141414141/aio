@@ -31,7 +31,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/clamav /var/log/clamav
+ReadWritePaths=/var/lib/clamav /var/log/clamav /run/clamav
 ProtectHostname=yes
 ProtectClock=yes
 ProtectKernelLogs=yes
@@ -39,5 +39,9 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE
 
-[Install]
-WantedBy=multi-user.target
+# No [Install] WantedBy: 2026-12-24, boot-enabling this oneshot put
+# a 15-minute signature download on graphical.target's critical path
+# (multi-user.target.wants). The Persistent 6-hour timer (with
+# OnBootSec) is the only trigger; clamav-daemon starts silently at
+# boot once signatures exist, and ExecStartPost starts it after the
+# first successful download.

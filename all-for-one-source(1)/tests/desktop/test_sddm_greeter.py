@@ -132,7 +132,7 @@ class TestSddmGreeter(unittest.TestCase):
         settings = (ROOT / "installer/calamares/settings.conf").read_text()
         self.assertIn("- machineid", settings)
 
-    def test_vmware_graphics_generic_drivers_and_modesetting(self):
+    def test_vmware_graphics_generic_drivers_no_invalid_snippet(self):
         # 2026-12-20: still black-with-cursor in VMware. Generic
         # drivers were present only transitively; pin them explicit.
         # VMware GPU is SVGA3D/vmwgfx, not host AMD/Intel.
@@ -141,9 +141,16 @@ class TestSddmGreeter(unittest.TestCase):
                     "xserver-xorg-video-vesa", "xserver-xorg-video-fbdev",
                     "libgl1-mesa-dri"):
             self.assertIn("\n" + pkg + "\n", pkgs)
-        snippet = (INC / "etc/X11/xorg.conf.d/20-afo-vmwgfx-modesetting.conf").read_text()
-        self.assertIn('MatchDriver "vmwgfx"', snippet)
-        self.assertIn('Driver "modesetting"', snippet)
+        # 2026-12-24 Adrian's install: that snippet's MatchDriver is
+        # invalid in a Device section; Xorg parse-errored, no screens,
+        # greeter never painted. Removing it painted greeter+desktop
+        # (legacy vmware DDX). No AFO xorg snippet may ship.
+        snippet = INC / "etc/X11/xorg.conf.d/20-afo-vmwgfx-modesetting.conf"
+        self.assertFalse(snippet.exists())
+        xorg_d = INC / "etc/X11/xorg.conf.d"
+        if xorg_d.exists():
+            for conf in xorg_d.glob("*.conf"):
+                self.assertNotIn("MatchDriver", conf.read_text(), conf.name)
         conf = (INC / "etc/sddm.conf.d/10-afo.conf").read_text()
         self.assertIn("LIBGL_ALWAYS_SOFTWARE=1", conf)
 
@@ -158,3 +165,41 @@ class TestSddmGreeter(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSettingsNetworkSound(unittest.TestCase):
+    def test_network_and_sound_in_app_real(self):
+        # Adrian 2026-12-24: in-app network settings, no placeholders.
+        qml = (ROOT / "desktop/afo-settings/Main.qml").read_text()
+        self.assertNotIn("In-app network controls are planned", qml)
+        self.assertNotIn("In-app sound controls are planned", qml)
+        for token in ("networkStatus", "networkAction", "wifi-connect",
+                      "forget", "soundStatus", "soundAction"):
+            self.assertIn(token, qml)
+        backend = (ROOT / "desktop/afo-settings/AfoBackend.cpp").read_text()
+        for token in ('"nmcli"', '"pactl"', "IP4.DNS", "IP4.GATEWAY",
+                      "device", "wifi"):
+            self.assertIn(token, backend)
+        inc = (INC / "usr/share/afo/afo-settings/Main.qml").read_text()
+        self.assertEqual(qml, inc)
+
+    def test_owned_files_wired_into_installer(self):
+        cleanup = (INC / "etc/calamares/modules"
+                   / "shellprocess-targetcleanup.conf").read_text()
+        self.assertIn("afo-owned-files --output /var/lib/afo/owned-files.txt",
+                      cleanup)
+
+
+class TestSettingsDetailedCategories(unittest.TestCase):
+    def test_detailed_categories_real(self):
+        qml = (ROOT / "desktop/afo-settings/Main.qml").read_text()
+        backend = (ROOT / "desktop/afo-settings/AfoBackend.cpp").read_text()
+        for key in ("display", "bluetooth", "power", "users", "datetime",
+                    "accessibility", "updates", "security"):
+            self.assertIn(f'"{key}"', qml)
+        for tool in ("kscreen-doctor", "bluetoothctl", "powerprofilesctl",
+                     "upower", "getent", "timedatectl", "localectl",
+                     "kreadconfig6", "kwriteconfig6", "firewall-cmd"):
+            self.assertIn(tool, backend)
+        self.assertIn("systemStatus", qml)
+        self.assertNotIn("Planned", qml)

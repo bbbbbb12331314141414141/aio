@@ -226,5 +226,76 @@ class PermissionsHookFakeRootTests(unittest.TestCase):
                 self.assertIn("/" + rel, result.stderr)
 
 
+
+class TopLevelModeTests(unittest.TestCase):
+    """2026-12-24: shipped "/" 2770 killed dbus (200/CHDIR)."""
+
+    def test_hook_normalizes_top_level(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = PermissionsHookFakeRootTests().make_fake_root(tmp)
+            for rel in ("opt", "tmp", "root", "var/lib/sddm",
+                        "etc/X11/xorg.conf.d"):
+                (fake / rel).mkdir(parents=True, exist_ok=True)
+            (fake / "etc/X11/xorg.conf.d/99-test.conf").write_text("#\n")
+            os.chmod(fake, 0o2770)
+            os.chmod(fake / "opt", 0o2770)
+            os.chmod(fake / "tmp", 0o3777)
+            os.chmod(fake / "root", 0o2700)
+            os.chmod(fake / "etc/X11", 0o770)
+            os.chmod(fake / "etc/X11/xorg.conf.d/99-test.conf", 0o660)
+            result = PermissionsHookFakeRootTests().run_hook(fake)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(mode(fake), 0o755)
+            self.assertEqual(mode(fake / "opt"), 0o755)
+            self.assertEqual(mode(fake / "tmp"), 0o1777)
+            self.assertEqual(mode(fake / "root"), 0o700)
+            self.assertEqual(mode(fake / "var/lib/sddm"), 0o750)
+            self.assertEqual(
+                mode(fake / "etc/X11/xorg.conf.d/99-test.conf"), 0o644)
+
+    def test_source_etc_afo_files_world_readable(self):
+        allow = {"shadow", "gshadow", "sudoers"}
+        for path in (INCLUDES / "etc").rglob("*"):
+            if path.is_file() and not path.is_symlink():
+                if path.name in allow:
+                    continue
+                self.assertTrue(mode(path) & 0o004,
+                                f"{path} not world-readable")
+            if path.is_dir():
+                self.assertEqual(mode(path), 0o755, str(path))
+
+
+    def test_apt_sources_dedup_and_lists_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = PermissionsHookFakeRootTests().make_fake_root(tmp)
+            src_d = fake / "etc/apt/sources.list.d"
+            src_d.mkdir(parents=True, exist_ok=True)
+            (src_d / "debian.sources").write_text(
+                "Types: deb\nSuites: trixie trixie-updates\n")
+            (fake / "etc/apt/sources.list").write_text(
+                "deb http://deb.debian.org/debian/ trixie main\n")
+            lists = fake / "var/lib/apt/lists"
+            (lists / "partial").mkdir(parents=True)
+            os.chmod(fake / "var/lib/apt", 0o2755)
+            os.chmod(lists, 0o2770)
+            result = PermissionsHookFakeRootTests().run_hook(fake)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            sources = (fake / "etc/apt/sources.list").read_text()
+            self.assertNotIn("deb http", sources)
+            self.assertIn("debian.sources", sources)
+            self.assertEqual(mode(lists), 0o755)
+            self.assertEqual(mode(fake / "var/lib/apt"), 0o755)
+            self.assertEqual(mode(lists / "partial"), 0o700)
+            # GitHub must never be an APT source.
+            for f in (fake / "etc/apt").rglob("*"):
+                if f.is_file():
+                    self.assertNotIn("github", f.read_text().lower())
+
+    def test_target_verify_repairs_top_level(self):
+        verify = (INCLUDES / "usr/libexec/afo-target-verify").read_text()
+        self.assertIn('chmod 0755 "${ROOT:-/}"', verify)
+        self.assertIn('chmod 1777 "$ROOT/tmp"', verify)
+        self.assertIn("chown sddm:sddm /var/lib/sddm", verify)
+
 if __name__ == "__main__":
     unittest.main()

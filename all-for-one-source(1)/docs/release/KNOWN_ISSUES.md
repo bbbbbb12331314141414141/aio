@@ -316,3 +316,33 @@ or recovery secrets.
    systemd.unit=multi-user.target; then journalctl -b -u sddm,
    systemctl status dbus sddm, ls -la /etc/machine-id, cat
    /var/log/Xorg.0.log. Boot/install/login of b3c07451 unproven.
+
+   **Update 2026-12-24 (Adrian, ISO 60b8deed): ROOT CAUSE FOUND.**
+   Install completed; first boot stalled after Plymouth quit
+   (FAILED afo-shield-freshclam + power-profiles-daemon, blinking
+   cursor), TTY login bounced instantly. Journal from his install:
+   dbus.service exited status=200/CHDIR as messagebus — shipped
+   image root "/" was drwxrws--- (2770 build-umask leak), so
+   non-root services could not traverse /. In-place chmod 755 /
+   (+/opt 755, /tmp 1777) fixed dbus/TTY. Then Xorg.0.log proved
+   the Dec-20 vmwgfx snippet invalid: MatchDriver is not a valid
+   Device-section keyword; Xorg parse error, no screens. Removing
+   the snippet made greeter paint and desktop paint after login
+   (legacy vmware DDX). Fixes applied across source 2026-12-24:
+   0230 hook + afo-target-verify normalize /, /opt, /tmp, /root,
+   Xorg parents, /var/lib/sddm ownership; vmwgfx snippet removed;
+   freshclam timer-only (OnBootSec=5min, no boot enablement, so it
+   cannot hold graphical.target); Welcome Install button live-only;
+   live display name corrected AIO -> AFO Live User. Rebuilt ISO
+   pending Adrian's VMware retest; do not call first boot fixed
+   until a clean install of the new ISO paints login+desktop
+   without in-place repairs.
+
+APT duplicate sources / _apt lists (2026-12-24): live-build's archives
+stage regenerates /etc/apt/sources.list and recreates
+/var/lib/apt/lists after the chroot hooks run, undoing hook-level
+fixes in the image (installed systems were repaired by
+afo-target-verify). The extracted live-build tool is patched
+(sourcelist.sh: skip duplicate sources.list when canonical
+debian.sources ships; chroot_archives: lists 0755, partial
+0700 _apt) so the image itself is correct in live and installed.

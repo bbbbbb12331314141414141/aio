@@ -33,8 +33,8 @@ tree itself is never modified.
 |---|---|---|
 | Appearance | **Real** | Accent picker (Hero Red / Green / Gold / Blue) and dark/light mode. Both write immediately to the config file and are read back on launch. The accent is applied to the preview strip and its check state; the mode switch changes the window/sidebar background. |
 | Wallpaper | **Real** | Lists the real PNGs in `desktop/afo-brand/wallpapers/` (3 files), lets you pick one, records the choice in the config file, and applies it via `plasma-apply-wallpaperimage` when that tool exists. |
-| Network | **Planned** | No in-app controls yet — no fake toggles. The button opens the real Plasma Network module (`kcmshell6 kcm_networkmanagement`) where available, and says so honestly when it is not. |
-| Sound | **Planned** | Same pattern as Network (`kcmshell6 kcm_pulseaudio`). |
+| Network | Real in-app NetworkManager controls (nmcli): status, devices/IP/DNS/gateway, saved connections connect/disconnect/forget, Wi-Fi scan/connect, networking/Wi-Fi toggles. Plasma module remains as advanced route. |
+| Sound | Real in-app volume/mute via pactl (PipeWire/Pulse), output list. Plasma module remains as advanced route. |
 | About | **Real** | Runs `system/afo-info/afo-info.py --json` through QProcess and shows name, version, architecture, kernel, plus the "Debian maintains system, desktop, and application packages" line. Refresh button re-runs it. |
 
 Header search filters the sidebar categories.

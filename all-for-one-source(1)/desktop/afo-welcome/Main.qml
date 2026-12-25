@@ -29,6 +29,18 @@ Window {
     // qmltestrunner or any plain QML viewer.
     readonly property bool bridgeAvailable: typeof AfoBridge !== "undefined"
     property string statusMessage: ""
+    // Install action only in the live session (Adrian, 2026-12-24:
+    // installed first boot must not show "Install All For One").
+    // Live detection: kernel cmdline carries boot=live (live-boot),
+    // and Calamares config is present only in the live image
+    // (target cleanup removes /etc/calamares on install). Without
+    // the bridge (QML preview) the button stays hidden too.
+    readonly property bool liveSession: {
+        if (!root.bridgeAvailable)
+            return false
+        var cmdline = AfoBridge.readTextFile("/proc/cmdline")
+        return cmdline.indexOf("boot=live") !== -1
+    }
     property bool infoVisible: false
     property var infoRows: []
 
@@ -286,6 +298,7 @@ Window {
                     }
                     AFOButton {
                         objectName: "installButton"
+                        visible: root.liveSession
                         variant: "secondary"
                         text: qsTr("Install All For One")
                         Layout.fillWidth: true

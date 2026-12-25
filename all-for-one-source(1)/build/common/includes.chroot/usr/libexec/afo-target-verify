@@ -42,6 +42,24 @@ warn() { echo "afo-target-verify: $1" >&2; }
 # modes on the installed target. Every step is best-effort repair:
 # a chmod that fails is reported but only the machine-id check in
 # section 3 can fail the install.
+# 2026-12-24: shipped "/" was 2770; dbus as messagebus died
+# 200/CHDIR, TTY/greeter with it. Repair top level on target too.
+chmod 0755 "${ROOT:-/}" && chmod a-s "${ROOT:-/}" 2>/dev/null || true
+[ -d "$ROOT/opt" ] && chmod 0755 "$ROOT/opt" && chmod a-s "$ROOT/opt" 2>/dev/null || true
+[ -d "$ROOT/tmp" ] && chmod 1777 "$ROOT/tmp" && chmod g-s "$ROOT/tmp" 2>/dev/null || true
+[ -d "$ROOT/root" ] && chmod 0700 "$ROOT/root" && chmod a-s "$ROOT/root" 2>/dev/null || true
+for d in etc/X11 etc/X11/xorg.conf.d etc/afo etc/live var var/lib; do
+    [ -d "$ROOT/$d" ] && chmod 0755 "$ROOT/$d" 2>/dev/null || true
+done
+for f in "$ROOT"/etc/X11/xorg.conf.d/*.conf; do
+    [ -e "$f" ] && chmod 0644 "$f" 2>/dev/null || true
+done
+if [ -d "$ROOT/var/lib/sddm" ]; then
+    if [ -z "$ROOT" ]; then
+        chown sddm:sddm /var/lib/sddm 2>/dev/null || true
+    fi
+    chmod 0750 "$ROOT/var/lib/sddm" 2>/dev/null || true
+fi
 chmod 0755 "$ROOT/etc" 2>/dev/null || true
 for f in passwd group hosts hostname os-release machine-id adjtime \
          resolv.conf; do
@@ -68,6 +86,27 @@ rm -f "$ROOT/etc/debian_chroot"
 # A stray /etc/nologin makes pam_nologin refuse every non-root
 # login (TTY and display manager alike).
 rm -f "$ROOT/etc/nologin"
+
+# APT dedup + lists repair (2026-12-24, same as 0230 hook section 12).
+if [ -f "$ROOT/etc/apt/sources.list.d/debian.sources" ]; then
+    printf '%s\n' '# All For One: APT sources live in sources.list.d/debian.sources' \
+        '# (Debian trixie/trixie-updates/trixie-security only).' \
+        > "$ROOT/etc/apt/sources.list" 2>/dev/null || true
+    chmod 0644 "$ROOT/etc/apt/sources.list" \
+               "$ROOT/etc/apt/sources.list.d/debian.sources" 2>/dev/null || true
+fi
+for d in var/lib/apt var/lib/apt/lists; do
+    if [ -d "$ROOT/$d" ]; then
+        chmod 0755 "$ROOT/$d" 2>/dev/null || true
+        chmod a-s "$ROOT/$d" 2>/dev/null || true
+    fi
+done
+if [ -d "$ROOT/var/lib/apt/lists/partial" ]; then
+    if [ -z "$ROOT" ]; then
+        chown _apt:root /var/lib/apt/lists/partial 2>/dev/null || true
+    fi
+    chmod 0700 "$ROOT/var/lib/apt/lists/partial" 2>/dev/null || true
+fi
 
 # --- 2. Regular user account -------------------------------------------------
 found=0

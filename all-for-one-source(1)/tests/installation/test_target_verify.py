@@ -151,10 +151,10 @@ class PackageManifestTest(unittest.TestCase):
         self.assertTrue((ROOT / "build/common/includes.chroot/etc/xdg"
                          / "autostart/afo-welcome.desktop").exists())
 
-    def test_live_user_branded_aio(self):
+    def test_live_user_branded_afo(self):
         conf = (ROOT / "build/common/includes.chroot/etc/live"
                 / "config.conf.d/afo-live-user.conf").read_text()
-        self.assertIn('LIVE_USER_FULLNAME="AIO Live User"', conf)
+        self.assertIn('LIVE_USER_FULLNAME="AFO Live User"', conf)
         self.assertIn('LIVE_USERNAME="user"', conf)
         self.assertIn('LIVE_HOSTNAME="all-for-one"', conf)
         avatar = (ROOT / "build/common/includes.chroot/var/lib"
@@ -196,19 +196,23 @@ class FlathubTest(unittest.TestCase):
 
 
 class ClamavBootTest(unittest.TestCase):
-    def test_clamd_enabled_and_freshclam_at_boot(self):
+    def test_clamd_enabled_freshclam_timer_only(self):
         hook = (ROOT / "build/common/hooks/live"
                 / "0210-afo-security.hook.chroot").read_text()
         enable = hook[hook.index("systemctl enable"):]
         enable = enable[:enable.index("\n\n")]
         for unit in ("clamav-daemon.service",
                      "afo-shield-onaccess.service",
-                     "afo-shield-freshclam.timer",
-                     "afo-shield-freshclam.service"):
+                     "afo-shield-freshclam.timer"):
             self.assertIn(unit, enable)
+        # 2026-12-24: freshclam service not boot-enabled (held
+        # graphical.target behind 15min download).
+        self.assertNotIn("afo-shield-freshclam.service", enable.split("systemctl disable")[0])
+        self.assertIn("systemctl disable afo-shield-freshclam.service", hook)
         fresh = (ROOT / "build/common/includes.chroot/etc/systemd"
                  / "system/afo-shield-freshclam.service").read_text()
-        self.assertIn("WantedBy=multi-user.target", fresh)
+        self.assertNotIn("WantedBy=multi-user.target", fresh)
+        self.assertIn("/run/clamav", fresh)
         self.assertIn("systemctl start clamav-daemon.service", fresh)
         dropin = (ROOT / "build/common/includes.chroot/etc/systemd"
                   / "system/clamav-daemon.service.d"
@@ -232,3 +236,18 @@ class SilentAntivirusTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WelcomeInstallGatingTest(unittest.TestCase):
+    def test_install_button_live_only(self):
+        # Adrian 2026-12-24: installed first boot Welcome must not
+        # show Install All For One; live session keeps it.
+        for rel in ("desktop/afo-welcome/Main.qml",
+                    "build/common/includes.chroot/usr/share/afo/"
+                    "afo-welcome/Main.qml"):
+            qml = (ROOT / rel).read_text()
+            self.assertIn("liveSession", qml, rel)
+            self.assertIn('"/proc/cmdline"', qml, rel)
+            self.assertIn('"boot=live"', qml, rel)
+            btn = qml[qml.index('objectName: "installButton"'):]
+            self.assertIn("visible: root.liveSession", btn[:200], rel)
