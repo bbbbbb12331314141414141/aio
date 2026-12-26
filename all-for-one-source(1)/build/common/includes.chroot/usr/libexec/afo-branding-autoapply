@@ -1,0 +1,23 @@
+#!/bin/sh
+# afo-branding-autoapply — fixed privileged helper for prompt-free
+# AFO branding/code/assets/applications auto-apply (Adrian,
+# 2026-12-26: auto-apply on startup without prompting).
+#
+# polkit action org.allforone.branding-update.autoapply allows this
+# exact path for the active local session (allow_active=yes), so
+# pkexec shows no password prompt. That is safe only because this
+# helper takes NO arguments and always applies from the fixed
+# system config (/etc/afo/branding-update.conf) to the fixed root
+# (/) through afo-branding-update's allowlist/backup/rollback path.
+# Arbitrary updater arguments (--source-dir/--root) can never reach
+# root through here. This file, the updater, its config, its units
+# and polkit policy are all excluded from the update channel
+# itself; they change only with a new image/package.
+# Debian packages remain Debian APT only; nothing fetched is
+# executed by the updater.
+set -eu
+if [ "$#" -ne 0 ]; then
+    echo "afo-branding-autoapply: no arguments accepted" >&2
+    exit 2
+fi
+exec /usr/local/bin/afo-branding-update apply --yes

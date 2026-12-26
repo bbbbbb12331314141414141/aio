@@ -46,11 +46,24 @@ class SecurityRequirementsTests(unittest.TestCase):
             self.assertIn("CapabilityBoundingSet=", s, name)
 
     def test_polkit_least_privilege(self):
+        # auth_admin everywhere, except Adrian's 2026-12-26 branding
+        # auto-apply: allow_active=yes for the fixed helper only.
         tree = ET.parse(INC / "usr/share/polkit-1/actions/org.allforone.policy")
-        defaults = [e.text for e in tree.iter()
-                    if e.tag in ("allow_any", "allow_inactive", "allow_active")]
-        self.assertTrue(defaults)
-        self.assertTrue(all(d.startswith("auth_admin") for d in defaults))
+        yes_grants = []
+        for action in tree.getroot().iter("action"):
+            for e in action.iter():
+                if e.tag in ("allow_any", "allow_inactive",
+                             "allow_active"):
+                    if e.text == "yes":
+                        yes_grants.append((action.get("id"), e.tag))
+                    else:
+                        self.assertTrue(
+                            e.text.startswith("auth_admin"),
+                            (action.get("id"), e.tag, e.text))
+        self.assertEqual(
+            yes_grants,
+            [("org.allforone.branding-update.autoapply",
+              "allow_active")])
 
     def test_sbom_matches_manifest(self):
         manifest = (INC / "usr/share/afo/release/packages.txt").read_text()

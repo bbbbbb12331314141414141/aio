@@ -94,18 +94,50 @@ grep -qF 'source_subdir=all-for-one-source(1)' \
 }
 mkdir -p /var/lib/afo/branding-update
 
-# Prompt-first branding/code/assets auto-check (Adrian, 2026-12-25):
-# enable the systemd USER timer for every user. It notifies with
-# Apply/Dismiss when an update is available and never auto-applies;
-# users can disable auto-check/notifications in AFO Settings.
+# Branding/code/assets/applications auto-update (Adrian,
+# 2026-12-25; startup check + auto-apply 2026-12-26): enable for
+# every user the systemd USER startup service (checked upon
+# graphical login, bounded network wait, skips silently if
+# offline) and the 6h periodic timer (same policy). An available
+# update auto-applies without prompting via the fixed privileged
+# helper /usr/libexec/afo-branding-autoapply (polkit
+# allow_active=yes for that path only) with
+# allowlist/backup/rollback, then a completion notification.
+# Users can opt out in AFO Settings (auto-check/auto-apply/
+# notifications).
 chmod 0644 /etc/systemd/user/afo-branding-check.service \
-    /etc/systemd/user/afo-branding-check.timer
-systemctl --global enable afo-branding-check.timer
+    /etc/systemd/user/afo-branding-check.timer \
+    /etc/systemd/user/afo-branding-startup.service
+systemctl --global enable afo-branding-check.timer \
+    afo-branding-startup.service
 [ -e /etc/systemd/user/timers.target.wants/afo-branding-check.timer ] || {
     echo "0220-afo-maintenance: afo-branding-check.timer not globally enabled" >&2
     exit 1
 }
+[ -e /etc/systemd/user/graphical-session.target.wants/afo-branding-startup.service ] || {
+    echo "0220-afo-maintenance: afo-branding-startup.service not globally enabled" >&2
+    exit 1
+}
+grep -qF 'check-notify --startup' \
+    /etc/systemd/user/afo-branding-startup.service || {
+    echo "0220-afo-maintenance: startup service lacks --startup" >&2
+    exit 1
+}
 grep -qF 'auto_check=yes' /etc/afo/branding-update.conf || {
     echo "0220-afo-maintenance: branding-update.conf lacks auto_check" >&2
+    exit 1
+}
+grep -qF 'auto_apply=yes' /etc/afo/branding-update.conf || {
+    echo "0220-afo-maintenance: branding-update.conf lacks auto_apply" >&2
+    exit 1
+}
+[ -x /usr/libexec/afo-branding-autoapply ] || {
+    echo "0220-afo-maintenance: afo-branding-autoapply helper missing/not executable" >&2
+    exit 1
+}
+chmod 0755 /usr/libexec/afo-branding-autoapply
+grep -qF 'org.allforone.branding-update.autoapply' \
+    /usr/share/polkit-1/actions/org.allforone.policy || {
+    echo "0220-afo-maintenance: polkit autoapply action missing" >&2
     exit 1
 }

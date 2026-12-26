@@ -157,8 +157,14 @@ class PolkitTests(unittest.TestCase):
         daemon = (INC / "usr/share/polkit-1/actions/"
                   "org.allforone.daemon.policy").read_text()
         self.assertEqual(daemon.count(">auth_admin<"), 12)
+        # One deliberate yes: branding auto-apply allow_active
+        # (Adrian, 2026-12-26); daemon policy remains auth_admin only.
+        self.assertIn('id="org.allforone.branding-update.autoapply"',
+                      existing)
+        self.assertEqual(existing.count(">yes<"), 1)
+        self.assertIn("<allow_active>yes</allow_active>", existing)
+        self.assertNotIn(">yes<", daemon)
         for text in (existing, daemon):
-            self.assertNotIn(">yes<", text)
             self.assertNotIn(">auth_self", text)
 
 
@@ -207,6 +213,12 @@ class PrepareAndHookTests(unittest.TestCase):
         rel = "usr/share/polkit-1/actions/org.allforone.policy"
         shutil.copyfile(INC / rel, fake / rel)
         (fake / rel).chmod(0o600)
+        # Auto-apply helper (2026-12-26) is checked by the hook too.
+        rel = "usr/libexec/afo-branding-autoapply"
+        dest = fake / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(INC / rel, dest)
+        dest.chmod(0o755)
         return fake
 
     def run_hook(self, fake):

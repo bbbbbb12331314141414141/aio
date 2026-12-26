@@ -7,6 +7,6 @@
 # and this wiring covers the required set.
 unattended-upgrades
 
-# Desktop notification prompt for branding/code/assets updates
-# (notify-send with Apply/Dismiss actions; Debian-maintained).
+# Desktop notifications for branding/code/assets updates
+# (completion notice after auto-apply; Debian-maintained).
 libnotify-bin

@@ -14,18 +14,26 @@ Lane rules (non-negotiable):
   wallpapers, login/boot theming, AFO-original apps and AFO config.
 - Nothing fetched is ever executed by this tool (no scripts, no hooks).
 - The repository is unsigned. Verification is HTTPS transport, the
-  path allowlist, and explicit user approval before apply -- not
-  cryptographic signing. `check` and `dry-run` are read-only.
-- Prompt-first auto-check (Adrian, 2026-12-25): a systemd user timer
-  runs `check-notify` periodically. It is silent when nothing changed,
-  offline, or disabled, and when branding/code/assets changed it sends
-  a desktop notification with Apply/Dismiss. It NEVER auto-applies:
-  Apply still goes through explicit approval (polkit via pkexec) and
-  the same allowlist/backup/rollback apply path. Users can disable
-  the auto-check and/or the notification in AFO Settings (per-user
-  config ~/.config/afo/branding-update.conf overrides the system
-  defaults in /etc/afo/branding-update.conf). This is how branding,
-  AFO code and assets update in place without a clean ISO install.
+  path allowlist, and Adrian's standing auto-apply policy below --
+  not cryptographic signing. `check` and `dry-run` are read-only.
+- Auto-apply on startup (Adrian, 2026-12-25/26): a systemd user
+  service runs `check-notify --startup` at graphical login, and a
+  user timer repeats it every 6 hours with the same policy. The
+  startup check waits a bounded time for the network to come up
+  and skips silently if still offline. It is silent when nothing
+  changed, offline, or disabled. When branding/code/assets/
+  applications changed it AUTO-APPLIES without prompting, through
+  the fixed no-argument privileged helper
+  /usr/libexec/afo-branding-autoapply (polkit allow_active=yes for
+  that helper only, so no password prompt) and the same
+  allowlist/backup/rollback apply path, then sends a completion
+  notification unless notifications are disabled. Users can opt
+  out in AFO Settings: auto_check=no disables checking entirely,
+  auto_apply=no restores the Apply/Dismiss prompt, notify=no
+  silences notifications (per-user config
+  ~/.config/afo/branding-update.conf overrides the system defaults
+  in /etc/afo/branding-update.conf). This is how branding, AFO
+  code and assets update in place without a clean ISO install.
 """
 
 import argparse
@@ -45,13 +53,20 @@ DEFAULTS = {
     "repo_url": "https://github.com/bbbbbb12331314141414141/aio",
     "branch": "main",
     "source_subdir": "all-for-one-source(1)",
-    # Prompt-first auto-check defaults (Adrian, 2026-12-25). The user
-    # timer checks periodically and notifies; apply always needs the
-    # user's explicit approval. Both can be turned off in Settings.
+    # Auto-apply defaults (Adrian, 2026-12-26): check on startup and
+    # every 6 hours, auto-apply without prompting, notify on
+    # completion. Each can be turned off in Settings (opt-out).
     "auto_check": "yes",
+    "auto_apply": "yes",
     "notify": "yes",
 }
-PREF_KEYS = ("auto_check", "notify")
+PREF_KEYS = ("auto_check", "auto_apply", "notify")
+# Fixed privileged helper for prompt-free auto-apply. It takes no
+# arguments and always runs `afo-branding-update apply --yes` with
+# the system config, so polkit can allow it for the active local
+# session without also allowing arbitrary updater arguments
+# (--source-dir/--root) as root.
+AUTOAPPLY_HELPER = "/usr/libexec/afo-branding-autoapply"
 
 # Destination prefixes (relative to /) this channel may write. Everything
 # else -- in particular etc/apt/ and every Debian-owned path -- is refused.
@@ -112,6 +127,16 @@ DENY_FILES = {
     "etc/systemd/system/afo-daemon.service",
     "usr/share/polkit-1/actions/org.allforone.policy",
     "usr/share/polkit-1/actions/org.allforone.daemon.policy",
+    # Auto-apply trust root (Adrian, 2026-12-26): the channel must
+    # never replace the privileged helper, its own config (repo
+    # source), or the units that trigger it -- otherwise a pushed
+    # change could redirect or escalate the next auto-apply. These
+    # change only with a new image/package.
+    "usr/libexec/afo-branding-autoapply",
+    "etc/afo/branding-update.conf",
+    "etc/systemd/user/afo-branding-startup.service",
+    "etc/systemd/user/afo-branding-check.service",
+    "etc/systemd/user/afo-branding-check.timer",
 }
 
 
@@ -225,6 +250,31 @@ def network_online():
     if not out:
         return True
     return out.startswith("connected")
+
+
+def wait_for_network(timeout_sec=120, interval_sec=5, probe=None,
+                     sleep=None):
+    """Bounded wait for connectivity at startup (Adrian, 2026-12-26).
+
+    Wi-Fi often associates a few seconds after login, so the startup
+    check polls NetworkManager for up to `timeout_sec` instead of
+    skipping on the first offline reading. Returns True as soon as
+    the probe reports online, False if still offline at the deadline
+    (caller then skips silently). Unknown state counts as online
+    (see network_online), so a missing NetworkManager never delays
+    or blocks the check.
+    """
+    probe = probe or network_online
+    sleep = sleep or time.sleep
+    waited = 0
+    while True:
+        if probe():
+            return True
+        if waited >= timeout_sec:
+            return False
+        step = min(interval_sec, timeout_sec - waited)
+        sleep(step)
+        waited += step
 
 
 def validate_config(cfg):
@@ -469,15 +519,53 @@ def notify_prompt(count, notify_cmd="notify-send"):
         if proc.stdout.strip() else ""
 
 
+def notify_done(count, notify_cmd="notify-send"):
+    """Completion notification after a successful auto-apply. No
+    actions, no prompt; failure to notify never fails the update."""
+    try:
+        subprocess.run(
+            [notify_cmd, "--app-name=All For One",
+             "--icon=afo-welcome", "--urgency=normal",
+             "All For One updated",
+             "%d branding/code/asset file(s) updated automatically. "
+             "Debian packages are not affected." % count],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def check_notify(cfg, dest_root, source_dir=None, state_file=None,
-                 notify_cmd="notify-send", apply_cmd=None):
-    """Periodic prompt-first check. Silent on no-change/offline/
-    disabled/dismissed. Returns an exit code."""
+                 notify_cmd="notify-send", apply_cmd=None,
+                 startup=False, network_wait=120, probe=None,
+                 sleep=None):
+    """Startup/periodic auto-apply check (Adrian, 2026-12-26).
+    Silent on no-change/offline/disabled. Returns an exit code.
+
+    startup=True (graphical login): wait up to `network_wait`
+    seconds for the network, then skip silently if still offline.
+    The periodic timer check does not wait but applies the same
+    policy. With auto_apply=yes (default) an available update is
+    applied immediately without prompting, via the fixed
+    privileged helper, and a completion notification is sent
+    unless notify=no. With auto_apply=no the old Apply/Dismiss
+    prompt is used instead. auto_check=no disables everything.
+    """
     state_file = state_file or default_state_file()
     if cfg.get("auto_check", "yes") != "yes":
         return 0
-    if not source_dir and not network_online():
-        return 0
+    if not source_dir:
+        online = (wait_for_network(network_wait, probe=probe,
+                                   sleep=sleep)
+                  if startup else network_online())
+        if not online:
+            if startup:
+                state = load_state(state_file)
+                state["last_skip"] = "offline at startup"
+                state["last_skip_at"] = time.strftime(
+                    "%Y-%m-%dT%H:%M:%S")
+                save_state(state_file, state)
+            return 0
     tmp = None
     try:
         if source_dir:
@@ -500,6 +588,40 @@ def check_notify(cfg, dest_root, source_dir=None, state_file=None,
             return 0
         fingerprint = plan_fingerprint(the_plan, commit)
         save_state(state_file, state)
+        if cfg.get("auto_apply", "yes") == "yes":
+            # Adrian, 2026-12-26: auto-apply without prompting. The
+            # helper is fixed/no-argument; polkit allows it for the
+            # active local session, so no password prompt appears.
+            # Apply re-fetches and re-plans as root through the same
+            # allowlist/backup/rollback path.
+            cmd = apply_cmd or ["pkexec", AUTOAPPLY_HELPER]
+            try:
+                proc = subprocess.run(cmd, timeout=3600)
+                rc = proc.returncode
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                rc = 1
+                state["last_error"] = str(exc)
+            if rc == 0:
+                state["available"] = 0
+                state.pop("dismissed", None)
+                state.pop("last_error", None)
+                state["last_auto_apply"] = time.strftime(
+                    "%Y-%m-%dT%H:%M:%S")
+                state["last_applied_commit"] = commit
+                state["last_applied_files"] = count
+                save_state(state_file, state)
+                if cfg.get("notify", "yes") == "yes":
+                    notify_done(count, notify_cmd)
+            else:
+                # Rollback already happened inside apply_plan; keep
+                # the update marked available and log the failure
+                # for status/journal instead of prompting.
+                state.setdefault("last_error",
+                                 "auto-apply exited %d" % rc)
+                state["last_auto_apply_failed"] = time.strftime(
+                    "%Y-%m-%dT%H:%M:%S")
+                save_state(state_file, state)
+            return rc
         if cfg.get("notify", "yes") != "yes":
             return 0
         if state.get("dismissed") == fingerprint:
@@ -541,6 +663,12 @@ def main(argv=None):
     parser.add_argument("--value", help="preference value yes/no (set-pref)")
     parser.add_argument("--notify-cmd", default="notify-send",
                         help="notification command (testing)")
+    parser.add_argument("--startup", action="store_true",
+                        help="startup/login check: wait briefly for "
+                             "the network, skip silently if offline")
+    parser.add_argument("--network-wait", type=int, default=120,
+                        help="seconds to wait for network with "
+                             "--startup (default 120)")
     parser.add_argument("--root", default="/",
                         help="destination root (default /; for tests)")
     parser.add_argument("--source-dir",
@@ -561,9 +689,14 @@ def main(argv=None):
         if args.mode == "status":
             state = load_state(args.state_file or default_state_file())
             print(json.dumps({
-                "auto_check": cfg["auto_check"], "notify": cfg["notify"],
+                "auto_check": cfg["auto_check"],
+                "auto_apply": cfg.get("auto_apply", "yes"),
+                "notify": cfg["notify"],
                 "repo_url": cfg["repo_url"], "branch": cfg["branch"],
                 "last_check": state.get("last_check"),
+                "last_skip": state.get("last_skip"),
+                "last_auto_apply": state.get("last_auto_apply"),
+                "last_error": state.get("last_error"),
                 "available": state.get("available", 0),
             }, indent=2))
             return 0
@@ -571,7 +704,9 @@ def main(argv=None):
             return check_notify(cfg, Path(args.root),
                                 source_dir=args.source_dir,
                                 state_file=args.state_file,
-                                notify_cmd=args.notify_cmd)
+                                notify_cmd=args.notify_cmd,
+                                startup=args.startup,
+                                network_wait=max(0, args.network_wait))
     except (ValueError, subprocess.CalledProcessError,
             subprocess.TimeoutExpired, OSError) as exc:
         # The periodic check must never spam errors; manual modes

@@ -1,0 +1,24 @@
+# afo-branding-startup.service — startup/login All For One
+# branding/code/assets/applications update check (Adrian,
+# 2026-12-26): checked upon startup, skips silently if offline.
+# Runs as the logged-in user at graphical login so it can send a
+# desktop notification. --startup waits a bounded 120s for the
+# network (Wi-Fi often associates after login), then skips
+# silently if still offline; the 6h timer catches up later.
+# Auto-apply (Adrian, 2026-12-26): an available update applies
+# without prompting via the fixed privileged helper
+# (allowlist/backup/rollback), then a completion notification is
+# sent. Opt out in AFO Settings > Updates (auto-check /
+# auto-apply / notifications).
+[Unit]
+Description=Check for and auto-apply All For One updates at startup
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/afo-branding-update check-notify --startup
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=graphical-session.target

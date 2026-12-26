@@ -134,7 +134,7 @@ class BrandingUpdateTests(unittest.TestCase):
             (self.dest / "usr/share/afo/afo-brand/tokens.json").read_text(),
             "old")
 
-    # --- Prompt-first auto-check (Adrian, 2026-12-25) ---
+    # --- Auto-check (2026-12-25) + auto-apply (2026-12-26) ---
 
     def _fake_notify(self, action):
         script = Path(self.tmp.name) / "fake-notify.sh"
@@ -160,8 +160,9 @@ class BrandingUpdateTests(unittest.TestCase):
         self.assertEqual(json.loads(state.read_text())["available"], 0)
 
     def test_check_notify_changed_dismiss_then_no_renag(self):
+        # Prompt path remains when auto_apply is opted out.
         state = Path(self.tmp.name) / "state.json"
-        rc = M.check_notify(self._cfg(), self.dest,
+        rc = M.check_notify(self._cfg(auto_apply="no"), self.dest,
                             source_dir=str(self.source),
                             state_file=str(state),
                             notify_cmd=self._fake_notify("dismiss"))
@@ -171,7 +172,7 @@ class BrandingUpdateTests(unittest.TestCase):
         self.assertIn("dismissed", saved)
         # Second check with an apply-returning notifier must not apply
         # (same update already dismissed): dest file stays old.
-        M.check_notify(self._cfg(), self.dest,
+        M.check_notify(self._cfg(auto_apply="no"), self.dest,
                        source_dir=str(self.source),
                        state_file=str(state),
                        notify_cmd=self._fake_notify("apply"),
@@ -181,8 +182,13 @@ class BrandingUpdateTests(unittest.TestCase):
             "old")
 
     def test_check_notify_disabled_never_notifies(self):
+        # auto_check=no disables everything; notify=no only silences
+        # notifications in prompt mode (auto_apply=no). With the
+        # default auto_apply=yes, notify=no still auto-applies
+        # silently -- covered by test_auto_apply_notify_off_is_silent.
         state = Path(self.tmp.name) / "state.json"
-        for cfg in (self._cfg(auto_check="no"), self._cfg(notify="no")):
+        for cfg in (self._cfg(auto_check="no"),
+                    self._cfg(notify="no", auto_apply="no")):
             rc = M.check_notify(cfg, self.dest,
                                 source_dir=str(self.source),
                                 state_file=str(state),
@@ -199,7 +205,7 @@ class BrandingUpdateTests(unittest.TestCase):
         apply_script = Path(self.tmp.name) / "fake-apply.sh"
         apply_script.write_text("#!/bin/sh\ntouch %s\n" % marker)
         apply_script.chmod(0o755)
-        rc = M.check_notify(self._cfg(), self.dest,
+        rc = M.check_notify(self._cfg(auto_apply="no"), self.dest,
                             source_dir=str(self.source),
                             state_file=str(state),
                             notify_cmd=self._fake_notify("apply"),
@@ -211,10 +217,12 @@ class BrandingUpdateTests(unittest.TestCase):
         user_conf = Path(self.tmp.name) / "user.conf"
         M.set_pref(str(user_conf), "notify", "no")
         M.set_pref(str(user_conf), "auto_check", "no")
+        M.set_pref(str(user_conf), "auto_apply", "no")
         cfg = M.load_merged_config("/nonexistent/system.conf",
                                    str(user_conf))
         self.assertEqual(cfg["notify"], "no")
         self.assertEqual(cfg["auto_check"], "no")
+        self.assertEqual(cfg["auto_apply"], "no")
         # Repo source cannot be redirected from the user file.
         user_conf.write_text("repo_url=https://github.com/evil/x\n"
                              "notify=no\n")
@@ -227,33 +235,233 @@ class BrandingUpdateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             M.validate_config(self._cfg(auto_check="maybe"))
 
+    # --- Startup check, offline skip (Adrian, 2026-12-26) ---
+
+    def test_wait_for_network_bounded(self):
+        sleeps = []
+        self.assertTrue(M.wait_for_network(
+            120, probe=lambda: True, sleep=sleeps.append))
+        self.assertEqual(sleeps, [])
+        # Comes online after two polls.
+        readings = iter([False, False, True])
+        self.assertTrue(M.wait_for_network(
+            120, interval_sec=5, probe=lambda: next(readings),
+            sleep=sleeps.append))
+        self.assertEqual(sleeps, [5, 5])
+        # Never online: bounded by the timeout, then gives up.
+        sleeps.clear()
+        self.assertFalse(M.wait_for_network(
+            12, interval_sec=5, probe=lambda: False,
+            sleep=sleeps.append))
+        self.assertEqual(sum(sleeps), 12)
+
+    def test_startup_offline_skips_silently(self):
+        state = Path(self.tmp.name) / "state.json"
+        fetched = []
+        orig_fetch = M.fetch
+        M.fetch = lambda cfg, wd: fetched.append(wd)
+        try:
+            rc = M.check_notify(
+                self._cfg(), self.dest, state_file=str(state),
+                notify_cmd=self._fake_notify("apply"),
+                apply_cmd=["/bin/false"], startup=True,
+                network_wait=10, probe=lambda: False,
+                sleep=lambda s: None)
+        finally:
+            M.fetch = orig_fetch
+        self.assertEqual(rc, 0)
+        self.assertEqual(fetched, [])  # skipped before any fetch
+        saved = json.loads(state.read_text())
+        self.assertEqual(saved["last_skip"], "offline at startup")
+        self.assertEqual(
+            (self.dest / "usr/share/afo/afo-brand/tokens.json").read_text(),
+            "old")
+
+    def test_startup_waits_then_notifies_on_change(self):
+        state = Path(self.tmp.name) / "state.json"
+        readings = iter([False, True])  # Wi-Fi associates after login
+        orig_fetch = M.fetch
+        M.fetch = lambda cfg, wd: (self.source, "startupcommit")
+        try:
+            rc = M.check_notify(
+                self._cfg(auto_apply="no"), self.dest,
+                state_file=str(state),
+                notify_cmd=self._fake_notify("dismiss"),
+                startup=True, network_wait=120,
+                probe=lambda: next(readings), sleep=lambda s: None)
+        finally:
+            M.fetch = orig_fetch
+        self.assertEqual(rc, 0)
+        saved = json.loads(state.read_text())
+        self.assertGreater(saved["available"], 0)
+        self.assertIn("dismissed", saved)  # prompted, not auto-applied
+        self.assertEqual(
+            (self.dest / "usr/share/afo/afo-brand/tokens.json").read_text(),
+            "old")
+
+    def test_startup_disabled_never_waits_or_checks(self):
+        state = Path(self.tmp.name) / "state.json"
+        probes = []
+        rc = M.check_notify(
+            self._cfg(auto_check="no"), self.dest,
+            state_file=str(state),
+            notify_cmd=self._fake_notify("apply"),
+            apply_cmd=["/bin/false"], startup=True,
+            probe=lambda: probes.append(1) or True,
+            sleep=lambda s: None)
+        self.assertEqual(rc, 0)
+        self.assertEqual(probes, [])
+
+    def _fake_apply(self, rc=0):
+        marker = Path(self.tmp.name) / "auto-applied"
+        script = Path(self.tmp.name) / "fake-autoapply.sh"
+        script.write_text("#!/bin/sh\ntouch %s\nexit %d\n"
+                          % (marker, rc))
+        script.chmod(0o755)
+        return str(script), marker
+
+    def test_auto_apply_on_startup_without_prompt(self):
+        # Default policy: changed update applies with no Apply/
+        # Dismiss prompt; only a completion notification is sent.
+        state = Path(self.tmp.name) / "state.json"
+        apply_script, marker = self._fake_apply(0)
+        notes = Path(self.tmp.name) / "notes.log"
+        notify = Path(self.tmp.name) / "fake-done-notify.sh"
+        notify.write_text("#!/bin/sh\necho \"$@\" >> %s\n" % notes)
+        notify.chmod(0o755)
+        readings = iter([False, True])  # network comes up after login
+        orig_fetch = M.fetch
+        M.fetch = lambda cfg, wd: (self.source, "autocommit")
+        try:
+            rc = M.check_notify(
+                self._cfg(), self.dest, state_file=str(state),
+                notify_cmd=str(notify), apply_cmd=[apply_script],
+                startup=True, network_wait=120,
+                probe=lambda: next(readings), sleep=lambda s: None)
+        finally:
+            M.fetch = orig_fetch
+        self.assertEqual(rc, 0)
+        self.assertTrue(marker.exists())
+        saved = json.loads(state.read_text())
+        self.assertEqual(saved["available"], 0)
+        self.assertIn("last_auto_apply", saved)
+        self.assertEqual(saved["last_applied_commit"], "autocommit")
+        self.assertNotIn("dismissed", saved)
+        text = notes.read_text()
+        self.assertIn("All For One updated", text)
+        self.assertNotIn("--action", text)  # no prompt actions
+
+    def test_auto_apply_notify_off_is_silent(self):
+        state = Path(self.tmp.name) / "state.json"
+        apply_script, marker = self._fake_apply(0)
+        notes = Path(self.tmp.name) / "notes.log"
+        notify = Path(self.tmp.name) / "fake-done-notify.sh"
+        notify.write_text("#!/bin/sh\necho x >> %s\n" % notes)
+        notify.chmod(0o755)
+        rc = M.check_notify(self._cfg(notify="no"), self.dest,
+                            source_dir=str(self.source),
+                            state_file=str(state),
+                            notify_cmd=str(notify),
+                            apply_cmd=[apply_script])
+        self.assertEqual(rc, 0)
+        self.assertTrue(marker.exists())
+        self.assertFalse(notes.exists())
+
+    def test_auto_apply_failure_logs_and_keeps_available(self):
+        state = Path(self.tmp.name) / "state.json"
+        apply_script, marker = self._fake_apply(3)
+        rc = M.check_notify(self._cfg(), self.dest,
+                            source_dir=str(self.source),
+                            state_file=str(state),
+                            notify_cmd=self._fake_notify("apply"),
+                            apply_cmd=[apply_script])
+        self.assertEqual(rc, 3)
+        saved = json.loads(state.read_text())
+        self.assertGreater(saved["available"], 0)
+        self.assertIn("last_error", saved)
+        self.assertIn("last_auto_apply_failed", saved)
+
+    def test_auto_apply_rollback_restores_on_failure(self):
+        # Real apply path: failure mid-apply rolls back (existing
+        # apply_plan guarantee the auto-apply helper relies on).
+        cfg = self._cfg()
+        plan = M.plan(self.payload, self.dest)
+        blocker = self.dest / "usr/share/wallpapers"
+        blocker.parent.mkdir(parents=True, exist_ok=True)
+        blocker.write_text("block")
+        with self.assertRaises(OSError):
+            M.apply_plan(self.payload, self.dest, plan, "c9", cfg)
+        self.assertEqual(
+            (self.dest / "usr/share/afo/afo-brand/tokens.json").read_text(),
+            "old")
+
+    def test_auto_apply_trust_root_excluded_from_channel(self):
+        for rel in ("usr/libexec/afo-branding-autoapply",
+                    "usr/local/bin/afo-branding-update",
+                    "etc/afo/branding-update.conf",
+                    "etc/systemd/user/afo-branding-startup.service",
+                    "etc/systemd/user/afo-branding-check.service",
+                    "etc/systemd/user/afo-branding-check.timer",
+                    "etc/systemd/system/afo-daemon.service",
+                    "usr/share/polkit-1/actions/org.allforone.policy",
+                    "usr/lib/afo/afo-daemon/afo_daemon.py",
+                    "etc/apt/sources.list.d/evil.sources"):
+            self.assertFalse(M.is_allowlisted(rel), rel)
+        helper = (ROOT / "build/common/includes.chroot/usr/libexec/"
+                  "afo-branding-autoapply")
+        text = helper.read_text()
+        self.assertIn("no arguments accepted", text)
+        self.assertIn("exec /usr/local/bin/afo-branding-update "
+                      "apply --yes", text)
+        self.assertTrue(os.access(helper, os.X_OK))
+        policy = (ROOT / "build/common/includes.chroot/usr/share/"
+                  "polkit-1/actions/org.allforone.policy").read_text()
+        self.assertIn("org.allforone.branding-update.autoapply", policy)
+        self.assertIn("<allow_active>yes</allow_active>", policy)
+        self.assertIn("/usr/libexec/afo-branding-autoapply", policy)
+        # Manual apply action still requires admin auth.
+        self.assertIn("org.allforone.branding-update.apply", policy)
+        self.assertIn("<allow_active>auth_admin_keep</allow_active>",
+                      policy)
+
     def test_user_timer_units_and_hook_wiring(self):
         base = ROOT / "build/common/includes.chroot/etc/systemd/user"
         timer = (base / "afo-branding-check.timer").read_text()
         service = (base / "afo-branding-check.service").read_text()
+        startup = (base / "afo-branding-startup.service").read_text()
         self.assertIn("OnUnitActiveSec=6h", timer)
         self.assertIn("WantedBy=timers.target", timer)
+        # Startup check replaces the old 10-min-after-boot first run.
+        self.assertNotIn("OnBootSec=10min", timer)
         self.assertIn("afo-branding-update check-notify", service)
+        self.assertIn("check-notify --startup", startup)
+        self.assertIn("WantedBy=graphical-session.target", startup)
         hook = (ROOT / "build/common/hooks/live/"
                 "0220-afo-maintenance.hook.chroot").read_text()
-        self.assertIn("systemctl --global enable afo-branding-check.timer",
-                      hook)
+        self.assertIn("afo-branding-check.timer", hook)
+        self.assertIn("afo-branding-startup.service", hook)
+        self.assertIn("graphical-session.target.wants/"
+                      "afo-branding-startup.service", hook)
+        # Trigger units are trust root: excluded from the channel.
+        self.assertFalse(M.is_allowlisted(
+            "etc/systemd/user/afo-branding-startup.service"))
         conf = (ROOT / "build/common/includes.chroot/etc/afo/"
                 "branding-update.conf").read_text()
         self.assertIn("auto_check=yes", conf)
+        self.assertIn("auto_apply=yes", conf)
         self.assertIn("notify=yes", conf)
         pkgs = (ROOT / "build/common/packages/"
                 "afo-maintenance.list.chroot").read_text()
         self.assertIn("libnotify-bin", pkgs)
-        # The checker units themselves are updatable via the channel.
-        self.assertTrue(M.is_allowlisted(
+        self.assertFalse(M.is_allowlisted(
             "etc/systemd/user/afo-branding-check.timer"))
 
     def test_settings_toggles_wired_to_real_backend(self):
         cpp = (ROOT / "desktop/afo-settings/AfoBackend.cpp").read_text()
-        for token in ("branding-autocheck-", "branding-notify-",
+        for token in ("branding-autocheck-", "branding-autoapply-",
+                      "branding-notify-",
                       "branding-check-now", "branding-apply",
-                      "set-pref", "check-notify"):
+                      "set-pref", "check-notify", "auto_apply"):
             self.assertIn(token, cpp)
 
     def test_image_config_records_source(self):

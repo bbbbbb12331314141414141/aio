@@ -487,10 +487,11 @@ QString AfoBackend::systemStatus(const QString &panel) {
         addLines(up, 8);
         actions.append(actionObj("apt-refresh",
                                  "Refresh package lists (admin)"));
-        // AFO branding/code/assets channel (Adrian, 2026-12-25):
-        // prompt-first auto-check with desktop notification; these
-        // toggles write the real per-user preference file through
-        // afo-branding-update set-pref. Nothing auto-applies.
+        // AFO branding/code/assets channel (Adrian, 2026-12-25;
+        // auto-apply 2026-12-26): checked on startup and every
+        // 6 hours, auto-applied without prompting (skips offline);
+        // these toggles write the real per-user preference file
+        // through afo-branding-update set-pref (opt-out).
         const QString branding = runTool("afo-branding-update",
                                          {"status"});
         const QJsonObject bobj = QJsonDocument::fromJson(
@@ -499,11 +500,16 @@ QString AfoBackend::systemStatus(const QString &panel) {
             bobj.value("auto_check").toString("yes") == "yes";
         const bool notify =
             bobj.value("notify").toString("yes") == "yes";
+        const bool autoApply =
+            bobj.value("auto_apply").toString("yes") == "yes";
         lines.append("All For One branding/code/assets updates: "
-                     "checked automatically, you are prompted before "
-                     "anything is applied (no clean ISO reinstall).");
+                     "checked on startup and applied automatically "
+                     "without prompting (skips if offline; no clean "
+                     "ISO reinstall).");
         lines.append(QString("Automatic check: ") +
                      (autoCheck ? "on" : "off"));
+        lines.append(QString("Automatic apply: ") +
+                     (autoApply ? "on" : "off (prompt first)"));
         lines.append(QString("Update notifications: ") +
                      (notify ? "on" : "off"));
         if (!bobj.value("last_check").toString().isEmpty())
@@ -518,6 +524,11 @@ QString AfoBackend::systemStatus(const QString &panel) {
                       : "branding-autocheck-on",
             autoCheck ? "Turn off automatic branding check"
                       : "Turn on automatic branding check"));
+        actions.append(actionObj(
+            autoApply ? "branding-autoapply-off"
+                      : "branding-autoapply-on",
+            autoApply ? "Turn off automatic apply (prompt first)"
+                      : "Turn on automatic apply"));
         actions.append(actionObj(
             notify ? "branding-notify-off" : "branding-notify-on",
             notify ? "Turn off update notifications"
@@ -588,6 +599,10 @@ bool AfoBackend::systemAction(const QString &panel, const QString &action) {
     else if (action.startsWith("branding-autocheck-"))
         runTool("afo-branding-update",
                 {"set-pref", "--key", "auto_check", "--value",
+                 action.endsWith("on") ? "yes" : "no"}, &ok);
+    else if (action.startsWith("branding-autoapply-"))
+        runTool("afo-branding-update",
+                {"set-pref", "--key", "auto_apply", "--value",
                  action.endsWith("on") ? "yes" : "no"}, &ok);
     else if (action.startsWith("branding-notify-"))
         runTool("afo-branding-update",

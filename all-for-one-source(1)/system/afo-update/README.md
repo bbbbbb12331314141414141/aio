@@ -18,10 +18,11 @@ Debian's own upgrade mechanism.
   https://github.com/bbbbbb12331314141414141/aio (branch `main`, source
   subdir `all-for-one-source(1)`, recorded in
   `/etc/afo/branding-update.conf`) and applies them only to an allowlist of
-  AFO-owned paths, with backup/rollback and explicit user approval.
+  AFO-owned paths, with backup/rollback; auto-applies on startup/every 6h
+  without prompting (Adrian, 2026-12-26; opt out in Settings).
   `check`/`dry-run` are read-only; nothing fetched is executed; APT sources
   and Debian packages are never touched. The repo is unsigned — HTTPS +
-  allowlist + approval, not cryptographic signing. See
+  allowlist + standing auto-apply policy, not cryptographic signing. See
   `docs/development/AFO_BRAND_UPDATES.md`.
 - `afo-upgrade-preflight` — read-only pre-flight checks run **before** a
   Debian release upgrade (trixie → forky → future stable). It never performs

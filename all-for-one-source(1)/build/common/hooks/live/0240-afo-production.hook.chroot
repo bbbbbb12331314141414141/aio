@@ -85,17 +85,35 @@ for wants in multi-user.target.wants sockets.target.wants \
     fi
 done
 
-# --- 4. polkit policies: both present, auth_admin only -----------------------
+# --- 4. polkit policies: both present, auth_admin only, with one ------------
+# deliberate exception (Adrian, 2026-12-26): branding auto-apply helper
+# allow_active=yes in org.allforone.policy, exactly once, so startup
+# updates apply without a password prompt. The helper is fixed/
+# no-argument; any other yes/auth_self grant fails the build.
 for policy in org.allforone.policy org.allforone.daemon.policy; do
     path="$ROOT/usr/share/polkit-1/actions/$policy"
     [ -f "$path" ] || fail "/usr/share/polkit-1/actions/$policy missing"
     chmod 0644 "$path"
     grep -qF '>auth_admin' "$path" || \
         fail "$policy has no auth_admin action"
-    if grep -qF '>yes<' "$path" || grep -qF '>auth_self' "$path"; then
-        fail "$policy must not grant yes/auth_self"
+    if grep -qF '>auth_self' "$path"; then
+        fail "$policy must not grant auth_self"
+    fi
+    yes_count=$(grep -oF '>yes<' "$path" | wc -l)
+    if [ "$policy" = "org.allforone.policy" ]; then
+        [ "$yes_count" -eq 1 ] || \
+            fail "$policy must grant yes exactly once (branding auto-apply)"
+        grep -qF 'id="org.allforone.branding-update.autoapply"' "$path" || \
+            fail "$policy lacks branding auto-apply action"
+        grep -qF '<allow_active>yes</allow_active>' "$path" || \
+            fail "$policy auto-apply must be allow_active=yes only"
+    elif [ "$yes_count" -ne 0 ]; then
+        fail "$policy must not grant yes"
     fi
 done
+[ -x "$ROOT/usr/libexec/afo-branding-autoapply" ] || \
+    fail "/usr/libexec/afo-branding-autoapply missing/not executable"
+chmod 0755 "$ROOT/usr/libexec/afo-branding-autoapply"
 grep -qF 'id="org.allforone.daemon.apply-security-updates"' \
     "$ROOT/usr/share/polkit-1/actions/org.allforone.daemon.policy" || \
     fail "daemon policy lacks apply-security-updates action"

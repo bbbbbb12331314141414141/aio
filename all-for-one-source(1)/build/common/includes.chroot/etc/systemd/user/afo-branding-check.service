@@ -1,11 +1,13 @@
-# afo-branding-check.service — prompt-first AFO branding/code/assets
-# update check (Adrian, 2026-12-25). Runs as the logged-in user so it
-# can send a desktop notification. Silent when nothing changed,
-# offline, or disabled in Settings; never auto-applies — Apply from
-# the notification still needs explicit approval (pkexec) and uses
-# the allowlist/backup/rollback path in afo-branding-update.
+# afo-branding-check.service — periodic AFO branding/code/assets
+# update check (Adrian, 2026-12-25; auto-apply 2026-12-26, same
+# policy as startup). Runs as the logged-in user so it can send a
+# desktop notification. Silent when nothing changed, offline, or
+# disabled in Settings; an available update auto-applies without
+# prompting via the fixed privileged helper and the
+# allowlist/backup/rollback path in afo-branding-update, then a
+# completion notification is sent unless disabled.
 [Unit]
-Description=Check for All For One branding/code/assets updates
+Description=Check for and auto-apply All For One branding/code/assets updates
 After=network-online.target graphical-session.target
 
 [Service]

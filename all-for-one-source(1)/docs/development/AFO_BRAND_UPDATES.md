@@ -69,59 +69,83 @@ Guards:
   policy (e.g. `allow_any=yes`) through it would be a
   privilege-escalation path. Those files change only with a new
   image/package, never through the GitHub branding channel.
-- Apply requires explicit approval (`--yes` or typing `yes`), backs up
-  every replaced file under `/var/lib/afo/branding-update/backups/`,
+- Manual apply requires explicit approval (`--yes` or typing `yes`);
+  the startup/periodic auto-apply below is Adrian's standing policy
+  (2026-12-26) and needs no per-update prompt. Either way apply backs
+  up every replaced file under `/var/lib/afo/branding-update/backups/`,
   replaces files atomically, rolls back on failure, and records
   repo/branch/subdir/commit in `/var/lib/afo/branding-update/state.json`.
-- No silent auto-apply, ever. `check`/`dry-run` change nothing.
+- `check`/`dry-run` change nothing.
 
-## Prompt-first auto-check + notification (2026-12-25, Adrian)
+## Auto-apply on startup + notification (2026-12-25/26, Adrian)
 
-Adrian: auto-update branding on a branding change, prompt the user in
-a notification (can be disabled in Settings), same for other assets
-like code, so users do not have to install a clean ISO each update.
+Adrian: auto-update branding on a branding change, same for other
+assets like code/applications, so users do not have to install a
+clean ISO each update; checked upon startup, skips if offline;
+auto-apply without prompting (2026-12-26), disableable in Settings.
 
 Implemented for the next release:
 
+- `afo-branding-startup.service` (systemd **user** service,
+  globally enabled by the 0220 hook, `WantedBy=
+  graphical-session.target`): branding/code/assets/applications
+  are **checked upon startup/login**. `check-notify --startup`
+  waits a bounded 120 s for the network (Wi-Fi often associates
+  after login; NetworkManager state via `nmcli`), then **skips
+  silently if still offline** — the skip is recorded as
+  `last_skip` in the state file and shown by
+  `afo-branding-update status`. Unknown connectivity (no
+  NetworkManager) never blocks the check.
 - `afo-branding-check.timer` (systemd **user** timer, globally
-  enabled by the 0220 hook): first check 10 min after boot/login,
-  then every 6 hours, randomized delay, persistent catch-up.
-- It runs `afo-branding-update check-notify` as the logged-in user:
-  silent when nothing changed, offline (NetworkManager state), or
-  disabled; on a branding/code/assets change it sends a desktop
-  notification (`notify-send`, Debian `libnotify-bin`) with
-  **Apply update / Dismiss** actions.
-- Apply is explicit user consent from the notification, then still
-  requires admin approval via `pkexec afo-branding-update apply
-  --yes`, reusing the allowlist/backup/rollback path. Dismiss is
-  remembered per update (commit/fingerprint in
-  `~/.local/state/afo/branding-update.json`) so it does not nag
-  again for the same update; a newer update prompts again.
-- Settings: AFO Settings > Updates shows auto-check/notification
-  state, last check, and available count (real `afo-branding-update
-  status`), with toggles that write the per-user preference file
-  `~/.config/afo/branding-update.conf` (`auto_check`, `notify`)
-  through `afo-branding-update set-pref`, plus Check now / Apply.
-  System defaults in `/etc/afo/branding-update.conf` are
-  `auto_check=yes`, `notify=yes`; the repo source stays
-  system-controlled (user config cannot redirect it).
+  enabled by the 0220 hook): repeats the check every 6 hours with
+  the **same auto-apply policy** (consistency; long sessions and
+  offline-at-login boots still get updated), randomized delay,
+  persistent catch-up.
+- Both run `afo-branding-update check-notify` as the logged-in
+  user: silent when nothing changed, offline, or disabled. On a
+  change the update **auto-applies without prompting** through
+  the fixed, no-argument privileged helper
+  `/usr/libexec/afo-branding-autoapply` (polkit action
+  `org.allforone.branding-update.autoapply`, `allow_active=yes`
+  for that exact path only, so no password prompt; inactive/any
+  sessions still need `auth_admin`). The helper always runs
+  `afo-branding-update apply --yes` with the system config, so
+  arbitrary updater arguments (`--source-dir`/`--root`) can never
+  reach root through it. Apply reuses the
+  allowlist/backup/rollback path; failure rolls back, is logged
+  in state (`last_error`, `last_auto_apply_failed`) and the
+  journal, and the update stays marked available.
+- After a successful auto-apply a completion notification
+  ("All For One updated") is sent unless notifications are
+  disabled. No approval prompt is shown.
+- Opt out in AFO Settings > Updates (real
+  `afo-branding-update status`/`set-pref`, per-user
+  `~/.config/afo/branding-update.conf`): `auto_check=no` disables
+  checking entirely, `auto_apply=no` restores the Apply/Dismiss
+  prompt (dismiss remembered per update), `notify=no` silences
+  notifications (auto-apply still happens silently). System
+  defaults in `/etc/afo/branding-update.conf` are
+  `auto_check=yes`, `auto_apply=yes`, `notify=yes`; the repo
+  source stays system-controlled (user config cannot redirect it).
 - Coverage is the existing allowlist: branding, themes, wallpapers,
   login/boot theming, AFO apps and their code (`/usr/share/afo/`,
-  `/usr/lib/afo/` launchers, `afo-*` tools/units/desktop files,
-  AFO config). Debian packages remain Debian APT only. The updater
-  still never updates itself, the daemon, or polkit policy through
-  this channel; those change only with a new image/package.
-- Honest limits: notification/apply not yet exercised live in a
-  Plasma session on the image; ARM64 launcher binaries still skip
-  on non-amd64 (rebuild from source there).
+  `/usr/lib/afo/` launchers, `afo-*` tools/desktop files, AFO
+  config). Debian packages remain Debian APT only. Trust root is
+  excluded from the channel: the updater itself, the auto-apply
+  helper, its config, its trigger units, the daemon, and polkit
+  policy change only with a new image/package.
+- Honest limits: startup auto-apply/notification not yet
+  exercised live in a Plasma session on the image; ARM64 launcher
+  binaries still skip on non-amd64 (rebuild from source there).
 
 ## Verification limits (honest)
 
 The repository is **unsigned**. Verification is HTTPS transport + the path
-allowlist + explicit user approval — not cryptographic signing, not
-checksums from a trusted key. Anyone who can push to that repo can change
-AFO branding/apps on systems whose users approve an apply. Signing remains
-future work if Adrian wants it.
+allowlist + Adrian's standing auto-apply policy — not cryptographic
+signing, not checksums from a trusted key. Anyone who can push to that
+repo can change AFO branding/apps on systems with auto-apply enabled
+(the default), within the allowlist and outside the excluded trust
+root. Signing remains future work if Adrian wants it.
 
 ## Related docs
 
