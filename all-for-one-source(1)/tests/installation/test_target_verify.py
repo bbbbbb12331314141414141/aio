@@ -64,6 +64,15 @@ class TargetVerifyTest(unittest.TestCase):
         (r / "etc/sudoers").write_text("root ALL=(ALL) ALL\n")
         os.chmod(r / "etc/sudoers", 0o660)
         (r / "etc/debian_chroot").write_text("afo\n")
+        # Login path fixture (2026-12-25 greeter-paints-login-fails
+        # audit): default session file with runnable Exec, shells.
+        (r / "usr/share/xsessions").mkdir(parents=True)
+        (r / "usr/share/xsessions/plasmax11.desktop").write_text(
+            "[Desktop Entry]\nExec=/usr/bin/startplasma-x11\n")
+        (r / "usr/bin").mkdir(parents=True)
+        (r / "usr/bin/startplasma-x11").write_text("#!/bin/sh\n")
+        os.chmod(r / "usr/bin/startplasma-x11", 0o755)
+        (r / "etc/shells").write_text("/bin/bash\n/usr/sbin/nologin\n")
         return r
 
     def run_verify(self, r):
@@ -236,6 +245,51 @@ class SilentAntivirusTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LoginFailureAuditTest(TargetVerifyTest):
+    """2026-12-25: greeter paints but login fails — each mode."""
+
+    def test_missing_session_file_fails_loudly(self):
+        r = self.make_target()
+        (r / "usr/share/xsessions/plasmax11.desktop").unlink()
+        p = self.run_verify(r)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("plasmax11 session file missing", p.stderr)
+
+    def test_stale_remembered_session_reset(self):
+        r = self.make_target()
+        (r / "var/lib/sddm").mkdir(parents=True)
+        (r / "var/lib/sddm/state.conf").write_text(
+            "[Last]\nSession=plasmawayland-gone\n")
+        p = self.run_verify(r)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("Session=plasmax11",
+                      (r / "var/lib/sddm/state.conf").read_text())
+
+    def test_live_autologin_stripped_when_user_removed(self):
+        r = self.make_target()
+        (r / "etc/sddm.conf.d").mkdir()
+        (r / "etc/sddm.conf.d/10-afo.conf").write_text(
+            "[Autologin]\nUser=user\nSession=plasmax11\n")
+        p = self.run_verify(r)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("User=user",
+                         (r / "etc/sddm.conf.d/10-afo.conf").read_text())
+
+    def test_expired_account_and_keyboard_mode(self):
+        r = self.make_target()
+        shadow = (r / "etc/shadow").read_text().replace(
+            "adrian:$y$j9T$hash:20798:0:99999:7:::",
+            "adrian:$y$j9T$hash:20798:0:99999:7::1:")
+        (r / "etc/shadow").write_text(shadow)
+        (r / "etc/default").mkdir()
+        (r / "etc/default/keyboard").write_text('XKBLAYOUT="us"\n')
+        os.chmod(r / "etc/default/keyboard", 0o660)
+        p = self.run_verify(r)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("account expired", p.stderr)
+        self.assertEqual(mode(r / "etc/default/keyboard"), 0o644)
 
 
 class WelcomeInstallGatingTest(unittest.TestCase):

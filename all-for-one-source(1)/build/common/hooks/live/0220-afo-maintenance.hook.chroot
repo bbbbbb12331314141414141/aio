@@ -93,3 +93,19 @@ grep -qF 'source_subdir=all-for-one-source(1)' \
     exit 1
 }
 mkdir -p /var/lib/afo/branding-update
+
+# Prompt-first branding/code/assets auto-check (Adrian, 2026-12-25):
+# enable the systemd USER timer for every user. It notifies with
+# Apply/Dismiss when an update is available and never auto-applies;
+# users can disable auto-check/notifications in AFO Settings.
+chmod 0644 /etc/systemd/user/afo-branding-check.service \
+    /etc/systemd/user/afo-branding-check.timer
+systemctl --global enable afo-branding-check.timer
+[ -e /etc/systemd/user/timers.target.wants/afo-branding-check.timer ] || {
+    echo "0220-afo-maintenance: afo-branding-check.timer not globally enabled" >&2
+    exit 1
+}
+grep -qF 'auto_check=yes' /etc/afo/branding-update.conf || {
+    echo "0220-afo-maintenance: branding-update.conf lacks auto_check" >&2
+    exit 1
+}

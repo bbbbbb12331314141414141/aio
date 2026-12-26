@@ -1,0 +1,16 @@
+# afo-branding-check.timer — check for AFO branding/code/assets
+# updates shortly after login, then every 6 hours. Persistent so a
+# missed check is caught up; randomized delay spreads GitHub load.
+# Disable in AFO Settings > Updates (auto-check / notifications).
+[Unit]
+Description=Periodic All For One branding/code/assets update check
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=6h
+RandomizedDelaySec=30min
+Persistent=true
+Unit=afo-branding-check.service
+
+[Install]
+WantedBy=timers.target

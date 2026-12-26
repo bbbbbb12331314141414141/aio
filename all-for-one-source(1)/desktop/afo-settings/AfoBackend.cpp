@@ -487,6 +487,46 @@ QString AfoBackend::systemStatus(const QString &panel) {
         addLines(up, 8);
         actions.append(actionObj("apt-refresh",
                                  "Refresh package lists (admin)"));
+        // AFO branding/code/assets channel (Adrian, 2026-12-25):
+        // prompt-first auto-check with desktop notification; these
+        // toggles write the real per-user preference file through
+        // afo-branding-update set-pref. Nothing auto-applies.
+        const QString branding = runTool("afo-branding-update",
+                                         {"status"});
+        const QJsonObject bobj = QJsonDocument::fromJson(
+            branding.toUtf8()).object();
+        const bool autoCheck =
+            bobj.value("auto_check").toString("yes") == "yes";
+        const bool notify =
+            bobj.value("notify").toString("yes") == "yes";
+        lines.append("All For One branding/code/assets updates: "
+                     "checked automatically, you are prompted before "
+                     "anything is applied (no clean ISO reinstall).");
+        lines.append(QString("Automatic check: ") +
+                     (autoCheck ? "on" : "off"));
+        lines.append(QString("Update notifications: ") +
+                     (notify ? "on" : "off"));
+        if (!bobj.value("last_check").toString().isEmpty())
+            lines.append("Last branding check: " +
+                         bobj.value("last_check").toString());
+        const int available = bobj.value("available").toInt(0);
+        if (available > 0)
+            lines.append(QString::number(available) +
+                         " branding/code/asset file(s) ready to apply.");
+        actions.append(actionObj(
+            autoCheck ? "branding-autocheck-off"
+                      : "branding-autocheck-on",
+            autoCheck ? "Turn off automatic branding check"
+                      : "Turn on automatic branding check"));
+        actions.append(actionObj(
+            notify ? "branding-notify-off" : "branding-notify-on",
+            notify ? "Turn off update notifications"
+                   : "Turn on update notifications"));
+        actions.append(actionObj("branding-check-now",
+                                 "Check for branding updates now"));
+        if (available > 0)
+            actions.append(actionObj("branding-apply",
+                                     "Apply branding update (admin)"));
     } else if (panel == "security") {
         root["title"] = "Security && Firewall";
         lines.append("Firewall: " +
@@ -545,6 +585,20 @@ bool AfoBackend::systemAction(const QString &panel, const QString &action) {
                  action.endsWith("on") ? "true" : "false"}, &ok);
     else if (action == "apt-refresh")
         runTool("pkexec", {"apt-get", "update"}, &ok);
+    else if (action.startsWith("branding-autocheck-"))
+        runTool("afo-branding-update",
+                {"set-pref", "--key", "auto_check", "--value",
+                 action.endsWith("on") ? "yes" : "no"}, &ok);
+    else if (action.startsWith("branding-notify-"))
+        runTool("afo-branding-update",
+                {"set-pref", "--key", "notify", "--value",
+                 action.endsWith("on") ? "yes" : "no"}, &ok);
+    else if (action == "branding-check-now")
+        return QProcess::startDetached(
+            "afo-branding-update", {"check-notify"});
+    else if (action == "branding-apply")
+        runTool("pkexec",
+                {"afo-branding-update", "apply", "--yes"}, &ok);
     else { setError("Unknown settings action: " + action); return false; }
     return ok;
 }

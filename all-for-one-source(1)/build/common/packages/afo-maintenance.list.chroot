@@ -6,3 +6,7 @@
 # are deliberately NOT added here: they were recorded as proposed only,
 # and this wiring covers the required set.
 unattended-upgrades
+
+# Desktop notification prompt for branding/code/assets updates
+# (notify-send with Apply/Dismiss actions; Debian-maintained).
+libnotify-bin

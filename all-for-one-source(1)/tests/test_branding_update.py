@@ -134,6 +134,128 @@ class BrandingUpdateTests(unittest.TestCase):
             (self.dest / "usr/share/afo/afo-brand/tokens.json").read_text(),
             "old")
 
+    # --- Prompt-first auto-check (Adrian, 2026-12-25) ---
+
+    def _fake_notify(self, action):
+        script = Path(self.tmp.name) / "fake-notify.sh"
+        script.write_text("#!/bin/sh\necho %s\n" % action)
+        script.chmod(0o755)
+        return str(script)
+
+    def _cfg(self, **kw):
+        cfg = M.validate_config(M.parse_config(""))
+        cfg.update(kw)
+        return cfg
+
+    def test_check_notify_no_change_is_silent(self):
+        # Make dest identical to payload allowlisted files.
+        M.apply_plan(self.payload, self.dest,
+                     M.plan(self.payload, self.dest), "c1", self._cfg())
+        state = Path(self.tmp.name) / "state.json"
+        rc = M.check_notify(self._cfg(), self.dest,
+                            source_dir=str(self.source),
+                            state_file=str(state),
+                            notify_cmd=self._fake_notify("apply"))
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(state.read_text())["available"], 0)
+
+    def test_check_notify_changed_dismiss_then_no_renag(self):
+        state = Path(self.tmp.name) / "state.json"
+        rc = M.check_notify(self._cfg(), self.dest,
+                            source_dir=str(self.source),
+                            state_file=str(state),
+                            notify_cmd=self._fake_notify("dismiss"))
+        self.assertEqual(rc, 0)
+        saved = json.loads(state.read_text())
+        self.assertGreater(saved["available"], 0)
+        self.assertIn("dismissed", saved)
+        # Second check with an apply-returning notifier must not apply
+        # (same update already dismissed): dest file stays old.
+        M.check_notify(self._cfg(), self.dest,
+                       source_dir=str(self.source),
+                       state_file=str(state),
+                       notify_cmd=self._fake_notify("apply"),
+                       apply_cmd=["/bin/true"])
+        self.assertEqual(
+            (self.dest / "usr/share/afo/afo-brand/tokens.json").read_text(),
+            "old")
+
+    def test_check_notify_disabled_never_notifies(self):
+        state = Path(self.tmp.name) / "state.json"
+        for cfg in (self._cfg(auto_check="no"), self._cfg(notify="no")):
+            rc = M.check_notify(cfg, self.dest,
+                                source_dir=str(self.source),
+                                state_file=str(state),
+                                notify_cmd=self._fake_notify("apply"),
+                                apply_cmd=["/bin/false"])
+            self.assertEqual(rc, 0)
+        self.assertEqual(
+            (self.dest / "usr/share/afo/afo-brand/tokens.json").read_text(),
+            "old")
+
+    def test_check_notify_apply_uses_apply_cmd_only_on_consent(self):
+        state = Path(self.tmp.name) / "state.json"
+        marker = Path(self.tmp.name) / "applied"
+        apply_script = Path(self.tmp.name) / "fake-apply.sh"
+        apply_script.write_text("#!/bin/sh\ntouch %s\n" % marker)
+        apply_script.chmod(0o755)
+        rc = M.check_notify(self._cfg(), self.dest,
+                            source_dir=str(self.source),
+                            state_file=str(state),
+                            notify_cmd=self._fake_notify("apply"),
+                            apply_cmd=[str(apply_script)])
+        self.assertEqual(rc, 0)
+        self.assertTrue(marker.exists())
+
+    def test_user_prefs_override_and_set_pref(self):
+        user_conf = Path(self.tmp.name) / "user.conf"
+        M.set_pref(str(user_conf), "notify", "no")
+        M.set_pref(str(user_conf), "auto_check", "no")
+        cfg = M.load_merged_config("/nonexistent/system.conf",
+                                   str(user_conf))
+        self.assertEqual(cfg["notify"], "no")
+        self.assertEqual(cfg["auto_check"], "no")
+        # Repo source cannot be redirected from the user file.
+        user_conf.write_text("repo_url=https://github.com/evil/x\n"
+                             "notify=no\n")
+        cfg = M.load_merged_config("/nonexistent/system.conf",
+                                   str(user_conf))
+        self.assertEqual(cfg["repo_url"],
+                         "https://github.com/bbbbbb12331314141414141/aio")
+        with self.assertRaises(ValueError):
+            M.set_pref(str(user_conf), "repo_url", "yes")
+        with self.assertRaises(ValueError):
+            M.validate_config(self._cfg(auto_check="maybe"))
+
+    def test_user_timer_units_and_hook_wiring(self):
+        base = ROOT / "build/common/includes.chroot/etc/systemd/user"
+        timer = (base / "afo-branding-check.timer").read_text()
+        service = (base / "afo-branding-check.service").read_text()
+        self.assertIn("OnUnitActiveSec=6h", timer)
+        self.assertIn("WantedBy=timers.target", timer)
+        self.assertIn("afo-branding-update check-notify", service)
+        hook = (ROOT / "build/common/hooks/live/"
+                "0220-afo-maintenance.hook.chroot").read_text()
+        self.assertIn("systemctl --global enable afo-branding-check.timer",
+                      hook)
+        conf = (ROOT / "build/common/includes.chroot/etc/afo/"
+                "branding-update.conf").read_text()
+        self.assertIn("auto_check=yes", conf)
+        self.assertIn("notify=yes", conf)
+        pkgs = (ROOT / "build/common/packages/"
+                "afo-maintenance.list.chroot").read_text()
+        self.assertIn("libnotify-bin", pkgs)
+        # The checker units themselves are updatable via the channel.
+        self.assertTrue(M.is_allowlisted(
+            "etc/systemd/user/afo-branding-check.timer"))
+
+    def test_settings_toggles_wired_to_real_backend(self):
+        cpp = (ROOT / "desktop/afo-settings/AfoBackend.cpp").read_text()
+        for token in ("branding-autocheck-", "branding-notify-",
+                      "branding-check-now", "branding-apply",
+                      "set-pref", "check-notify"):
+            self.assertIn(token, cpp)
+
     def test_image_config_records_source(self):
         conf = (ROOT / "build/common/includes.chroot/etc/afo/"
                 "branding-update.conf").read_text()

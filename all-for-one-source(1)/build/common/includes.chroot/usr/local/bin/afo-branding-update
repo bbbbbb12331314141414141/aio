@@ -16,6 +16,16 @@ Lane rules (non-negotiable):
 - The repository is unsigned. Verification is HTTPS transport, the
   path allowlist, and explicit user approval before apply -- not
   cryptographic signing. `check` and `dry-run` are read-only.
+- Prompt-first auto-check (Adrian, 2026-12-25): a systemd user timer
+  runs `check-notify` periodically. It is silent when nothing changed,
+  offline, or disabled, and when branding/code/assets changed it sends
+  a desktop notification with Apply/Dismiss. It NEVER auto-applies:
+  Apply still goes through explicit approval (polkit via pkexec) and
+  the same allowlist/backup/rollback apply path. Users can disable
+  the auto-check and/or the notification in AFO Settings (per-user
+  config ~/.config/afo/branding-update.conf overrides the system
+  defaults in /etc/afo/branding-update.conf). This is how branding,
+  AFO code and assets update in place without a clean ISO install.
 """
 
 import argparse
@@ -35,7 +45,13 @@ DEFAULTS = {
     "repo_url": "https://github.com/bbbbbb12331314141414141/aio",
     "branch": "main",
     "source_subdir": "all-for-one-source(1)",
+    # Prompt-first auto-check defaults (Adrian, 2026-12-25). The user
+    # timer checks periodically and notifies; apply always needs the
+    # user's explicit approval. Both can be turned off in Settings.
+    "auto_check": "yes",
+    "notify": "yes",
 }
+PREF_KEYS = ("auto_check", "notify")
 
 # Destination prefixes (relative to /) this channel may write. Everything
 # else -- in particular etc/apt/ and every Debian-owned path -- is refused.
@@ -56,6 +72,8 @@ ALLOW_PREFIXES = (
     "etc/xdg/autostart/afo-",
     "etc/default/grub.d/afo-",
     "etc/systemd/system/afo-",
+    "etc/systemd/user/afo-",
+    "etc/systemd/user/timers.target.wants/afo-",
     "etc/calamares/branding/afo/",
     "etc/afo/",
     "usr/local/bin/afo-",
@@ -117,6 +135,98 @@ def load_config(path):
     return dict(DEFAULTS)
 
 
+def default_user_config():
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return str(Path(base) / "afo" / "branding-update.conf")
+
+
+def default_state_file():
+    base = (os.environ.get("XDG_STATE_HOME")
+            or str(Path.home() / ".local" / "state"))
+    return str(Path(base) / "afo" / "branding-update.json")
+
+
+def load_merged_config(system_path, user_path=None):
+    """System defaults, overridden by the per-user preference file.
+
+    Only PREF_KEYS may be overridden per user; the repo source stays
+    system-controlled so a user config cannot redirect the channel.
+    """
+    cfg = load_config(system_path)
+    user_path = user_path or default_user_config()
+    p = Path(user_path)
+    if p.is_file():
+        user = parse_config(p.read_text(encoding="utf-8", errors="replace"))
+        # parse_config fills defaults; only honour keys actually present.
+        present = set()
+        for line in p.read_text(encoding="utf-8",
+                                errors="replace").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                present.add(line.split("=", 1)[0].strip())
+        for key in PREF_KEYS:
+            if key in present:
+                cfg[key] = user[key]
+    return cfg
+
+
+def set_pref(user_path, key, value):
+    """Write one preference to the per-user config (Settings toggle)."""
+    if key not in PREF_KEYS:
+        raise ValueError("unknown preference: %r" % key)
+    value = value.strip().lower()
+    if value not in ("yes", "no"):
+        raise ValueError("preference value must be yes or no: %r" % value)
+    p = Path(user_path)
+    lines = []
+    if p.is_file():
+        lines = [l for l in p.read_text(encoding="utf-8",
+                                        errors="replace").splitlines()
+                 if not l.strip().startswith(key + "=")]
+    lines.append("%s=%s" % (key, value))
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return value
+
+
+def load_state(path):
+    p = Path(path)
+    if p.is_file():
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            return {}
+    return {}
+
+
+def save_state(path, state):
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+
+
+def plan_fingerprint(the_plan, commit):
+    if commit:
+        return commit
+    names = sorted(the_plan["changed"] + the_plan["new"])
+    return hashlib.sha256("\n".join(names).encode()).hexdigest()
+
+
+def network_online():
+    """Best-effort connectivity check; unknown counts as online so a
+    missing NetworkManager never blocks a manual check."""
+    try:
+        out = subprocess.run(
+            ["nmcli", "-t", "-f", "STATE", "general"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+    if not out:
+        return True
+    return out.startswith("connected")
+
+
 def validate_config(cfg):
     url = cfg["repo_url"]
     if not url.startswith("https://github.com/"):
@@ -126,6 +236,9 @@ def validate_config(cfg):
     sub = PurePosixPath(cfg["source_subdir"])
     if sub.is_absolute() or ".." in sub.parts:
         raise ValueError("invalid source_subdir: %r" % cfg["source_subdir"])
+    for key in PREF_KEYS:
+        if cfg.get(key, "yes") not in ("yes", "no"):
+            raise ValueError("%s must be yes or no: %r" % (key, cfg.get(key)))
     return cfg
 
 
@@ -335,12 +448,99 @@ def report(cfg, commit, the_plan, verbose=False):
           "this channel touches AFO-owned paths only.")
 
 
+def notify_prompt(count, notify_cmd="notify-send"):
+    """Desktop notification with Apply/Dismiss. Returns the chosen
+    action name, or '' if dismissed/expired/unavailable. Never applies
+    anything itself."""
+    try:
+        proc = subprocess.run(
+            [notify_cmd, "--app-name=All For One",
+             "--icon=afo-welcome", "--urgency=normal",
+             "--action=apply=Apply update",
+             "--action=dismiss=Dismiss",
+             "All For One update available",
+             "%d branding/code/asset file(s) changed. Apply now? "
+             "Debian packages are not affected." % count],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, timeout=3600)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return proc.stdout.strip().splitlines()[-1].strip() \
+        if proc.stdout.strip() else ""
+
+
+def check_notify(cfg, dest_root, source_dir=None, state_file=None,
+                 notify_cmd="notify-send", apply_cmd=None):
+    """Periodic prompt-first check. Silent on no-change/offline/
+    disabled/dismissed. Returns an exit code."""
+    state_file = state_file or default_state_file()
+    if cfg.get("auto_check", "yes") != "yes":
+        return 0
+    if not source_dir and not network_online():
+        return 0
+    tmp = None
+    try:
+        if source_dir:
+            source, commit = Path(source_dir), None
+        else:
+            tmp = tempfile.mkdtemp(prefix="afo-branding-")
+            source, commit = fetch(cfg, tmp)
+        payload = source / "build/common/includes.chroot"
+        the_plan = plan(payload, dest_root)
+        count = len(the_plan["changed"]) + len(the_plan["new"])
+        state = load_state(state_file)
+        state.update({
+            "last_check": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "last_commit": commit,
+            "available": count,
+        })
+        if count == 0:
+            state.pop("dismissed", None)
+            save_state(state_file, state)
+            return 0
+        fingerprint = plan_fingerprint(the_plan, commit)
+        save_state(state_file, state)
+        if cfg.get("notify", "yes") != "yes":
+            return 0
+        if state.get("dismissed") == fingerprint:
+            return 0
+        action = notify_prompt(count, notify_cmd)
+        if action == "apply":
+            # Explicit user consent from the notification; the apply
+            # itself still requires admin approval via pkexec and
+            # reuses the allowlist/backup/rollback path.
+            cmd = apply_cmd or ["pkexec", os.path.abspath(__file__),
+                                "apply", "--yes"]
+            proc = subprocess.run(cmd, timeout=3600)
+            if proc.returncode == 0:
+                state["available"] = 0
+                state.pop("dismissed", None)
+                save_state(state_file, state)
+            return proc.returncode
+        # Dismissed or expired: do not nag again for this update.
+        state["dismissed"] = fingerprint
+        save_state(state_file, state)
+        return 0
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Update AFO branding/assets/AFO apps from GitHub "
                     "(Debian packages stay on Debian APT).")
-    parser.add_argument("mode", choices=["check", "dry-run", "apply"])
+    parser.add_argument("mode", choices=["check", "dry-run", "apply",
+                                         "check-notify", "status",
+                                         "set-pref"])
     parser.add_argument("--config", default=DEFAULT_CONFIG)
+    parser.add_argument("--user-config", default=None,
+                        help="per-user preference file (Settings toggles)")
+    parser.add_argument("--state-file", default=None)
+    parser.add_argument("--key", help="preference key (set-pref)")
+    parser.add_argument("--value", help="preference value yes/no (set-pref)")
+    parser.add_argument("--notify-cmd", default="notify-send",
+                        help="notification command (testing)")
     parser.add_argument("--root", default="/",
                         help="destination root (default /; for tests)")
     parser.add_argument("--source-dir",
@@ -351,7 +551,37 @@ def main(argv=None):
                         help="explicit approval to apply (apply mode)")
     args = parser.parse_args(argv)
 
-    cfg = validate_config(load_config(args.config))
+    user_config = args.user_config or default_user_config()
+    try:
+        if args.mode == "set-pref":
+            value = set_pref(user_config, args.key or "", args.value or "")
+            print("%s=%s" % (args.key, value))
+            return 0
+        cfg = validate_config(load_merged_config(args.config, user_config))
+        if args.mode == "status":
+            state = load_state(args.state_file or default_state_file())
+            print(json.dumps({
+                "auto_check": cfg["auto_check"], "notify": cfg["notify"],
+                "repo_url": cfg["repo_url"], "branch": cfg["branch"],
+                "last_check": state.get("last_check"),
+                "available": state.get("available", 0),
+            }, indent=2))
+            return 0
+        if args.mode == "check-notify":
+            return check_notify(cfg, Path(args.root),
+                                source_dir=args.source_dir,
+                                state_file=args.state_file,
+                                notify_cmd=args.notify_cmd)
+    except (ValueError, subprocess.CalledProcessError,
+            subprocess.TimeoutExpired, OSError) as exc:
+        # The periodic check must never spam errors; manual modes
+        # report through the normal path below.
+        if args.mode == "check-notify":
+            print("afo-branding-update check-notify: %s" % exc,
+                  file=sys.stderr)
+            return 0
+        print("afo-branding-update: %s" % exc, file=sys.stderr)
+        return 1
     dest_root = Path(args.root)
     commit = None
     tmp = None

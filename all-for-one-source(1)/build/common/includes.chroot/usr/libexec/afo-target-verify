@@ -148,6 +148,79 @@ if [ "$found" -eq 0 ]; then
     fail=1
 fi
 
+# --- 2b. Greeter-paints-but-login-fails guards (2026-12-25 audit) -------------
+# Adrian asked for an explicit audit of: login screen paints, login
+# fails. Failure modes guarded here (repair where safe, warn/fail
+# where not): remembered SDDM session pointing at a missing session
+# file, plasmax11 session Exec missing, live autologin left on the
+# installed system, expired shadow aging, shell not in /etc/shells,
+# unreadable keyboard layout config, AccountsService state modes.
+# Session file for the default session must exist with a runnable Exec.
+session_file="$ROOT/usr/share/xsessions/plasmax11.desktop"
+if [ -f "$session_file" ]; then
+    exec_cmd=$(awk -F= '/^Exec=/{print $2; exit}' "$session_file" | awk '{print $1}')
+    case "$exec_cmd" in
+        /*) [ -x "$ROOT$exec_cmd" ] || { warn "plasmax11 Exec $exec_cmd not executable"; fail=1; } ;;
+        "") warn "plasmax11.desktop has no Exec"; fail=1 ;;
+        *) [ -x "$ROOT/usr/bin/$exec_cmd" ] || { warn "plasmax11 Exec $exec_cmd not found in /usr/bin"; fail=1; } ;;
+    esac
+else
+    warn "plasmax11 session file missing; greeter login would fail"
+    fail=1
+fi
+# Remembered session (state.conf) must name an existing session;
+# a stale Wayland/other entry loops back to the greeter. Repair to
+# plasmax11 when the remembered session file does not exist.
+for state_conf in "$ROOT/var/lib/sddm/state.conf" "$ROOT/etc/sddm.conf.d/state.conf"; do
+    [ -f "$state_conf" ] || continue
+    remembered=$(awk -F= '/^Session=/{print $2; exit}' "$state_conf")
+    if [ -n "$remembered" ] && [ ! -f "$ROOT/usr/share/xsessions/$remembered.desktop" ] \
+       && [ ! -f "$ROOT/usr/share/wayland-sessions/$remembered.desktop" ]; then
+        warn "remembered SDDM session $remembered missing; resetting to plasmax11"
+        sed -i 's/^Session=.*/Session=plasmax11/' "$state_conf" 2>/dev/null || true
+    fi
+done
+# Live autologin must not survive onto the installed system: if the
+# live user was removed but Autologin User=user remains, SDDM tries
+# to autologin a nonexistent account and login fails/loops.
+if ! awk -F: '$1=="user"{found=1} END{exit !found}' "$ROOT/etc/passwd"; then
+    for conf in "$ROOT"/etc/sddm.conf.d/*.conf "$ROOT/etc/sddm.conf"; do
+        [ -f "$conf" ] || continue
+        if grep -q '^User=user$' "$conf"; then
+            warn "stripping live autologin (User=user) from $conf"
+            sed -i '/^User=user$/d' "$conf" 2>/dev/null || true
+        fi
+    done
+fi
+# Shadow aging: an already-expired account bounces at the greeter.
+# Warn only (installer sets fresh aging; do not silently un-expire).
+today_days=$(( $(date +%s) / 86400 ))
+while IFS=: read -r name _ uid _ _ _ _; do
+    [ "$uid" -ge 1000 ] 2>/dev/null || continue
+    [ "$uid" -lt 60000 ] 2>/dev/null || continue
+    expire=$(awk -F: -v u="$name" '$1==u{print $8}' "$ROOT/etc/shadow")
+    case "$expire" in
+        ''|*[!0-9]*) : ;;
+        *) [ "$expire" -lt "$today_days" ] && warn "$name account expired (shadow aging); login would fail" ;;
+    esac
+    shell=$(awk -F: -v u="$name" '$1==u{print $7}' "$ROOT/etc/passwd")
+    if [ -f "$ROOT/etc/shells" ] && ! grep -qx "$shell" "$ROOT/etc/shells"; then
+        warn "$name shell $shell not listed in /etc/shells"
+    fi
+done < "$ROOT/etc/passwd"
+# Keyboard layout persistence must be readable by the greeter/user;
+# an unreadable layout file can make the typed password differ.
+[ -e "$ROOT/etc/default/keyboard" ] && chmod 0644 "$ROOT/etc/default/keyboard" 2>/dev/null || true
+# AccountsService state: greeter reads user list/avatar from here.
+if [ -d "$ROOT/var/lib/AccountsService" ]; then
+    chmod 0755 "$ROOT/var/lib/AccountsService" 2>/dev/null || true
+    [ -d "$ROOT/var/lib/AccountsService/users" ] && \
+        chmod 0755 "$ROOT/var/lib/AccountsService/users" 2>/dev/null || true
+fi
+# XDG_RUNTIME_DIR parent: pam_systemd creates /run/user/<uid>; /run
+# itself must be traversable or the user session dies instantly.
+[ -d "$ROOT/run" ] && chmod 0755 "$ROOT/run" 2>/dev/null || true
+
 # --- 3. Machine ID (dbus) ----------------------------------------------------
 # Must exist and be readable by messagebus (dbus-daemon) and every
 # other non-root reader. 2026-12-19: image shipped /etc/machine-id
