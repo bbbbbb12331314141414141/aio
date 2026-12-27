@@ -8,7 +8,7 @@ Rectangle {
     property bool highlighted: false
     property bool gold: false
 
-    implicitWidth: label.implicitWidth + AFOTheme.spacingMd
+    implicitWidth: Math.min(label.implicitWidth, 160) + AFOTheme.spacingMd
     implicitHeight: 26
     radius: AFOTheme.radiusPill
     color: {
@@ -18,7 +18,13 @@ Rectangle {
 
     Text {
         id: label
-        anchors.centerIn: parent
+        anchors.fill: parent
+        anchors.leftMargin: AFOTheme.spacingXs
+        anchors.rightMargin: AFOTheme.spacingXs
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+        maximumLineCount: 1
         font.family: AFOTheme.fontFamily
         font.pixelSize: AFOTheme.fontCaption
         font.bold: true

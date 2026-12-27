@@ -56,8 +56,8 @@ QtObject {
     // -- Sizing -------------------------------------------------------------
     readonly property int buttonHeight: 40
     readonly property int buttonHeightSmall: 32
-    readonly property int headerHeight: 56
-    readonly property int sidebarWidth: 220
+    readonly property int headerHeight: 64
+    readonly property int sidebarWidth: 236
     readonly property int iconSize: 20
     readonly property int iconSizeSmall: 16
     readonly property int iconSizeLarge: 28

@@ -27,12 +27,15 @@
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import AFO.Brand 1.0
 
 ApplicationWindow {
     id: root
     width: 1000
     height: 650
+    minimumWidth: 640
+    minimumHeight: 480
     visible: true
     title: "AFO Settings"
     color: root.bgColor
@@ -232,6 +235,11 @@ ApplicationWindow {
 
     Component.onCompleted: {
         loadConfig();
+        // Panels opened directly (--panel / initialPanel) must load too,
+        // not only after a sidebar click.
+        if (root.currentPanel === "network") refreshNetwork();
+        if (root.currentPanel === "sound") refreshSound();
+        if (root.systemPanels.indexOf(root.currentPanel) !== -1) refreshSystem();
         refreshWallpapers();
         refreshAbout();
         if (root.backend && root.backend.autotest) {
@@ -300,9 +308,17 @@ ApplicationWindow {
                 height: parent.height
                 color: root.sidebarColor
 
-                Column {
+                Flickable {
                     anchors.fill: parent
-                    anchors.margins: AFOTheme.spacingSm
+                    clip: true
+                    contentWidth: width
+                    contentHeight: sidebarColumn.height + AFOTheme.spacingSm * 2
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                Column {
+                    id: sidebarColumn
+                    x: AFOTheme.spacingSm
+                    y: AFOTheme.spacingSm
+                    width: sidebar.width - AFOTheme.spacingSm * 2
                     spacing: AFOTheme.spacingXs
 
                     Repeater {
@@ -326,6 +342,7 @@ ApplicationWindow {
                         font.family: AFOTheme.fontFamily
                         font.pixelSize: AFOTheme.fontCaption
                         color: root.mutedTextColor
+                        elide: Text.ElideRight
                     }
                     Text {
                         width: parent.width
@@ -333,7 +350,9 @@ ApplicationWindow {
                         font.family: AFOTheme.fontFamily
                         font.pixelSize: AFOTheme.fontCaption
                         color: root.mutedTextColor
+                        elide: Text.ElideRight
                     }
+                }
                 }
             }
 
@@ -346,22 +365,29 @@ ApplicationWindow {
                 Item {
                     anchors.fill: parent
                     visible: root.currentPanel === "appearance"
-
-                    Column {
+                    Flickable {
                         anchors.fill: parent
-                        anchors.margins: AFOTheme.spacingLg
+                        clip: true
+                        contentWidth: width
+                        contentHeight: appearanceColumn.height + AFOTheme.spacingLg * 2
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    Column {
+                        id: appearanceColumn
+                        x: AFOTheme.spacingLg
+                        y: AFOTheme.spacingLg
+                        width: parent.width - AFOTheme.spacingLg * 2
                         spacing: AFOTheme.spacingMd
 
-                        AFOSectionTitle { text: "Appearance" }
+                        AFOSectionTitle { width: parent.width; text: "Appearance" }
 
                         AFOCard {
                             width: parent.width
-                            height: 132
                             title: "Accent color"
                             content: Column {
-                                anchors.fill: parent
+                                width: parent.width
                                 spacing: AFOTheme.spacingSm
-                                Row {
+                                Flow {
+                                    width: parent.width
                                     spacing: AFOTheme.spacingSm
                                     Repeater {
                                         model: root.accents
@@ -389,6 +415,8 @@ ApplicationWindow {
                                     }
                                 }
                                 Text {
+                                    width: parent.width
+                                    wrapMode: Text.WordWrap
                                     text: "Saved immediately to ~/.config/afo/settings.conf"
                                     font.family: AFOTheme.fontFamily
                                     font.pixelSize: AFOTheme.fontCaption
@@ -399,12 +427,12 @@ ApplicationWindow {
 
                         AFOCard {
                             width: parent.width
-                            height: 132
                             title: "Mode"
                             content: Column {
-                                anchors.fill: parent
+                                width: parent.width
                                 spacing: AFOTheme.spacingSm
-                                Row {
+                                Flow {
+                                    width: parent.width
                                     spacing: AFOTheme.spacingSm
                                     AFOButton {
                                         text: "Dark"
@@ -431,19 +459,25 @@ ApplicationWindow {
                         // Accent preview strip (uses the chosen accent for real)
                         Rectangle {
                             width: parent.width
-                            height: 56
+                            height: Math.max(56, accentPreviewText.implicitHeight + AFOTheme.spacingMd * 2)
                             radius: AFOTheme.radiusMd
                             color: AFOTheme.surface
                             border.width: 2
                             border.color: root.accentColor
                             Text {
-                                anchors.centerIn: parent
+                                id: accentPreviewText
+                                anchors.fill: parent
+                                anchors.margins: AFOTheme.spacingMd
                                 text: "Accent preview — highlights use your chosen accent"
                                 font.family: AFOTheme.fontFamily
                                 font.pixelSize: AFOTheme.fontBody
                                 color: root.accentColor
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                wrapMode: Text.WordWrap
                             }
                         }
+                    }
                     }
                 }
 
@@ -451,16 +485,25 @@ ApplicationWindow {
                 Item {
                     anchors.fill: parent
                     visible: root.currentPanel === "wallpaper"
-
-                    Column {
+                    Flickable {
                         anchors.fill: parent
-                        anchors.margins: AFOTheme.spacingLg
+                        clip: true
+                        contentWidth: width
+                        contentHeight: wallpaperColumn.height + AFOTheme.spacingLg * 2
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    Column {
+                        id: wallpaperColumn
+                        x: AFOTheme.spacingLg
+                        y: AFOTheme.spacingLg
+                        width: parent.width - AFOTheme.spacingLg * 2
                         spacing: AFOTheme.spacingMd
 
-                        AFOSectionTitle { text: "Wallpaper" }
+                        AFOSectionTitle { width: parent.width; text: "Wallpaper" }
 
                         Text {
                             visible: root.wallpapers.length === 0
+                            width: parent.width
+                            wrapMode: Text.WordWrap
                             text: "No wallpapers found in desktop/afo-brand/wallpapers/."
                             font.family: AFOTheme.fontFamily
                             font.pixelSize: AFOTheme.fontBody
@@ -468,7 +511,8 @@ ApplicationWindow {
                         }
 
                         Grid {
-                            columns: 3
+                            width: parent.width
+                            columns: Math.max(1, Math.floor((parent.width + AFOTheme.spacingMd) / (208 + AFOTheme.spacingMd)))
                             spacing: AFOTheme.spacingMd
                             Repeater {
                                 model: root.wallpapers
@@ -494,8 +538,12 @@ ApplicationWindow {
                                         }
                                     }
                                     Row {
+                                        width: 208
                                         spacing: AFOTheme.spacingXs
                                         Text {
+                                            width: parent.width - (root.wallpaperName === modelData.name ? 76 : 0)
+                                            elide: Text.ElideRight
+                                            maximumLineCount: 1
                                             text: modelData.name
                                             font.family: AFOTheme.fontFamily
                                             font.pixelSize: AFOTheme.fontCaption
@@ -523,19 +571,26 @@ ApplicationWindow {
                             width: parent.width
                         }
                     }
+                    }
                 }
 
                 // -- Network panel (real NetworkManager controls) -------
                 Item {
                     anchors.fill: parent
                     visible: root.currentPanel === "network"
-                    ScrollView {
+                    Flickable {
                         anchors.fill: parent
+                        clip: true
+                        contentWidth: width
+                        contentHeight: networkColumn.height + AFOTheme.spacingLg * 2
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                         Column {
-                            width: parent.width
-                            anchors.margins: AFOTheme.spacingLg
+                            id: networkColumn
+                            x: AFOTheme.spacingLg
+                            y: AFOTheme.spacingLg
+                            width: parent.width - AFOTheme.spacingLg * 2
                             spacing: AFOTheme.spacingMd
-                            AFOSectionTitle { text: "Network" }
+                            AFOSectionTitle { width: parent.width; text: "Network" }
                             Text {
                                 text: root.networkError !== "" ? root.networkError
                                     : root.networkInfo
@@ -549,7 +604,8 @@ ApplicationWindow {
                                 font.family: AFOTheme.fontFamily
                                 font.pixelSize: AFOTheme.fontBody
                             }
-                            Row {
+                            Flow {
+                                width: parent.width
                                 spacing: AFOTheme.spacingSm
                                 AFOButton { text: "Refresh"; onClicked: root.refreshNetwork() }
                                 AFOButton {
@@ -569,7 +625,7 @@ ApplicationWindow {
                                 AFOButton { text: "Rescan Wi-Fi"
                                     onClicked: root.networkDo("rescan", "", "") }
                             }
-                            AFOSectionTitle { text: "Devices" }
+                            AFOSectionTitle { width: parent.width; text: "Devices" }
                             Repeater {
                                 model: root.networkInfo ? root.networkInfo.devices : []
                                 Text {
@@ -585,12 +641,17 @@ ApplicationWindow {
                                     font.pixelSize: AFOTheme.fontBody
                                 }
                             }
-                            AFOSectionTitle { text: "Saved connections" }
+                            AFOSectionTitle { width: parent.width; text: "Saved connections" }
                             Repeater {
                                 model: root.networkInfo ? root.networkInfo.connections : []
-                                Row {
+                                RowLayout {
+                                    width: parent.width
                                     spacing: AFOTheme.spacingSm
                                     Text {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
                                         text: modelData.name + " (" + modelData.type + ")"
                                               + (modelData.active ? " — active" : "")
                                         color: AFOTheme.textPrimary
@@ -607,18 +668,23 @@ ApplicationWindow {
                                         onClicked: root.networkDo("forget", modelData.name, "") }
                                 }
                             }
-                            AFOSectionTitle { text: "Wi-Fi networks" }
+                            AFOSectionTitle { width: parent.width; text: "Wi-Fi networks" }
                             TextField {
                                 id: wifiPassword
                                 placeholderText: "Wi-Fi password (if needed)"
                                 echoMode: TextInput.Password
-                                width: 320
+                                width: Math.min(320, parent.width)
                             }
                             Repeater {
                                 model: root.networkInfo ? root.networkInfo.wifiNetworks : []
-                                Row {
+                                RowLayout {
+                                    width: parent.width
                                     spacing: AFOTheme.spacingSm
                                     Text {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
                                         text: (modelData.inUse ? "* " : "") + modelData.ssid
                                               + " · " + modelData.signal + "% · "
                                               + (modelData.security || "open")
@@ -634,6 +700,7 @@ ApplicationWindow {
                             AFOButton { text: "Advanced: Plasma Network Settings"
                                 onClicked: root.openModule("network", networkStatus) }
                             Text { id: networkStatus; text: ""
+                                width: parent.width; wrapMode: Text.WordWrap
                                 color: AFOTheme.textMuted
                                 font.family: AFOTheme.fontFamily
                                 font.pixelSize: AFOTheme.fontBody }
@@ -645,11 +712,19 @@ ApplicationWindow {
                 Item {
                     anchors.fill: parent
                     visible: root.currentPanel === "sound"
-                    Column {
+                    Flickable {
                         anchors.fill: parent
-                        anchors.margins: AFOTheme.spacingLg
+                        clip: true
+                        contentWidth: width
+                        contentHeight: soundColumn.height + AFOTheme.spacingLg * 2
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    Column {
+                        id: soundColumn
+                        x: AFOTheme.spacingLg
+                        y: AFOTheme.spacingLg
+                        width: parent.width - AFOTheme.spacingLg * 2
                         spacing: AFOTheme.spacingMd
-                        AFOSectionTitle { text: "Sound" }
+                        AFOSectionTitle { width: parent.width; text: "Sound" }
                         Text {
                             text: root.soundError !== "" ? root.soundError
                                 : root.soundInfo
@@ -664,11 +739,12 @@ ApplicationWindow {
                         }
                         Slider {
                             id: volumeSlider
-                            from: 0; to: 150; stepSize: 1; width: 420
+                            from: 0; to: 150; stepSize: 1; width: Math.min(420, parent.width)
                             value: root.soundInfo ? root.soundInfo.volume : 50
                             onMoved: root.soundDo("volume", Math.round(value))
                         }
-                        Row {
+                        Flow {
+                            width: parent.width
                             spacing: AFOTheme.spacingSm
                             AFOButton { text: "Refresh"; onClicked: root.refreshSound() }
                             AFOButton {
@@ -680,6 +756,7 @@ ApplicationWindow {
                         Repeater {
                             model: root.soundInfo ? root.soundInfo.sinks : []
                             Text {
+                                width: parent.width; wrapMode: Text.WordWrap
                                 text: modelData.name + " — " + modelData.state
                                 color: AFOTheme.textPrimary
                                 font.family: AFOTheme.fontFamily
@@ -689,9 +766,11 @@ ApplicationWindow {
                         AFOButton { text: "Advanced: Plasma Sound Settings"
                             onClicked: root.openModule("sound", soundStatus) }
                         Text { id: soundStatus; text: ""
+                            width: parent.width; wrapMode: Text.WordWrap
                             color: AFOTheme.textMuted
                             font.family: AFOTheme.fontFamily
                             font.pixelSize: AFOTheme.fontBody }
+                    }
                     }
                 }
 
@@ -700,11 +779,20 @@ ApplicationWindow {
                 Item {
                     anchors.fill: parent
                     visible: root.systemPanels.indexOf(root.currentPanel) !== -1
-                    Column {
+                    Flickable {
                         anchors.fill: parent
-                        anchors.margins: AFOTheme.spacingLg
+                        clip: true
+                        contentWidth: width
+                        contentHeight: systemColumn.height + AFOTheme.spacingLg * 2
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    Column {
+                        id: systemColumn
+                        x: AFOTheme.spacingLg
+                        y: AFOTheme.spacingLg
+                        width: parent.width - AFOTheme.spacingLg * 2
                         spacing: AFOTheme.spacingMd
                         AFOSectionTitle {
+                            width: parent.width
                             text: root.systemInfo ? root.systemInfo.title : "Settings"
                         }
                         Text {
@@ -716,7 +804,8 @@ ApplicationWindow {
                         }
                         AFOCard {
                             width: parent.width
-                            Column {
+                            showTitle: false
+                            content: Column {
                                 width: parent.width
                                 spacing: AFOTheme.spacingXs
                                 Repeater {
@@ -747,26 +836,33 @@ ApplicationWindow {
                             }
                         }
                     }
+                    }
                 }
 
                 // -- About panel -------------------------------------------
                 Item {
                     anchors.fill: parent
                     visible: root.currentPanel === "about"
-
-                    Column {
+                    Flickable {
                         anchors.fill: parent
-                        anchors.margins: AFOTheme.spacingLg
+                        clip: true
+                        contentWidth: width
+                        contentHeight: aboutColumn.height + AFOTheme.spacingLg * 2
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    Column {
+                        id: aboutColumn
+                        x: AFOTheme.spacingLg
+                        y: AFOTheme.spacingLg
+                        width: parent.width - AFOTheme.spacingLg * 2
                         spacing: AFOTheme.spacingMd
 
-                        AFOSectionTitle { text: "About" }
+                        AFOSectionTitle { width: parent.width; text: "About" }
 
                         AFOCard {
                             width: parent.width
-                            height: 250
                             title: "System"
                             content: Column {
-                                anchors.fill: parent
+                                width: parent.width
                                 spacing: AFOTheme.spacingSm
 
                                 Text {
@@ -781,6 +877,7 @@ ApplicationWindow {
 
                                 Column {
                                     visible: root.sysInfo !== null
+                                    width: parent.width
                                     spacing: AFOTheme.spacingXs
                                     Repeater {
                                         model: root.sysInfo !== null ? [
@@ -789,16 +886,23 @@ ApplicationWindow {
                                             { label: "Architecture", value: root.sysInfo.architecture },
                                             { label: "Kernel",       value: root.sysInfo.kernel }
                                         ] : []
-                                        delegate: Row {
+                                        delegate: RowLayout {
+                                            width: parent.width
                                             spacing: AFOTheme.spacingSm
                                             Text {
-                                                width: 110
+                                                Layout.preferredWidth: 110
+                                                Layout.minimumWidth: 80
+                                                elide: Text.ElideRight
+                                                maximumLineCount: 1
                                                 text: modelData.label
                                                 font.family: AFOTheme.fontFamily
                                                 font.pixelSize: AFOTheme.fontBody
                                                 color: AFOTheme.textMuted
                                             }
                                             Text {
+                                                Layout.fillWidth: true
+                                                Layout.minimumWidth: 0
+                                                wrapMode: Text.WordWrap
                                                 text: modelData.value !== undefined ? modelData.value : ""
                                                 font.family: AFOTheme.fontFamily
                                                 font.pixelSize: AFOTheme.fontBody
@@ -830,12 +934,13 @@ ApplicationWindow {
 
                         AFOCard {
                             width: parent.width
-                            height: 110
                             title: "All For One"
                             content: Column {
-                                anchors.fill: parent
+                                width: parent.width
                                 spacing: AFOTheme.spacingXs
                                 Text {
+                                    width: parent.width
+                                    wrapMode: Text.WordWrap
                                     text: "AFO Settings 0.1 — starter surface."
                                     font.family: AFOTheme.fontFamily
                                     font.pixelSize: AFOTheme.fontBody
@@ -851,6 +956,7 @@ ApplicationWindow {
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

@@ -8,6 +8,9 @@ Rectangle {
     property alias content: contentItem.children
     property bool showTitle: true
 
+    // Height follows content unless the caller sets an explicit height;
+    // fixed heights clipped/overlapped wrapped text (Settings, 2026-12-26).
+    implicitHeight: layout.implicitHeight + AFOTheme.spacingMd * 2
     color: AFOTheme.surface
     radius: AFOTheme.radiusLg
     border.width: 1
@@ -26,12 +29,14 @@ Rectangle {
             font.pixelSize: AFOTheme.fontHeading
             font.bold: true
             color: AFOTheme.textPrimary
+            width: parent.width
+            wrapMode: Text.Wrap
         }
 
         Item {
             id: contentItem
             width: parent.width
-            height: parent.height - (card.showTitle ? titleText.height + layout.spacing : 0)
+            height: childrenRect.height
         }
     }
 }

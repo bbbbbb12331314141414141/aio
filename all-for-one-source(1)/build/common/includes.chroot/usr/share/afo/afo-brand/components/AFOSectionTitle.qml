@@ -25,6 +25,12 @@ Row {
         font.pixelSize: AFOTheme.fontHeading
         font.bold: true
         color: AFOTheme.textPrimary
+        width: Math.max(0, section.width - 4 - section.spacing
+                        - (section.showAction
+                           ? actionLabel.implicitWidth + AFOTheme.spacingSm + section.spacing
+                           : 0))
+        elide: Text.ElideRight
+        maximumLineCount: 1
     }
 
     Item { width: AFOTheme.spacingSm; height: 1 }

@@ -28,6 +28,7 @@ Rectangle {
     Row {
         anchors.fill: parent
         anchors.leftMargin: AFOTheme.spacingSm
+        anchors.rightMargin: AFOTheme.spacingSm
         spacing: AFOTheme.spacingSm
 
         Image {
@@ -43,6 +44,9 @@ Rectangle {
             font.bold: item.selected
             color: item.selected ? AFOTheme.textPrimary : AFOTheme.textMuted
             anchors.verticalCenter: parent.verticalCenter
+            width: item.width - AFOTheme.spacingSm * 3 - AFOTheme.iconSize
+            elide: Text.ElideRight
+            maximumLineCount: 1
         }
     }
 

@@ -8,7 +8,8 @@
 //   * stages the AFO.Brand QML module on an import path without touching
 //     desktop/afo-brand/ (a symlink under the temp dir, created here),
 //   * supports --screenshot <png> (render, grab the window, save, quit)
-//     and --panel <name> (open on a given panel) for verification.
+//     --panel <name> (open on a given panel) and --width/--height
+//     (render at a given window size) for verification.
 //
 // Build with CMake (see CMakeLists.txt); afo-settings.sh does that.
 
@@ -79,12 +80,18 @@ int main(int argc, char *argv[]) {
 
     QString screenshotPath;
     QString initialPanel;
+    int windowWidth = 0;
+    int windowHeight = 0;
     for (int i = 1; i < argc; ++i) {
         const QString arg = QString::fromLocal8Bit(argv[i]);
         if (arg == "--screenshot" && i + 1 < argc)
             screenshotPath = QString::fromLocal8Bit(argv[++i]);
         else if (arg == "--panel" && i + 1 < argc)
             initialPanel = QString::fromLocal8Bit(argv[++i]);
+        else if (arg == "--width" && i + 1 < argc)
+            windowWidth = QString::fromLocal8Bit(argv[++i]).toInt();
+        else if (arg == "--height" && i + 1 < argc)
+            windowHeight = QString::fromLocal8Bit(argv[++i]).toInt();
     }
 
     AfoBackend backend;
@@ -112,6 +119,14 @@ int main(int argc, char *argv[]) {
 
     if (engine.rootObjects().isEmpty())
         return 1;
+
+    if (windowWidth > 0 || windowHeight > 0) {
+        // Verification hook: render at a narrow size to check layout.
+        if (QQuickWindow *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first())) {
+            if (windowWidth > 0) window->setWidth(windowWidth);
+            if (windowHeight > 0) window->setHeight(windowHeight);
+        }
+    }
 
     if (!screenshotPath.isEmpty()) {
         QQuickWindow *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());

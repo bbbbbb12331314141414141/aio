@@ -29,18 +29,26 @@ Rectangle {
         ColumnLayout {
             spacing: 0
             Layout.alignment: Qt.AlignVCenter
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
             Text {
                 id: titleText
                 font.family: AFOTheme.fontFamilyDisplay
                 font.pixelSize: AFOTheme.fontHeading
                 font.bold: true
                 color: AFOTheme.textPrimary
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                maximumLineCount: 1
             }
             Text {
                 id: subtitleText
                 font.family: AFOTheme.fontFamily
                 font.pixelSize: AFOTheme.fontCaption
                 color: AFOTheme.textMuted
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                maximumLineCount: 1
             }
         }
 
@@ -50,6 +58,8 @@ Rectangle {
             id: searchSlot
             visible: header.showSearch
             Layout.preferredWidth: 280
+            Layout.minimumWidth: 120
+            Layout.maximumWidth: 280
             Layout.preferredHeight: AFOTheme.buttonHeightSmall
             Layout.alignment: Qt.AlignVCenter
         }
