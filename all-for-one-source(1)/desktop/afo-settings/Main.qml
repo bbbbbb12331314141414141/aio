@@ -6,7 +6,8 @@
 // not provide yet (accent swatches, wallpaper thumbnails).
 //
 // Panels:
-//   Appearance — real: accent picker + dark/light mode, persisted to
+//   Appearance — real: accent picker + AFO Dark/Light theme toggle
+//     (applies AFODark/AFOLight to the whole desktop), persisted to
 //     ~/.config/afo/settings.conf through the `afoBackend` C++ bridge
 //     (falls back to in-memory defaults when no backend is present,
 //     e.g. under qmltestrunner).
@@ -159,10 +160,23 @@ ApplicationWindow {
             root.backend.setConfigValue("accent", name);
     }
 
+    property string appearanceStatus: ""
     function setDarkMode(dark) {
         root.darkMode = dark;
-        if (root.backend)
-            root.backend.setConfigValue("darkMode", dark ? "true" : "false");
+        if (!root.backend)
+            return;
+        root.backend.setConfigValue("darkMode", dark ? "true" : "false");
+        // Switch the whole desktop between the AFO Dark and AFO Light
+        // themes (AFODark/AFOLight), not just this window. Guarded:
+        // an older backend binary has no applyAppearance yet.
+        if (typeof root.backend.applyAppearance === "function") {
+            if (root.backend.applyAppearance(dark))
+                root.appearanceStatus = dark
+                    ? "AFO Dark theme applied to the desktop."
+                    : "AFO Light theme applied to the desktop.";
+            else
+                root.appearanceStatus = "Saved your choice. Desktop apply is not available on this host.";
+        }
     }
 
     function switchPanel(key) {
@@ -446,7 +460,7 @@ ApplicationWindow {
                                     }
                                 }
                                 Text {
-                                    text: "Light mode lightens the window and sidebar. Brand cards stay navy — the brand kit is dark-themed (see README)."
+                                    text: root.appearanceStatus !== "" ? root.appearanceStatus : "Dark uses the AFO Dark theme, Light the AFO Light theme — applied to the whole desktop (color scheme, panel theme and splash). Brand cards stay navy."
                                     font.family: AFOTheme.fontFamily
                                     font.pixelSize: AFOTheme.fontCaption
                                     color: AFOTheme.textMuted

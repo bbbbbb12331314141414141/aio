@@ -9,3 +9,7 @@ build/common/includes.chroot/etc/skel/.config/plasma-org.kde.plasma.desktop-appl
 build/common/includes.chroot/etc/default/grub.d/afo-theme.cfg	/etc/default/grub.d/afo-theme.cfg	0644
 build/common/includes.chroot/etc/default/grub.d/afo-cmdline.cfg	/etc/default/grub.d/afo-cmdline.cfg	0644
 packaging/afo-desktop-config/payload/etc/sddm.conf.d/10-afo-theme.conf	/etc/sddm.conf.d/10-afo-theme.conf	0644
+build/common/includes.chroot/etc/xdg/plasmarc	/etc/xdg/plasmarc	0644
+build/common/includes.chroot/etc/xdg/ksplashrc	/etc/xdg/ksplashrc	0644
+build/common/includes.chroot/etc/skel/.config/plasmarc	/etc/skel/.config/plasmarc	0644
+build/common/includes.chroot/etc/skel/.config/ksplashrc	/etc/skel/.config/ksplashrc	0644

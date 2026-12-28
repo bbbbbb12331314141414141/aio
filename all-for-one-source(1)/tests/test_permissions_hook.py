@@ -69,11 +69,16 @@ PACKAGES = (
     "usr/share/wallpapers/AFOHeroLight",
     "usr/share/wallpapers/AFOSubtle",
     "usr/share/plasma/look-and-feel/org.allforone.desktop",
+    "usr/share/plasma/look-and-feel/org.allforone.light",
+    "usr/share/plasma/desktoptheme/AFODark",
+    "usr/share/plasma/desktoptheme/AFOLight",
 )
 PARENTS = (
     "usr/share/wallpapers",
     "usr/share/plasma",
     "usr/share/plasma/look-and-feel",
+    "usr/share/plasma/desktoptheme",
+    "usr/share/color-schemes",
 )
 # Debian-owned neighbours the hook must not touch.
 DEBIAN_NEIGHBOURS = (

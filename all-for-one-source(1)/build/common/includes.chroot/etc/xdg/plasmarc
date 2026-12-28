@@ -1,0 +1,6 @@
+# All For One -- default Plasma desktop theme (new / live users).
+# AFODark is AFO's own desktop theme
+# (/usr/share/plasma/desktoptheme/AFODark); AFO Settings > Appearance
+# switches this to AFOLight with the AFOLight color scheme.
+[Theme]
+name=AFODark

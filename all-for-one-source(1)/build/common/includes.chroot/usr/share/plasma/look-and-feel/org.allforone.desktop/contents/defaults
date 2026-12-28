@@ -2,13 +2,13 @@
 widgetStyle=Breeze
 
 [kdeglobals][General]
-ColorScheme=BreezeDark
+ColorScheme=AFODark
 
 [kdeglobals][Icons]
 Theme=breeze-dark
 
 [plasmarc][Theme]
-name=default
+name=AFODark
 
 [Wallpaper]
 Image=AFOHeroDark
@@ -21,4 +21,4 @@ library=org.kde.breeze
 theme=Breeze
 
 [KSplash]
-Theme=org.kde.Breeze
+Theme=org.allforone.desktop

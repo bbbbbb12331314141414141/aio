@@ -203,6 +203,59 @@ bool AfoBackend::applyWallpaper(const QString &fileUrl) {
     return QProcess::startDetached("plasma-apply-wallpaperimage", {localPath});
 }
 
+bool AfoBackend::applyAppearance(bool dark) {
+    const QString scheme = dark ? QStringLiteral("AFODark")
+                                : QStringLiteral("AFOLight");
+    const QString lnf = dark ? QStringLiteral("org.allforone.desktop")
+                             : QStringLiteral("org.allforone.light");
+    const QString icons = dark ? QStringLiteral("breeze-dark")
+                               : QStringLiteral("breeze");
+    bool any = false;
+    bool ok = false;
+    if (!QStandardPaths::findExecutable("plasma-apply-colorscheme").isEmpty()) {
+        runTool("plasma-apply-colorscheme", {scheme}, &ok);
+        any = any || ok;
+    }
+    if (!QStandardPaths::findExecutable("plasma-apply-desktoptheme").isEmpty()) {
+        runTool("plasma-apply-desktoptheme", {scheme}, &ok);
+        any = any || ok;
+    }
+    // Config keys the apply tools do not cover (and the fallback when
+    // they are absent): color scheme, look-and-feel id, icons,
+    // Plasma desktop theme and the KSplash splash theme.
+    QString writer;
+    for (const QString &candidate : {QStringLiteral("kwriteconfig6"),
+                                     QStringLiteral("kwriteconfig5")}) {
+        if (!QStandardPaths::findExecutable(candidate).isEmpty()) {
+            writer = candidate;
+            break;
+        }
+    }
+    if (!writer.isEmpty()) {
+        const QList<QStringList> writes = {
+            {"--file", "kdeglobals", "--group", "General",
+             "--key", "ColorScheme", scheme},
+            {"--file", "kdeglobals", "--group", "KDE",
+             "--key", "LookAndFeelPackage", lnf},
+            {"--file", "kdeglobals", "--group", "Icons",
+             "--key", "Theme", icons},
+            {"--file", "plasmarc", "--group", "Theme",
+             "--key", "name", scheme},
+            {"--file", "ksplashrc", "--group", "KSplash",
+             "--key", "Theme", lnf},
+        };
+        for (const QStringList &args : writes) {
+            runTool(writer, args, &ok);
+            any = any || ok;
+        }
+    }
+    if (!any)
+        setError(QStringLiteral(
+            "Plasma theme tools not found (plasma-apply-colorscheme / "
+            "kwriteconfig6); saved the choice only."));
+    return any;
+}
+
 QString AfoBackend::runTool(const QString &program, const QStringList &args,
                             bool *ok) {
     if (ok) *ok = false;

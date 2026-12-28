@@ -1,0 +1,6 @@
+# All For One -- default Plasma session splash (KSplash).
+# org.allforone.desktop is AFO's look-and-feel package, whose
+# contents/splash/Splash.qml is the AFO splash (emblem + progress on
+# navy). Distinct from the Plymouth boot splash.
+[KSplash]
+Theme=org.allforone.desktop

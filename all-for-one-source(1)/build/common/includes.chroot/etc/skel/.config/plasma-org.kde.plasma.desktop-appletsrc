@@ -2,7 +2,8 @@
 #
 # This is the stock Breeze default layout, copied in structure from
 # plasma-workspace 6.3.6's org.kde.plasma.desktop.defaultPanel template
-# (kickoff, pager, icons-only task manager, separator, system tray,
+# (kickoff with the AFO emblem as its launcher icon instead of the
+# stock KDE logo, pager, icons-only task manager, separator, system tray,
 # digital clock, show desktop). Everything is Plasma's own default, so
 # a user who changes anything keeps their change — Plasma saves the
 # edited layout to ~/.config and this file is only the starting point.
@@ -77,6 +78,9 @@ wallpaperplugin=org.kde.image
 [Containments][2][Applets][3]
 immutability=1
 plugin=org.kde.plasma.kickoff
+
+[Containments][2][Applets][3][Configuration][General]
+icon=afo-emblem
 
 [Containments][2][Applets][4]
 immutability=1

@@ -81,6 +81,12 @@ ALLOW_PREFIXES = (
     "usr/share/plymouth/themes/afo/",
     "usr/share/grub/themes/afo/",
     "usr/share/plasma/look-and-feel/org.allforone.desktop/",
+    "usr/share/plasma/look-and-feel/org.allforone.light/",
+    "usr/share/plasma/desktoptheme/AFODark/",
+    "usr/share/plasma/desktoptheme/AFOLight/",
+    # AFO color schemes only (AFODark.colors/AFOLight.colors); the
+    # AFO prefix cannot match a Debian/Breeze scheme name.
+    "usr/share/color-schemes/AFO",
     "usr/share/icons/hicolor/scalable/apps/afo-",
     "usr/share/applications/afo-",
     "usr/share/doc/afo/",
@@ -103,9 +109,11 @@ ALLOW_FILES = {
     "etc/xdg/kded5rc", "etc/xdg/kded6rc", "etc/xdg/kdeglobals",
     "etc/xdg/kscreenlockerrc",
     "etc/xdg/plasma-org.kde.plasma.desktop-appletsrc",
+    "etc/xdg/plasmarc", "etc/xdg/ksplashrc",
     "etc/xdg/plasma-welcomerc",
     "etc/skel/.config/kdeglobals", "etc/skel/.config/kscreenlockerrc",
     "etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc",
+    "etc/skel/.config/plasmarc", "etc/skel/.config/ksplashrc",
     "etc/firewalld/zones/afo.xml", "etc/nftables/afo.nft",
 }
 # Never update this tool through itself.

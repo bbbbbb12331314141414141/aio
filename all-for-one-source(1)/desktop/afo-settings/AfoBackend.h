@@ -45,6 +45,14 @@ public:
     Q_INVOKABLE QString runAfoInfo() const;
     Q_INVOKABLE bool openSystemSettings(const QString &module);
     Q_INVOKABLE bool applyWallpaper(const QString &fileUrl);
+    // Appearance (AFO themes): switch the whole desktop between the
+    // AFO Dark and AFO Light themes -- AFODark/AFOLight color scheme
+    // (plasma-apply-colorscheme), matching Plasma desktop theme
+    // (plasma-apply-desktoptheme), KSplash splash, icon theme and
+    // look-and-feel package id (kwriteconfig6). Deliberately NOT
+    // plasma-apply-lookandfeel: that would also reset the panel
+    // layout and wallpaper, which a dark/light toggle must not do.
+    Q_INVOKABLE bool applyAppearance(bool dark);
     // Network (NetworkManager via nmcli) + Sound (PipeWire/Pulse via
     // pactl), 2026-12-24: real in-app controls, statuses from the
     // system, no placeholders. JSON strings for QML.

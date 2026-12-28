@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Adrian Michael Vickery"
+            }
+        ],
+        "Category": "",
+        "Description": "All For One: AFO Light color scheme, AFO Light Plasma theme, AFO splash and the AFO hero-light wallpaper",
+        "Id": "org.allforone.light",
+        "Name": "All For One Light"
+    }
+}

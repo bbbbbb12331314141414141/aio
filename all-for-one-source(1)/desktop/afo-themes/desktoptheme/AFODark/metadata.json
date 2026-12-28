@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Theme",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Adrian Michael Vickery"
+            }
+        ],
+        "Category": "",
+        "Description": "All For One dark Plasma desktop theme (AFO navy/red/green/gold palette)",
+        "Id": "AFODark",
+        "Name": "AFO Dark"
+    }
+}

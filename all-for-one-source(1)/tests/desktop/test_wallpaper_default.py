@@ -14,8 +14,8 @@ chroot).
 The fix sets the default at that source: AFO ships the AFOHeroDark
 wallpaper KPackage under /usr/share/wallpapers/ (same structure as
 the stock Next package), its own look-and-feel package
-org.allforone.desktop whose contents/defaults are Breeze Dark's with
-Image=AFOHeroDark, kdeglobals selecting that package, and the seeded
+org.allforone.desktop whose contents/defaults are the AFO Dark
+theme's with Image=AFOHeroDark, kdeglobals selecting that package, and the seeded
 appletsrc naming the package. These tests pin every link in that
 chain so a rename on one side cannot silently break the default.
 
@@ -100,18 +100,19 @@ class LookAndFeelDefaultTests(unittest.TestCase):
         )
         self.assertTrue((LNF / "contents/previews/preview.png").is_file())
 
-    def test_defaults_point_at_hero_dark_and_keep_breeze_dark(self):
+    def test_defaults_point_at_hero_dark_and_afo_dark(self):
         defaults = parse_kconfig(LNF / "contents/defaults")
         # The actual fix: fresh containments default to hero-dark.
         self.assertEqual(defaults.get("Wallpaper", "Image"), "AFOHeroDark")
-        # Everything else stays Breeze Dark, as before the fix.
+        # AFO Dark theme, not Breeze Dark (Adrian's AFO themes).
         self.assertEqual(
-            defaults.get("kdeglobals | General", "ColorScheme"), "BreezeDark"
+            defaults.get("kdeglobals | General", "ColorScheme"), "AFODark"
         )
+        self.assertEqual(defaults.get("plasmarc | Theme", "name"), "AFODark")
         self.assertEqual(
             defaults.get("kdeglobals | Icons", "Theme"), "breeze-dark"
         )
-        self.assertEqual(defaults.get("KSplash", "Theme"), "org.kde.Breeze")
+        self.assertEqual(defaults.get("KSplash", "Theme"), "org.allforone.desktop")
 
     def test_kdeglobals_selects_afo_look_and_feel(self):
         for path in KDEGLOBALS_COPIES:
@@ -122,7 +123,7 @@ class LookAndFeelDefaultTests(unittest.TestCase):
                 f"{path} does not select the AFO look-and-feel package",
             )
             self.assertEqual(
-                kdeglobals.get("General", "ColorScheme"), "BreezeDark"
+                kdeglobals.get("General", "ColorScheme"), "AFODark"
             )
         self.assertEqual(
             KDEGLOBALS_COPIES[0].read_bytes(), KDEGLOBALS_COPIES[1].read_bytes()

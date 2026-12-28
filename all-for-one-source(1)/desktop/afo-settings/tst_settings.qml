@@ -44,6 +44,8 @@ TestCase {
         }
         function openSystemSettings(module) { return false; }
         function applyWallpaper(fileUrl) { return false; }
+        property var appearanceApplied: null
+        function applyAppearance(dark) { appearanceApplied = dark; return true; }
     }
 
     function createMain() {
@@ -86,6 +88,8 @@ TestCase {
         compare(mockBackend.configValue("accent", ""), "gold");
         obj.setDarkMode(false);
         compare(mockBackend.configValue("darkMode", ""), "false");
+        compare(mockBackend.appearanceApplied, false);  // AFOLight applied
+        verify(obj.appearanceStatus.indexOf("AFO Light") !== -1);
         compare(obj.darkMode, false);
         obj.setAccent("green");
         obj.loadConfig();                     // re-read from the mock store

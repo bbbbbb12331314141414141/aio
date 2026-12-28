@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Theme",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Adrian Michael Vickery"
+            }
+        ],
+        "Category": "",
+        "Description": "All For One light Plasma desktop theme (AFO navy/red/green/gold palette)",
+        "Id": "AFOLight",
+        "Name": "AFO Light"
+    }
+}

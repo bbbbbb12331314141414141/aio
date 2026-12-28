@@ -117,6 +117,11 @@ require_tree /usr/share/wallpapers/AFOHeroDark
 require_tree /usr/share/wallpapers/AFOHeroLight
 require_tree /usr/share/wallpapers/AFOSubtle
 require_tree /usr/share/plasma/look-and-feel/org.allforone.desktop
+require_tree /usr/share/plasma/look-and-feel/org.allforone.light
+require_tree /usr/share/plasma/desktoptheme/AFODark
+require_tree /usr/share/plasma/desktoptheme/AFOLight
+require_readable /usr/share/color-schemes/AFODark.colors
+require_readable /usr/share/color-schemes/AFOLight.colors
 
 # --- 2. Calamares installer config (required) -------------------------------
 # Installed by prepare-live-build.sh from installer/calamares/, outside
@@ -147,6 +152,8 @@ traversal /usr/share/plymouth/themes
 traversal /usr/share/wallpapers
 traversal /usr/share/plasma
 traversal /usr/share/plasma/look-and-feel
+traversal /usr/share/plasma/desktoptheme
+traversal /usr/share/color-schemes
 
 # --- 4. AFO desktop entries and icons --------------------------------------
 for app in afo-welcome afo-store afo-files afo-settings afo-security; do
@@ -173,6 +180,8 @@ require_readable /etc/xdg/kded6rc
 require_readable /etc/xdg/kded5rc
 require_readable /etc/xdg/kscreenlockerrc
 require_readable /etc/xdg/plasma-org.kde.plasma.desktop-appletsrc
+require_readable /etc/xdg/plasmarc
+require_readable /etc/xdg/ksplashrc
 
 # AFO systemd units (glob: the set grows with AFO services).
 units_found=0
