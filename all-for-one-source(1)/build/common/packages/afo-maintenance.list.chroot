@@ -10,3 +10,10 @@ unattended-upgrades
 # Desktop notifications for branding/code/assets updates
 # (completion notice after auto-apply; Debian-maintained).
 libnotify-bin
+
+# Branding/code/assets auto-update fetch (afo-branding-update clones
+# the AFO GitHub repo over HTTPS). Explicit: previously only present
+# transitively (auto-installed via bup), so installer autoremove
+# could have dropped the updater's fetch tool silently.
+git
+ca-certificates

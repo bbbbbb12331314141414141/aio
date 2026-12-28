@@ -249,7 +249,11 @@ def network_online():
         return True
     if not out:
         return True
-    return out.startswith("connected")
+    # nmcli STATE is "connected" only with full internet access;
+    # "connected (local only)" / "(site only)" cannot reach GitHub
+    # and must count as offline so the startup wait keeps polling
+    # instead of failing the fetch silently (2026-12-27 report).
+    return out == "connected"
 
 
 def wait_for_network(timeout_sec=120, interval_sec=5, probe=None,
@@ -278,7 +282,13 @@ def wait_for_network(timeout_sec=120, interval_sec=5, probe=None,
 
 
 def validate_config(cfg):
-    url = cfg["repo_url"]
+    url = cfg["repo_url"].rstrip("/")
+    for suffix in ("/" + cfg["source_subdir"],
+                   "/" + cfg["source_subdir"].replace("(", "%28")
+                   .replace(")", "%29")):
+        if url.endswith(suffix):
+            url = url[:-len(suffix)]
+    cfg["repo_url"] = url
     if not url.startswith("https://github.com/"):
         raise ValueError("repo_url must be an https://github.com/ URL: %r" % url)
     if cfg["branch"].startswith("-") or ".." in cfg["branch"]:
@@ -505,7 +515,7 @@ def notify_prompt(count, notify_cmd="notify-send"):
     try:
         proc = subprocess.run(
             [notify_cmd, "--app-name=All For One",
-             "--icon=afo-welcome", "--urgency=normal",
+             "--icon=afo-emblem", "--urgency=normal",
              "--action=apply=Apply update",
              "--action=dismiss=Dismiss",
              "All For One update available",
@@ -525,7 +535,7 @@ def notify_done(count, notify_cmd="notify-send"):
     try:
         subprocess.run(
             [notify_cmd, "--app-name=All For One",
-             "--icon=afo-welcome", "--urgency=normal",
+             "--icon=afo-emblem", "--urgency=normal",
              "All For One updated",
              "%d branding/code/asset file(s) updated automatically. "
              "Debian packages are not affected." % count],
@@ -559,20 +569,35 @@ def check_notify(cfg, dest_root, source_dir=None, state_file=None,
                                    sleep=sleep)
                   if startup else network_online())
         if not online:
-            if startup:
-                state = load_state(state_file)
-                state["last_skip"] = "offline at startup"
-                state["last_skip_at"] = time.strftime(
-                    "%Y-%m-%dT%H:%M:%S")
-                save_state(state_file, state)
+            state = load_state(state_file)
+            state["last_skip"] = ("offline at startup" if startup
+                                  else "offline")
+            state["last_skip_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+            save_state(state_file, state)
             return 0
     tmp = None
     try:
         if source_dir:
             source, commit = Path(source_dir), None
         else:
-            tmp = tempfile.mkdtemp(prefix="afo-branding-")
-            source, commit = fetch(cfg, tmp)
+            # One retry: NetworkManager can report connected before
+            # DNS/routing actually works at login.
+            last_exc = None
+            for attempt in range(2):
+                tmp = tempfile.mkdtemp(prefix="afo-branding-")
+                try:
+                    source, commit = fetch(cfg, tmp)
+                    break
+                except (subprocess.CalledProcessError,
+                        subprocess.TimeoutExpired, OSError,
+                        ValueError) as exc:
+                    last_exc = exc
+                    shutil.rmtree(tmp, ignore_errors=True)
+                    tmp = None
+                    if attempt == 0:
+                        (sleep or time.sleep)(10)
+            else:
+                raise last_exc
         payload = source / "build/common/includes.chroot"
         the_plan = plan(payload, dest_root)
         count = len(the_plan["changed"]) + len(the_plan["new"])
@@ -693,6 +718,9 @@ def main(argv=None):
                 "auto_apply": cfg.get("auto_apply", "yes"),
                 "notify": cfg["notify"],
                 "repo_url": cfg["repo_url"], "branch": cfg["branch"],
+                "source_subdir": cfg["source_subdir"],
+                "source_url": cfg["repo_url"].rstrip("/") + "/tree/"
+                + cfg["branch"] + "/" + cfg["source_subdir"],
                 "last_check": state.get("last_check"),
                 "last_skip": state.get("last_skip"),
                 "last_auto_apply": state.get("last_auto_apply"),
@@ -712,8 +740,19 @@ def main(argv=None):
         # The periodic check must never spam errors; manual modes
         # report through the normal path below.
         if args.mode == "check-notify":
+            # Never spam the desktop, but never fail invisibly
+            # either: journal + state file carry the reason so
+            # `afo-branding-update status` shows why (2026-12-27).
             print("afo-branding-update check-notify: %s" % exc,
                   file=sys.stderr)
+            try:
+                state_path = args.state_file or default_state_file()
+                state = load_state(state_path)
+                state["last_check"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+                state["last_error"] = str(exc)
+                save_state(state_path, state)
+            except OSError:
+                pass
             return 0
         print("afo-branding-update: %s" % exc, file=sys.stderr)
         return 1

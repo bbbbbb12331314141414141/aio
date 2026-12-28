@@ -479,3 +479,14 @@ class BrandingUpdateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class NetworkStateTest(unittest.TestCase):
+    def test_local_only_is_offline(self):
+        import unittest.mock as mock
+        for state, expected in (("connected", True),
+                                ("connected (local only)", False),
+                                ("connected (site only)", False),
+                                ("disconnected", False)):
+            with mock.patch.object(M.subprocess, "run") as run:
+                run.return_value.stdout = state + "\n"
+                self.assertEqual(M.network_online(), expected, state)
