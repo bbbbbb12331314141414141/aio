@@ -38,3 +38,20 @@ subtle variant is the alternate for minimal/distraction-free setups.
 Wiring (next image build): ship the PNGs under
 `/usr/share/wallpapers/afo/` and point the Plasma default wallpaper at
 `afo-hero-dark.png` (see `docs/desktop/AFO_ENVIRONMENT.md`).
+
+## Photo wallpaper set (CC0)
+
+18 additional selectable wallpapers (`afo-*.jpg`, 2560×1440) cover
+scenery and architecture from cultures and regions worldwide —
+traditional Japanese scenery (Chureito Pagoda/Mount Fuji, Fushimi
+Inari torii, Arashiyama bamboo grove), South Korea, China, Cambodia,
+India, Türkiye, Czechia, Slovenia, Norway, South Africa, the Sahara,
+Peru, the Navajo Nation's Monument Valley, New Zealand and an
+abstract work — plus nature, city, ocean, desert, aurora and calm,
+dark, light, minimal and vibrant options for varied tastes.
+Every photo is CC0 1.0 public domain (commercial use and
+redistribution in this OS image permitted); see `CREDITS.md` for the
+source, photographer and license of each one. They ship as Plasma
+wallpaper packages under `/usr/share/wallpapers/AFO*/` and in this
+brand directory for the AFO Settings picker. **The default remains
+`afo-hero-dark.png`.**

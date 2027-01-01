@@ -53,9 +53,35 @@ root_uuid=$(grub-probe --target=fs_uuid / 2>/dev/null || true)
 if [ -n "$root_uuid" ]; then
     root_param="root=UUID=$root_uuid"
 else
-    # Last resort only; UUID probing works on ext4/btrfs installs.
-    root_param="root=$(findmnt -no SOURCE / 2>/dev/null || echo /dev/sda2)"
+    root_src=$(findmnt -no SOURCE / 2>/dev/null || true)
+    # Emit nothing rather than a guessed device (the old /dev/sda2
+    # fallback could point at the wrong disk).
+    [ -n "$root_src" ] || exit 0
+    root_param="root=$root_src"
 fi
+
+# LUKS root (audit 2027-01-01 D5): if / is on a dm-crypt mapper,
+# the recovery entry needs the same unlock parameters as the
+# normal entry or initramfs cannot open the root it points at.
+# crypttab names the mapper and the underlying LUKS UUID.
+crypt_param=""
+crypt_insmod=""
+root_src=$(findmnt -no SOURCE / 2>/dev/null || true)
+case "$root_src" in
+    /dev/mapper/*)
+        mapper=${root_src#/dev/mapper/}
+        luks_uuid=$(awk -v m="$mapper" '$1==m {print $2}' \
+            /etc/crypttab 2>/dev/null | head -1)
+        luks_uuid=${luks_uuid#UUID=}
+        if [ -n "$luks_uuid" ]; then
+            crypt_param="cryptdevice=UUID=$luks_uuid:$mapper rd.luks.uuid=$luks_uuid"
+            crypt_insmod="    insmod luks2
+    insmod cryptodisk
+    insmod gcry_rijndael
+    insmod gcry_sha256"
+        fi
+        ;;
+esac
 
 # btrfs subvolume root (Calamares mounts /@ as /): the kernel
 # needs rootflags to find the same subvolume the normal entry uses.
@@ -74,9 +100,10 @@ echo "    insmod part_gpt"
 echo "    insmod ext2"
 echo "    insmod btrfs"
 echo "    insmod fat"
+[ -n "$crypt_insmod" ] && echo "$crypt_insmod"
 if [ -n "$root_uuid" ]; then
     echo "    search --no-floppy --fs-uuid --set=root $root_uuid"
 fi
-echo "    linux $kernel_rel $root_param ro $rootflags nomodeset plymouth.enable=0"
+echo "    linux $kernel_rel $root_param $crypt_param ro $rootflags nomodeset plymouth.enable=0"
 echo "    initrd $initrd_rel"
 echo "}"

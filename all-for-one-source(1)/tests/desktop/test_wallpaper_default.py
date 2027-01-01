@@ -48,6 +48,31 @@ PACKAGES = {
     "AFOSubtle": "afo-subtle.png",
 }
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+JPEG_MAGIC = b"\xff\xd8\xff"
+# CC0 photo wallpaper set (Adrian 2027-01-01: more wallpaper options,
+# traditional Japanese scenery among other cultures, wallpapers for
+# all types of people and cultures). KPackage id -> brand-dir JPG.
+# Every photo is CC0 1.0; see CREDITS.md alongside the brand copies.
+PHOTO_PACKAGES = {
+    "AFOJapanFujiPagoda": "afo-japan-fuji-pagoda.jpg",
+    "AFOJapanFushimiInari": "afo-japan-fushimi-inari.jpg",
+    "AFOJapanArashiyamaBamboo": "afo-japan-arashiyama-bamboo.jpg",
+    "AFOKoreaGwanghwamun": "afo-korea-gwanghwamun.jpg",
+    "AFOChinaGreatWall": "afo-china-great-wall.jpg",
+    "AFOCambodiaAngkorWat": "afo-cambodia-angkor-wat.jpg",
+    "AFOIndiaTajMahal": "afo-india-taj-mahal.jpg",
+    "AFOTurkiyeHagiaSophia": "afo-turkiye-hagia-sophia.jpg",
+    "AFOCzechiaPragueSunrise": "afo-czechia-prague-sunrise.jpg",
+    "AFOSloveniaLakeBohinj": "afo-slovenia-lake-bohinj.jpg",
+    "AFONorwayLofotenAurora": "afo-norway-lofoten-aurora.jpg",
+    "AFOSouthAfricaSavanna": "afo-south-africa-savanna.jpg",
+    "AFOSaharaDunes": "afo-sahara-dunes.jpg",
+    "AFOPeruMachuPicchu": "afo-peru-machu-picchu.jpg",
+    "AFONavajoMonumentValley": "afo-navajo-monument-valley.jpg",
+    "AFONewZealandMilfordSound": "afo-new-zealand-milford-sound.jpg",
+    "AFOSouthAfricaCapeOfGoodHope": "afo-south-africa-cape-of-good-hope.jpg",
+    "AFOAbstractColorSigns": "afo-abstract-color-signs.jpg"
+}
 
 
 def parse_kconfig(path):
@@ -88,6 +113,49 @@ class WallpaperPackageTests(unittest.TestCase):
             brand = INCLUDES / "usr/share/afo/wallpapers" / raw_png
             self.assertTrue(brand.is_file(), f"brand wallpaper {raw_png} gone")
             self.assertEqual(image.read_bytes(), brand.read_bytes())
+
+
+class PhotoWallpaperPackageTests(unittest.TestCase):
+    def test_photo_packages_structure_and_credits(self):
+        credits = (
+            INCLUDES
+            / "usr/share/afo/afo-brand/wallpapers/CREDITS.md"
+        ).read_text(encoding="utf-8")
+        doc_credits = (
+            INCLUDES / "usr/share/doc/afo/WALLPAPER_CREDITS.md"
+        ).read_text(encoding="utf-8")
+        self.assertEqual(credits, doc_credits)
+        self.assertIn(
+            "https://creativecommons.org/publicdomain/zero/1.0/", credits
+        )
+        for pkg, raw_jpg in PHOTO_PACKAGES.items():
+            pkg_dir = WALLPAPERS / pkg
+            meta = json.loads((pkg_dir / "metadata.json").read_text())
+            self.assertEqual(meta["KPlugin"]["Id"], pkg)
+            # Picker name carries the place/culture.
+            self.assertIn("—", meta["KPlugin"]["Name"], pkg)
+            image = pkg_dir / "contents/images/2560x1440.jpg"
+            self.assertTrue(image.is_file(), f"{pkg}: missing {image}")
+            self.assertEqual(image.read_bytes()[:3], JPEG_MAGIC)
+            screenshot = pkg_dir / "contents/screenshot.png"
+            self.assertTrue(screenshot.is_file(), f"{pkg}: no screenshot")
+            self.assertEqual(screenshot.read_bytes()[:8], PNG_MAGIC)
+            # Brand-dir copy (AFO Settings picker) is identical, and the
+            # desktop source copy matches too.
+            brand = (
+                INCLUDES / "usr/share/afo/afo-brand/wallpapers" / raw_jpg
+            )
+            self.assertTrue(brand.is_file(), f"brand wallpaper {raw_jpg} gone")
+            self.assertEqual(image.read_bytes(), brand.read_bytes())
+            source = ROOT / "desktop/afo-brand/wallpapers" / raw_jpg
+            self.assertEqual(image.read_bytes(), source.read_bytes())
+            # Credits name every file and its Commons source page.
+            self.assertIn(raw_jpg, credits)
+            self.assertIn("commons.wikimedia.org/wiki/File:", credits)
+
+    def test_photo_set_does_not_change_default(self):
+        defaults = parse_kconfig(LNF / "contents/defaults")
+        self.assertEqual(defaults.get("Wallpaper", "Image"), "AFOHeroDark")
 
 
 class LookAndFeelDefaultTests(unittest.TestCase):

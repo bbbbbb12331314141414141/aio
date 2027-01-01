@@ -1,0 +1,39 @@
+#!/bin/sh
+# All For One live-boot fixups (live-config component).
+#
+# live-build rewrites /etc/apt/sources.list (mode 0660) and
+# /etc/hosts after the chroot hooks run, duplicating the canonical
+# sources.list.d/debian.sources suites ("configured multiple
+# times" apt warnings, _apt cannot read the 0660 file) and leaving
+# hosts empty (audit 2027-01-01 D1/D4). The installed target is
+# repaired by afo-target-verify; this repairs the live session at
+# boot. Idempotent; only touches files that are actually broken,
+# so a persistent live system keeps user edits.
+set -u
+
+if [ -f /etc/apt/sources.list.d/debian.sources ] && \
+   grep -q '^deb ' /etc/apt/sources.list 2>/dev/null; then
+    printf '%s\n' \
+        '# All For One: APT sources live in sources.list.d/debian.sources' \
+        '# (Debian trixie/trixie-updates/trixie-security only).' \
+        > /etc/apt/sources.list
+    chmod 0644 /etc/apt/sources.list \
+               /etc/apt/sources.list.d/debian.sources 2>/dev/null || true
+fi
+
+if [ ! -s /etc/hosts ]; then
+    host=$(cat /etc/hostname 2>/dev/null || echo all-for-one)
+    [ -n "$host" ] || host=all-for-one
+    cat > /etc/hosts <<EOF
+127.0.0.1 localhost
+127.0.1.1 $host
+
+# The following lines are desirable for IPv6 capable hosts
+::1     localhost ip6-localhost ip6-loopback
+ff02::1 ip6-allnodes
+ff02::2 ip6-allrouters
+EOF
+    chmod 0644 /etc/hosts
+fi
+
+exit 0

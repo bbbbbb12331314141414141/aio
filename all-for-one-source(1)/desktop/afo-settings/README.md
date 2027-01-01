@@ -32,7 +32,7 @@ tree itself is never modified.
 | Panel | Status | What it does |
 |---|---|---|
 | Appearance | **Real** | Accent picker (Hero Red / Green / Gold / Blue) and dark/light mode. Both write immediately to the config file and are read back on launch. The accent is applied to the preview strip and its check state; the mode switch changes the window/sidebar background. |
-| Wallpaper | **Real** | Lists the real PNGs in `desktop/afo-brand/wallpapers/` (3 files), lets you pick one, records the choice in the config file, and applies it via `plasma-apply-wallpaperimage` when that tool exists. |
+| Wallpaper | **Real** | Lists the real wallpapers in `desktop/afo-brand/wallpapers/` (3 hero PNGs + 18 CC0 photo JPGs; see `CREDITS.md` there), lets you pick one, records the choice in the config file, and applies it via `plasma-apply-wallpaperimage` when that tool exists. |
 | Network | Real in-app NetworkManager controls (nmcli): status, devices/IP/DNS/gateway, saved connections connect/disconnect/forget, Wi-Fi scan/connect, networking/Wi-Fi toggles. Plasma module remains as advanced route. |
 | Sound | Real in-app volume/mute via pactl (PipeWire/Pulse), output list. Plasma module remains as advanced route. |
 | About | **Real** | Runs `system/afo-info/afo-info.py --json` through QProcess and shows name, version, architecture, kernel, plus the "Debian maintains system, desktop, and application packages" line. Refresh button re-runs it. |
@@ -91,8 +91,11 @@ xvfb-run ./afo-settings.sh --panel appearance --screenshot /tmp/afo-settings-pre
   absent, so the buttons report that Plasma System Settings is
   unavailable. On AFO (Plasma 6) they open the real modules.
 - Wallpaper apply needs `plasma-apply-wallpaperimage`; without it the
-  choice is recorded only. Wallpaper listing covers PNGs only (the brand
-  set ships PNG + SVG; the PNGs are the display copies).
+  choice is recorded only. Wallpaper listing covers PNG + JPG (hero
+  art ships PNG + SVG; the photo set ships JPG). Note: the shipped
+  `afo-settings` binary must be rebuilt for JPG listing to take
+  effect in the image; the Plasma wallpaper picker lists the photo
+  KPackages under `/usr/share/wallpapers/AFO*/` regardless.
 - The `.desktop` file's `Exec`/`Icon` point at this checkout; packaging
   must rewrite them to the installed paths.
 - `afo-info` reports this host's OS (Ubuntu 24.04 here) when run outside

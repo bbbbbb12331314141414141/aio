@@ -11,7 +11,8 @@
 //     ~/.config/afo/settings.conf through the `afoBackend` C++ bridge
 //     (falls back to in-memory defaults when no backend is present,
 //     e.g. under qmltestrunner).
-//   Wallpaper — real: lists the PNGs in desktop/afo-brand/wallpapers/,
+//   Wallpaper — real: lists the PNG/JPG wallpapers in
+//     desktop/afo-brand/wallpapers/ (hero art + CC0 photo set),
 //     records the choice in the config file, and applies it through
 //     plasma-apply-wallpaperimage when that tool exists.
 //   Network — real in-app controls via NetworkManager (nmcli):
@@ -176,6 +177,8 @@ ApplicationWindow {
                     : "AFO Light theme applied to the desktop.";
             else
                 root.appearanceStatus = "Saved your choice. Desktop apply is not available on this host.";
+        } else {
+            root.appearanceStatus = "Saved your choice. This Settings build cannot apply the desktop theme yet.";
         }
     }
 

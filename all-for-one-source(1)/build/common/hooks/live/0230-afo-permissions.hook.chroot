@@ -109,13 +109,31 @@ require_tree /usr/share/plymouth/themes/afo
 require_tree /usr/share/doc/afo
 
 # AFO wallpaper KPackages and look-and-feel package inside Debian's
-# trees: only these four named packages, never the whole
+# trees: only these named AFO packages, never the whole
 # (Debian-owned) parent directories. Required, like every other AFO
 # tree above: a missing package must fail the build loudly rather
 # than ship a desktop that silently falls back to stock wallpaper.
 require_tree /usr/share/wallpapers/AFOHeroDark
 require_tree /usr/share/wallpapers/AFOHeroLight
 require_tree /usr/share/wallpapers/AFOSubtle
+require_tree /usr/share/wallpapers/AFOJapanFujiPagoda
+require_tree /usr/share/wallpapers/AFOJapanFushimiInari
+require_tree /usr/share/wallpapers/AFOJapanArashiyamaBamboo
+require_tree /usr/share/wallpapers/AFOKoreaGwanghwamun
+require_tree /usr/share/wallpapers/AFOChinaGreatWall
+require_tree /usr/share/wallpapers/AFOCambodiaAngkorWat
+require_tree /usr/share/wallpapers/AFOIndiaTajMahal
+require_tree /usr/share/wallpapers/AFOTurkiyeHagiaSophia
+require_tree /usr/share/wallpapers/AFOCzechiaPragueSunrise
+require_tree /usr/share/wallpapers/AFOSloveniaLakeBohinj
+require_tree /usr/share/wallpapers/AFONorwayLofotenAurora
+require_tree /usr/share/wallpapers/AFOSouthAfricaSavanna
+require_tree /usr/share/wallpapers/AFOSaharaDunes
+require_tree /usr/share/wallpapers/AFOPeruMachuPicchu
+require_tree /usr/share/wallpapers/AFONavajoMonumentValley
+require_tree /usr/share/wallpapers/AFONewZealandMilfordSound
+require_tree /usr/share/wallpapers/AFOSouthAfricaCapeOfGoodHope
+require_tree /usr/share/wallpapers/AFOAbstractColorSigns
 require_tree /usr/share/plasma/look-and-feel/org.allforone.desktop
 require_tree /usr/share/plasma/look-and-feel/org.allforone.light
 require_tree /usr/share/plasma/desktoptheme/AFODark

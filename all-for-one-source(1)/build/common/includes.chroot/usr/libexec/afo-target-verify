@@ -87,6 +87,27 @@ rm -f "$ROOT/etc/debian_chroot"
 # login (TTY and display manager alike).
 rm -f "$ROOT/etc/nologin"
 
+# Populate /etc/hosts if empty (audit 2027-01-01 D4: image ships
+# empty hosts, hostname localhost.localdomain; empty hosts risks
+# sudo/hostname-resolution delays). Preserve a non-empty hosts
+# file; only add the hostname entry if missing.
+if [ ! -s "$ROOT/etc/hosts" ]; then
+    host=$(cat "$ROOT/etc/hostname" 2>/dev/null || echo all-for-one)
+    case "$host" in ""|localhost.localdomain) host=all-for-one ;; esac
+    printf '%s\n' "127.0.0.1 localhost" "127.0.1.1 $host" "" \
+        "# The following lines are desirable for IPv6 capable hosts" \
+        "::1     localhost ip6-localhost ip6-loopback" \
+        "ff02::1 ip6-allnodes" "ff02::2 ip6-allrouters" \
+        > "$ROOT/etc/hosts" 2>/dev/null || true
+    chmod 0644 "$ROOT/etc/hosts" 2>/dev/null || true
+else
+    host=$(cat "$ROOT/etc/hostname" 2>/dev/null || true)
+    if [ -n "$host" ] && [ "$host" != "localhost.localdomain" ] && \
+       ! grep -qw "$host" "$ROOT/etc/hosts" 2>/dev/null; then
+        printf '127.0.1.1 %s\n' "$host" >> "$ROOT/etc/hosts" 2>/dev/null || true
+    fi
+fi
+
 # APT dedup + lists repair (2026-12-24, same as 0230 hook section 12).
 if [ -f "$ROOT/etc/apt/sources.list.d/debian.sources" ]; then
     printf '%s\n' '# All For One: APT sources live in sources.list.d/debian.sources' \

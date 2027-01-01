@@ -149,7 +149,7 @@ QVariantList AfoBackend::listWallpapers() const {
     if (m_wallpaperDir.isEmpty())
         return result;
     const QDir dir(m_wallpaperDir);
-    for (const QString &name : dir.entryList({"*.png"}, QDir::Files, QDir::Name)) {
+    for (const QString &name : dir.entryList({"*.png", "*.jpg", "*.jpeg"}, QDir::Files, QDir::Name)) {
         QVariantMap entry;
         entry.insert("name", name);
         entry.insert("url", QUrl::fromLocalFile(dir.absoluteFilePath(name)).toString());

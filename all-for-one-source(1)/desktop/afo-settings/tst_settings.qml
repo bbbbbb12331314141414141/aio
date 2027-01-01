@@ -36,7 +36,8 @@ TestCase {
             return [
                 { name: "afo-hero-dark.png", url: Qt.resolvedUrl("../afo-brand/wallpapers/afo-hero-dark.png") },
                 { name: "afo-hero-light.png", url: Qt.resolvedUrl("../afo-brand/wallpapers/afo-hero-light.png") },
-                { name: "afo-subtle.png", url: Qt.resolvedUrl("../afo-brand/wallpapers/afo-subtle.png") }
+                { name: "afo-subtle.png", url: Qt.resolvedUrl("../afo-brand/wallpapers/afo-subtle.png") },
+                { name: "afo-japan-fuji-pagoda.jpg", url: Qt.resolvedUrl("../afo-brand/wallpapers/afo-japan-fuji-pagoda.jpg") }
             ];
         }
         function runAfoInfo() {
@@ -102,7 +103,7 @@ TestCase {
         var obj = createMain();
         obj.backend = mockBackend;
         obj.refreshWallpapers();
-        compare(obj.wallpapers.length, 3);
+        compare(obj.wallpapers.length, 4);
         obj.selectWallpaper("afo-hero-dark.png", Qt.resolvedUrl("../afo-brand/wallpapers/afo-hero-dark.png"));
         compare(obj.wallpaperName, "afo-hero-dark.png");
         compare(mockBackend.configValue("wallpaper", ""), "afo-hero-dark.png");
