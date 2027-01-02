@@ -11,6 +11,7 @@ Run just this file:
     python3 -m unittest tests.security.test_antivirus_config -v
 """
 import configparser
+import os
 import re
 import subprocess
 import sys
@@ -39,7 +40,10 @@ TRIXIE_BINARIES = {
 
 
 def read_unit(path):
-    parser = configparser.ConfigParser(interpolation=None)
+    # strict=False: systemd units repeat keys (Wants=,
+    # ConditionPathExistsGlob=); last value wins here and the
+    # tests check repeated keys against the raw text.
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
     # systemd unit keys are case-sensitive; ConfigParser lowercases
     # them by default.
     parser.optionxform = str
@@ -55,6 +59,9 @@ class AntivirusConfigTests(unittest.TestCase):
             "systemd/afo-shield-onaccess.service",
             "systemd/afo-shield-freshclam.service",
             "systemd/afo-shield-freshclam.timer",
+            "systemd/afo-shield-signatures.service",
+            "systemd/afo-shield-signatures.timer",
+            "scripts/afo-shield-freshclam-run.sh",
             "scripts/afo-shield-ensure-dirs.sh",
             "scripts/afo-shield-set-prevention.sh",
             "README.md",
@@ -68,6 +75,15 @@ class AntivirusConfigTests(unittest.TestCase):
         self.assertIn("Install", unit)
         self.assertEqual(
             unit["Unit"]["Requires"], "clamav-daemon.service")
+        # Pulls the first-download bootstrap in parallel; ordering
+        # after it would hold graphical.target behind freshclam.
+        wants = [line for line in
+                 (AV_DIR / "systemd/afo-shield-onaccess.service"
+                  ).read_text(encoding="utf-8").splitlines()
+                 if line.startswith("Wants=")]
+        self.assertIn("Wants=afo-shield-signatures.service", wants)
+        self.assertNotIn("afo-shield-signatures",
+                         unit["Unit"]["After"])
         self.assertIn("clamav-daemon.service",
                       unit["Unit"]["After"])
         exec_start = unit["Service"]["ExecStart"]
@@ -85,8 +101,19 @@ class AntivirusConfigTests(unittest.TestCase):
         service = read_unit(
             AV_DIR / "systemd/afo-shield-freshclam.service")
         self.assertEqual(service["Service"]["Type"], "oneshot")
-        self.assertIn("/usr/bin/freshclam",
+        # Wrapper, not bare freshclam: ExecStartPost= is skipped
+        # when freshclam fails, which left clamd dead after a
+        # partially successful first download (2027-01-01).
+        self.assertIn("afo-shield-freshclam-run.sh update",
                       service["Service"]["ExecStart"])
+        self.assertNotIn("ExecStartPost", service["Service"])
+        wrapper = (AV_DIR / "scripts/afo-shield-freshclam-run.sh"
+                   ).read_text(encoding="utf-8")
+        self.assertIn("/usr/bin/freshclam", wrapper)
+        self.assertIn("systemctl", wrapper)
+        # Not boot-enabled: a oneshot wanted by multi-user.target
+        # holds graphical.target behind the download.
+        self.assertNotIn("Install", service)
         timer = read_unit(
             AV_DIR / "systemd/afo-shield-freshclam.timer")
         self.assertIn("Timer", timer)
@@ -98,6 +125,96 @@ class AntivirusConfigTests(unittest.TestCase):
         self.assertEqual(timer["Timer"]["Unit"],
                          "afo-shield-freshclam.service")
         self.assertEqual(timer["Install"]["WantedBy"], "timers.target")
+        # Boot-time first download is the signatures timer's job;
+        # this timer's randomized delay must not postpone it.
+        self.assertNotIn("OnBootSec", timer["Timer"])
+
+    def test_signatures_bootstrap_unit_and_timer(self):
+        # 2027-01-01 live test: no signatures shipped, clamd
+        # condition-skipped, timer-only first download left the
+        # daemon dead. The bootstrap must run iff a database is
+        # missing, retry silently while offline, and never sit on
+        # the graphical boot path.
+        service = read_unit(
+            AV_DIR / "systemd/afo-shield-signatures.service")
+        text = (AV_DIR / "systemd/afo-shield-signatures.service"
+                ).read_text(encoding="utf-8")
+        self.assertIn(
+            "ConditionPathExistsGlob=|!/var/lib/clamav/main.{cvd,cld}",
+            text)
+        self.assertIn(
+            "ConditionPathExistsGlob=|!/var/lib/clamav/daily.{cvd,cld}",
+            text)
+        self.assertIn("afo-shield-freshclam-run.sh bootstrap",
+                      service["Service"]["ExecStart"])
+        self.assertEqual(service["Service"]["Restart"], "on-failure")
+        self.assertEqual(service["Service"]["RestartSec"], "5min")
+        self.assertEqual(service["Unit"]["StartLimitIntervalSec"], "0")
+        self.assertIn("network-online.target",
+                      service["Unit"]["Wants"])
+        # Timer/Wants-triggered only, never boot-enabled.
+        self.assertNotIn("Install", service)
+        self.assertNotIn("WantedBy=multi-user.target", text)
+        timer = read_unit(
+            AV_DIR / "systemd/afo-shield-signatures.timer")
+        self.assertEqual(timer["Timer"]["OnBootSec"], "1min")
+        self.assertEqual(timer["Timer"]["Unit"],
+                         "afo-shield-signatures.service")
+        self.assertNotIn("RandomizedDelaySec", timer["Timer"])
+        self.assertEqual(timer["Install"]["WantedBy"], "timers.target")
+
+    def test_freshclam_wrapper_behavior(self):
+        # Run the wrapper with fake freshclam/systemctl/getent.
+        import tempfile
+        script = AV_DIR / "scripts/afo-shield-freshclam-run.sh"
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            db, log = td / "db", td / "calls.log"
+            db.mkdir()
+            (td / "systemctl").write_text(
+                "#!/bin/sh\n"
+                f"echo systemctl \"$@\" >> {log}\n"
+                '[ "$1" = is-active ] && exit 1\nexit 0\n')
+            (td / "getent-ok").write_text("#!/bin/sh\nexit 0\n")
+            (td / "getent-no").write_text("#!/bin/sh\nexit 2\n")
+            # freshclam that "downloads" both databases, then fails
+            (td / "freshclam-partial").write_text(
+                "#!/bin/sh\n"
+                f"echo x > {db}/main.cvd; echo x > {db}/daily.cvd\n"
+                "exit 1\n")
+            (td / "freshclam-never").write_text(
+                "#!/bin/sh\necho should-not-run >&2\nexit 9\n")
+            for f in td.iterdir():
+                if f.is_file():
+                    f.chmod(0o755)
+            env = dict(os.environ,
+                       AFO_CLAMAV_DB_DIR=str(db),
+                       AFO_CLAMAV_LOG_DIR=str(td / "log"),
+                       AFO_CLAMAV_RUN_DIR=str(td / "run"),
+                       AFO_SYSTEMCTL_BIN=str(td / "systemctl"),
+                       AFO_FRESHCLAM_NET_WAIT_SEC="0")
+            def run(mode, freshclam, getent):
+                log.write_text("")
+                return subprocess.run(
+                    ["sh", str(script), mode], env=dict(
+                        env, AFO_FRESHCLAM_BIN=str(td / freshclam),
+                        AFO_GETENT_BIN=str(td / getent)),
+                    text=True, capture_output=True, check=False)
+            # Offline bootstrap: fails (unit retries), no daemon start.
+            r = run("bootstrap", "freshclam-never", "getent-no")
+            self.assertEqual(r.returncode, 1, r.stderr)
+            self.assertNotIn("start clamav-daemon", log.read_text())
+            # Partial download then failure: daemon still started,
+            # freshclam's exit code still propagated for retry.
+            r = run("bootstrap", "freshclam-partial", "getent-ok")
+            self.assertEqual(r.returncode, 1, r.stderr)
+            self.assertIn("start clamav-daemon.service "
+                          "afo-shield-onaccess.service",
+                          log.read_text())
+            # Signatures present: bootstrap skips download/network.
+            r = run("bootstrap", "freshclam-never", "getent-no")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("start clamav-daemon", log.read_text())
 
     def test_units_reference_only_shipped_binaries(self):
         for unit_file in (AV_DIR / "systemd").glob("*.service"):
@@ -112,7 +229,8 @@ class AntivirusConfigTests(unittest.TestCase):
     def test_clamd_conf_on_access(self):
         text = (AV_DIR / "configs/clamd.conf").read_text(
             encoding="utf-8")
-        self.assertIn("ScanOnAccess yes", text)
+        # Deprecated in current ClamAV (clamd warns); must not be set.
+        self.assertNotRegex(text, r"(?m)^ScanOnAccess\s")
         self.assertIn("OnAccessIncludePath /home", text)
         self.assertIn("OnAccessExcludeUname clamav", text)
         # Prevention off by default (documented performance tradeoff).

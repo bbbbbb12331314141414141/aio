@@ -198,6 +198,7 @@ class ModuleConfigTests(unittest.TestCase):
             "clamav-daemon.service",
             "afo-shield-onaccess.service",
             "afo-shield-freshclam.timer",
+            "afo-shield-signatures.timer",
         ):
             self.assertIn(unit, text)
 

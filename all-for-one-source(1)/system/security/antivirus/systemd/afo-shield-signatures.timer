@@ -1,0 +1,20 @@
+# afo-shield-signatures.timer — backstop trigger for the first
+# signature download, shortly after boot.
+#
+# AFO-original systemd timer. The primary trigger is Wants= from
+# clamav-daemon.service / afo-shield-onaccess.service at boot; this
+# timer covers the case where those are disabled but signature
+# updates are still wanted. No RandomizedDelaySec/AccuracySec
+# spread: unlike the 6-hour update timer, this one exists to get
+# protection running promptly, and the service condition-skips
+# instantly once signatures exist, so firing every boot is free.
+[Unit]
+Description=AFO Shield first signature download, shortly after boot
+
+[Timer]
+OnBootSec=1min
+AccuracySec=10s
+Unit=afo-shield-signatures.service
+
+[Install]
+WantedBy=timers.target

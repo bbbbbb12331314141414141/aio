@@ -22,7 +22,8 @@ set -eu
 #
 # The AFO values (see docs/security/ANTIVIRUS.md, "On-access scanning
 # (AFO)" in system/security/antivirus/configs/clamd.conf):
-#   ScanOnAccess yes, OnAccessIncludePath /home,
+#   OnAccessIncludePath /home (ScanOnAccess is deprecated in
+#   current ClamAV and must not be set; clamonacc enables on-access),
 #   OnAccessExcludeUname clamav, OnAccessMaxFileSize 100M,
 #   OnAccessPrevention no, OnAccessExcludePath /proc /sys /dev
 #   /var/lib/clamav /var/lib/afo-shield.
@@ -50,7 +51,9 @@ set_clamd_value() {
     fi
 }
 
-set_clamd_value ScanOnAccess yes
+# ScanOnAccess is deprecated (clamd warns); on-access is enabled by
+# clamonacc + OnAccessIncludePath. Strip any active line Debian/AFO set.
+sed -i -E '/^[[:space:]]*ScanOnAccess[[:space:]]/d' "$CLAMD_CONF"
 set_clamd_value OnAccessIncludePath /home
 set_clamd_value OnAccessExcludeUname clamav
 set_clamd_value OnAccessMaxFileSize 100M
@@ -65,7 +68,6 @@ done
 
 # Verify the merge landed; fail the build loudly if it did not.
 for expected in \
-    "ScanOnAccess yes" \
     "OnAccessIncludePath /home" \
     "OnAccessExcludeUname clamav" \
     "OnAccessMaxFileSize 100M" \
@@ -128,7 +130,8 @@ sh /usr/share/afo-shield/scripts/afo-shield-ensure-dirs.sh
 # so a lost executable bit can never ship a dead helper.)
 chmod 0755 /usr/libexec/afo-firewall-apply /usr/libexec/afo-firewall-status
 chmod 0755 /usr/share/afo-shield/scripts/afo-shield-ensure-dirs.sh \
-            /usr/share/afo-shield/scripts/afo-shield-set-prevention.sh
+            /usr/share/afo-shield/scripts/afo-shield-set-prevention.sh \
+            /usr/share/afo-shield/scripts/afo-shield-freshclam-run.sh
 chmod 0755 /usr/bin/afo-security /usr/lib/afo/afo-security
 
 # --- 4. Services: enable the AFO units, keep the Debian spares off --------
@@ -138,18 +141,30 @@ chmod 0755 /usr/bin/afo-security /usr/lib/afo/afo-security
 #   clamav-daemon.service        Debian clamd (starts once signatures exist)
 #   afo-shield-onaccess.service  AFO clamonacc (real-time protection)
 #   afo-shield-freshclam.timer   AFO signature updates, every 6 hours
-# afo-shield-freshclam.service is timer-triggered only (2026-12-24):
-# boot-enabling it held graphical.target behind a first-boot
-# signature download (up to its 15min timeout). The Persistent
-# timer has OnBootSec=5min, so first boot still downloads soon
-# after login appears, then ExecStartPost starts clamav-daemon +
-# afo-shield-onaccess. Later boots have signatures, so clamd
-# starts silently directly at boot (Adrian, 2026-12-19).
+#   afo-shield-signatures.timer  first signature download backstop
+#                                (OnBootSec=1min)
+# Neither freshclam oneshot is boot-enabled (2026-12-24):
+# boot-enabling one held graphical.target behind a first-boot
+# signature download. The first download is
+# afo-shield-signatures.service, pulled in parallel at boot by
+# Wants= from clamav-daemon.service (AFO drop-in) and
+# afo-shield-onaccess.service with no After= ordering, so login
+# never waits; it condition-skips once signatures exist, retries
+# silently every 5min while offline, and its wrapper starts
+# clamav-daemon + afo-shield-onaccess when signatures land. Later
+# boots have signatures, so clamd starts silently directly at
+# boot (Adrian, 2026-12-19). This replaces the old timer-only
+# first download (OnBootSec=5min + RandomizedDelaySec=15min, and
+# an ExecStartPost that never ran when freshclam failed), which
+# left the daemon dead in Adrian's 2027-01-01 live test.
 systemctl enable afo-firewall.service clamav-daemon.service \
-    afo-shield-onaccess.service afo-shield-freshclam.timer
-# Freshclam service itself must NOT be boot-enabled (2026-12-24):
-# remove any stale enablement symlink from a reused chroot.
+    afo-shield-onaccess.service afo-shield-freshclam.timer \
+    afo-shield-signatures.timer
+# The freshclam/signatures services themselves must NOT be
+# boot-enabled: remove any stale enablement symlink from a
+# reused chroot.
 systemctl disable afo-shield-freshclam.service || true
+systemctl disable afo-shield-signatures.service || true
 
 # Explicitly disable (guarded: a unit that does not exist is already off,
 # and the disable must not fail the build for that reason):

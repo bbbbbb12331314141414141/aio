@@ -212,21 +212,42 @@ class ClamavBootTest(unittest.TestCase):
         enable = enable[:enable.index("\n\n")]
         for unit in ("clamav-daemon.service",
                      "afo-shield-onaccess.service",
-                     "afo-shield-freshclam.timer"):
+                     "afo-shield-freshclam.timer",
+                     "afo-shield-signatures.timer"):
             self.assertIn(unit, enable)
         # 2026-12-24: freshclam service not boot-enabled (held
         # graphical.target behind 15min download).
         self.assertNotIn("afo-shield-freshclam.service", enable.split("systemctl disable")[0])
         self.assertIn("systemctl disable afo-shield-freshclam.service", hook)
+        self.assertIn("systemctl disable afo-shield-signatures.service", hook)
+        self.assertIn("afo-shield-freshclam-run.sh", hook)
         fresh = (ROOT / "build/common/includes.chroot/etc/systemd"
                  / "system/afo-shield-freshclam.service").read_text()
         self.assertNotIn("WantedBy=multi-user.target", fresh)
         self.assertIn("/run/clamav", fresh)
-        self.assertIn("systemctl start clamav-daemon.service", fresh)
+        self.assertIn("afo-shield-freshclam-run.sh update", fresh)
+        wrapper = (ROOT / "build/common/includes.chroot/usr/share"
+                   / "afo-shield/scripts/afo-shield-freshclam-run.sh"
+                   ).read_text()
+        self.assertIn("start clamav-daemon.service", wrapper)
+        # Bootstrap: condition-gated, retrying, never boot-enabled.
+        boot = (ROOT / "build/common/includes.chroot/etc/systemd"
+                / "system/afo-shield-signatures.service").read_text()
+        self.assertIn("ConditionPathExistsGlob=|!/var/lib/clamav/", boot)
+        self.assertIn("Restart=on-failure", boot)
+        self.assertNotIn("WantedBy=multi-user.target", boot)
+        timer = (ROOT / "build/common/includes.chroot/etc/systemd"
+                 / "system/afo-shield-signatures.timer").read_text()
+        self.assertIn("OnBootSec=1min", timer)
+        self.assertNotIn("\nRandomizedDelaySec=", timer)
         dropin = (ROOT / "build/common/includes.chroot/etc/systemd"
                   / "system/clamav-daemon.service.d"
                   / "afo-restart.conf").read_text()
         self.assertIn("Restart=on-failure", dropin)
+        # Daemon pulls the bootstrap in parallel at boot; ordering
+        # after it would block the greeter behind the download.
+        self.assertIn("Wants=afo-shield-signatures.service", dropin)
+        self.assertNotIn("After=afo-shield-signatures", dropin)
 
 
 class SilentAntivirusTest(unittest.TestCase):

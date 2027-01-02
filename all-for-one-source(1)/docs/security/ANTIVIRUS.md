@@ -78,6 +78,30 @@ All four packages exist for both `amd64` and `arm64`.
   afterwards. Debian ships `clamav-freshclam.service` (a persistent
   daemon) and `clamav-freshclam-once.timer` (daily), both disabled
   by default; they stay disabled so only the AFO timer updates.
+- **First download** (`afo-shield-signatures.service` + `.timer`,
+  AFO): the image ships no signatures, so this condition-gated
+  oneshot (runs only while `main.*` or `daily.*` is missing) is
+  pulled into the boot transaction in parallel by `Wants=` from
+  `clamav-daemon.service` (AFO drop-in) and
+  `afo-shield-onaccess.service` — deliberately no `After=`
+  ordering, so the greeter/login never wait for it — with the
+  timer (`OnBootSec=1min`, no randomized delay) as backstop.
+  Offline it fails after a bounded 90 s DNS wait and retries
+  silently every 5 minutes (`Restart=on-failure`); when signatures
+  land, its wrapper (`afo-shield-freshclam-run.sh`, also used by
+  the 6-hour update) starts clamd + on-access even if freshclam
+  exited non-zero after a partial download. Once signatures
+  exist it condition-skips instantly and clamd starts directly.
+  Added 2027-01-01 after Adrian's live test of ISO `94eb3ddf`
+  found clamd dead: the previous timer-only first download
+  (`OnBootSec=5min` + `RandomizedDelaySec=15min`, daemon start in
+  `ExecStartPost=` which systemd skips when freshclam fails) could
+  leave a fresh system unprotected for hours. Signatures are
+  deliberately not shipped in the ISO: a first download is
+  hundreds of MB that goes stale within a day, would need a
+  build-time network fetch baked into the image, and would still
+  need a freshclam update on first boot to be current — the
+  bootstrap gets current signatures instead, silently.
 - **On-demand scans** (`clamscan` / `clamdscan`): the app scans a
   chosen path. It prefers `clamdscan` when clamd is running (fast:
   the database is already loaded) and falls back to `clamscan`
@@ -95,11 +119,14 @@ All four packages exist for both `amd64` and `arm64`.
 
 | File in this repo | Installed as | Notes |
 | --- | --- | --- |
-| `system/security/antivirus/configs/clamd.conf` | `/etc/clamav/clamd.conf` | Debian defaults kept, except: `ScanOnAccess yes`, `OnAccessIncludePath /home`, `OnAccessExcludeUname clamav`, `OnAccessMaxFileSize 100M` (Debian default 5M), `OnAccessPrevention no` (default), `OnAccessExcludePath` for `/proc`, `/sys`, `/dev`, `/var/lib/clamav`, `/var/lib/afo-shield` |
+| `system/security/antivirus/configs/clamd.conf` | `/etc/clamav/clamd.conf` | Debian defaults kept, except: `OnAccessIncludePath /home` (deprecated `ScanOnAccess` not set), `OnAccessExcludeUname clamav`, `OnAccessMaxFileSize 100M` (Debian default 5M), `OnAccessPrevention no` (default), `OnAccessExcludePath` for `/proc`, `/sys`, `/dev`, `/var/lib/clamav`, `/var/lib/afo-shield` |
 | `system/security/antivirus/configs/freshclam.conf` | `/etc/clamav/freshclam.conf` | Debian defaults kept |
 | `system/security/antivirus/systemd/afo-shield-onaccess.service` | `/usr/lib/systemd/system/afo-shield-onaccess.service` | Enable it |
 | `system/security/antivirus/systemd/afo-shield-freshclam.service` | `/usr/lib/systemd/system/afo-shield-freshclam.service` | Triggered by the timer |
 | `system/security/antivirus/systemd/afo-shield-freshclam.timer` | `/usr/lib/systemd/system/afo-shield-freshclam.timer` | Enable it |
+| `system/security/antivirus/systemd/afo-shield-signatures.service` | `/etc/systemd/system/afo-shield-signatures.service` | First signature download; Wants=/timer-triggered, never boot-enabled |
+| `system/security/antivirus/systemd/afo-shield-signatures.timer` | `/etc/systemd/system/afo-shield-signatures.timer` | Enable it |
+| `system/security/antivirus/scripts/afo-shield-freshclam-run.sh` | `/usr/share/afo-shield/scripts/` | freshclam wrapper: starts/reloads clamd when signatures exist |
 | `system/security/antivirus/scripts/afo-shield-ensure-dirs.sh` | run at image build | Creates `/var/lib/afo-shield/quarantine` (`root:clamav` 0750) |
 | `system/security/antivirus/scripts/afo-shield-set-prevention.sh` | `/usr/share/afo-shield/scripts/` | Called by the app via pkexec to toggle `OnAccessPrevention` |
 
@@ -167,8 +194,10 @@ of showing a guessed state. The same applies with no backend at all
 - **First boot needs a signature download.** `clamav-daemon` will
   not start until `freshclam` has downloaded the databases, so
   real-time protection is unavailable until the first update
-  succeeds (network required). The app reports this as "scanner
-  daemon not running" with the reason, not as "protected".
+  succeeds (network required; `afo-shield-signatures.service`
+  starts it in parallel with login and retries silently while
+  offline). The app reports this as "scanner daemon not running"
+  with the reason, not as "protected".
 - **On-demand scans are synchronous.** Like the AFO Store's
   installs, `runScan` blocks the UI thread while the scanner runs.
   A full home-directory scan can take minutes (the scanner also

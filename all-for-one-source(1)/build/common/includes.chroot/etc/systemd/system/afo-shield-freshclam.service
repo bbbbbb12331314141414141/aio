@@ -19,10 +19,13 @@ After=network-online.target
 Type=oneshot
 # First download is hundreds of MB; the 90s default killed it.
 TimeoutStartSec=15min
-ExecStart=/usr/bin/freshclam
-# Reload clamd with the new databases; harmless when clamd is not
-# running (the reload is skipped then).
-ExecStartPost=/bin/sh -c 'systemctl is-active --quiet clamav-daemon.service && systemctl reload clamav-daemon.service || systemctl start clamav-daemon.service afo-shield-onaccess.service || true'
+# The wrapper runs /usr/bin/freshclam, then reloads clamd — or
+# starts clamav-daemon + afo-shield-onaccess if they are not
+# running yet — whenever usable signatures exist, even if
+# freshclam itself exited non-zero. (ExecStartPost= could not do
+# that: systemd skips it when ExecStart= fails, which left the
+# daemon dead after a partially successful first download.)
+ExecStart=/usr/share/afo-shield/scripts/afo-shield-freshclam-run.sh update
 
 # Least privilege: starts as root only so freshclam can drop to the clamav
 # user and the post-step can reload clamd; filesystem access is confined
@@ -41,7 +44,8 @@ CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE
 
 # No [Install] WantedBy: 2026-12-24, boot-enabling this oneshot put
 # a 15-minute signature download on graphical.target's critical path
-# (multi-user.target.wants). The Persistent 6-hour timer (with
-# OnBootSec) is the only trigger; clamav-daemon starts silently at
-# boot once signatures exist, and ExecStartPost starts it after the
-# first successful download.
+# (multi-user.target.wants). The Persistent 6-hour timer is the
+# only trigger for this unit; the first download is
+# afo-shield-signatures.service (Wants=-pulled in parallel at boot,
+# condition-skipped once signatures exist), and clamav-daemon
+# starts silently at boot once signatures exist.

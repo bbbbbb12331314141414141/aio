@@ -1,0 +1,7 @@
+#!/bin/sh
+# afo-security — PATH command for AFO Shield. The real launcher is
+# /usr/bin/afo-security (it sets up the QML import path before
+# exec'ing /usr/lib/afo/afo-security); delegate to it so there is
+# exactly one launcher implementation. This wrapper keeps the
+# /usr/local/bin/afo-* command set consistent.
+exec /usr/bin/afo-security "$@"

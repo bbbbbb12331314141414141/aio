@@ -28,21 +28,45 @@ case "$1" in
     exit 0
     ;;
   remote-add)
-    if ! grep -Fqx "$3" "$STATE/remotes.txt" 2>/dev/null; then
-      echo "$3" >> "$STATE/remotes.txt"
+    # remote-add [--system] --if-not-exists <name> <url>: name is
+    # the second-to-last argument either way.
+    name=""
+    prev=""
+    for a in "$@"; do name="$prev"; prev="$a"; done
+    if ! grep -Fqx "$name" "$STATE/remotes.txt" 2>/dev/null; then
+      echo "$name" >> "$STATE/remotes.txt"
     fi
     exit 0
     ;;
   install)
+    # install --system -y --noninteractive flathub <id>: id is last.
+    for a in "$@"; do id="$a"; done
     if ! grep -Fqx "flathub" "$STATE/remotes.txt" 2>/dev/null; then
       echo "error: No remote 'flathub' found" >&2
       exit 1
     fi
-    echo "$4" >> "$STATE/installed.txt"
+    if [ -f "$STATE/flatpak-fail" ]; then
+      echo "error: Unable to load summary from remote flathub: network unreachable" >&2
+      exit 1
+    fi
+    if [ -f "$STATE/flatpak-sleep" ]; then
+      echo "Downloading $id 10%"
+      sleep 1
+      echo "Downloading $id 65%"
+      sleep 1
+      echo "Installing $id 100%"
+    fi
+    if [ -f "$STATE/flatpak-flood" ]; then
+      # Far more output than a pipe buffer / the backend tail cap:
+      # the install must still complete, not wedge.
+      yes "Downloading $id progress 0123456789abcdef" | head -n 30000
+    fi
+    echo "$id" >> "$STATE/installed.txt"
     exit 0
     ;;
   uninstall)
-    grep -Fvx "$3" "$STATE/installed.txt" 2>/dev/null > "$STATE/installed.tmp" || true
+    for a in "$@"; do id="$a"; done
+    grep -Fvx "$id" "$STATE/installed.txt" 2>/dev/null > "$STATE/installed.tmp" || true
     mv "$STATE/installed.tmp" "$STATE/installed.txt" 2>/dev/null || true
     exit 0
     ;;

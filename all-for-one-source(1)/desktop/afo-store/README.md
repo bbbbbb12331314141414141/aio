@@ -13,7 +13,7 @@ reporting the real command, exit code and output.
 | File | What it is |
 | --- | --- |
 | `Main.qml` | The whole UI (1100×700): header + search, category sidebar, app grid, detail panel, status bar. Uses only `afo-brand` components and `AFOTheme`. |
-| `apps.json` | The catalogue: 54 apps (name, package, category, description, icon key, source: Debian, Flatpak or Snap). |
+| `apps.json` | The catalogue: 53 apps (name, package, category, description, icon key, source: Debian, Flatpak or Snap). |
 | `src/main.cpp` | Tiny Qt 6 host: `QGuiApplication` + `QQmlApplicationEngine`, exposes the backend as `storeBackend`. Qt 6 ships no `qmlscene`, so this is the runtime. |
 | `src/StoreBackend.h` / `.cpp` | Install-state checks and install/remove actions via `QProcess`. No shell is involved; package names, Flatpak IDs and snap names are validated before use. |
 | `afo-store.sh` | Launcher: builds the host on first run (or when sources change), sets up the `AFO/Brand` import path, runs the app. |
@@ -124,22 +124,46 @@ configured, and whether snapd is present and responding.
 ## How install / remove really behaves
 
 Clicking Install/Remove in the detail panel calls
-`StoreBackend.runAction()`:
+`StoreBackend.startAction()`, which runs the command asynchronously
+(a `QProcess` owned by the backend) so the window keeps repainting
+during the download. While a task runs the detail panel shows a
+progress bar — determinate when the command's own output reports a
+percentage (flatpak/apt/snap all print them), an animated
+indeterminate bar until then — labelled with the app name, the
+Install button disables and reads "Installing…", and the app's tile
+and detail chip read "Installing…". On completion the backend
+re-queries the real state and the UI shows "Installed" (or the
+error, with the command's last error line) and a status message
+such as "Spotify installed.". This is the fix for Adrian's
+2027-01-01 live test: Spotify did install, but the old synchronous
+call froze the window for the whole download with no progress and
+no installed update, so it looked like a crash. The synchronous
+`runAction()` remains for tests and as a fallback if new QML lands
+on an older backend binary via the branding updater.
 
 - Debian: runs `pkexec apt install -y <package>` (or `apt remove -y`).
   `pkexec` pops the system authentication dialog. If `pkexec` is not
   installed, nothing is attempted: the button shows the exact command
   to run in a terminal instead.
-- Flatpak: runs `flatpak install -y flathub <id>` (or
-  `flatpak uninstall -y <id>`) directly — no privilege escalation is
-  needed for a user Flatpak install. If `flatpak` is missing, the exact
+- Flatpak: runs `flatpak install --system -y --noninteractive
+  flathub <id>` (or `flatpak uninstall --system -y
+  --noninteractive <id>`) directly. System-wide matches the image,
+  whose permissions hook registers the `flathub` remote with
+  `flatpak remote-add --system` from the shipped
+  `/etc/flatpak/remotes.d/flathub.flatpakrepo`; the backend checks
+  `flatpak remote-list --system` before installing, and flatpak's
+  system helper asks for administrator approval through polkit
+  when the policy requires it. `--noninteractive` plus stdin from
+  `/dev/null` means no prompt can hang the install. If `flatpak`
+  is missing, the exact
   command is shown instead. **Installs refuse up front when the
   Flathub remote is missing**, with the exact fix, instead of letting
   `flatpak install` fail cryptically. The detail panel offers an **Add
   Flathub** button for a Flatpak app when the remote is missing; it runs
-  `pkexec flatpak remote-add --if-not-exists flathub
+  `pkexec flatpak remote-add --system --if-not-exists flathub
   https://dl.flathub.org/repo/flathub.flatpakrepo` (user-approved) and
-  only reports success when re-reading `flatpak remote-list` confirms
+  only reports success when re-reading `flatpak remote-list --system`
+  confirms
   the remote. Removals do not need the remote.
 - Snap: runs `pkexec snap install <name>` (or `pkexec snap remove
   <name>`). `pkexec` pops the system authentication dialog. If snapd
@@ -177,7 +201,7 @@ QML_XHR_ALLOW_FILE_READ=1 QML_IMPORT_PATH="$IMPORT_DIR" \
 ```
 
 The tests use a stub backend (only `vlc` reports installed) and cover
-catalogue load, per-source counts (43 Debian, 6 Flatpak, 5 Snap),
+catalogue load, per-source counts (42 Debian, 6 Flatpak, 5 Snap),
 category filtering, search filtering, combined filtering, installed-state
 display, the detail view, the honest install-error path, the Flathub
 warning + Add Flathub button, the snapd warning + Install snapd button,
@@ -221,11 +245,12 @@ install on a machine whose kernel/container allows squashfs mounts.
 
 ## Limits and next steps (install wiring)
 
-1. **Synchronous backend calls.** `checkStatus`/`runAction` block the UI
-   thread while they run. Status checks are fast (one `dpkg-query`
-   each). A real `apt install` can take minutes, during which the
-   window does not repaint. A follow-up pass should move `runAction`
-   to a worker thread with progress signals.
+1. **Status checks are still synchronous.** Install/remove now run
+   asynchronously with progress (see above), but `checkStatus`
+   still blocks the UI thread briefly per app during the catalogue
+   refresh at startup (one `dpkg-query`/`flatpak info`/`snap list`
+   each). After an install only the acted-on app's state is
+   updated, from the backend's re-query.
 2. **No `apt update` before install.** The store runs `apt install`
    directly; if the apt cache is stale the install fails with apt's
    real error. A follow-up could offer a `pkexec apt update` step.
@@ -245,13 +270,14 @@ install on a machine whose kernel/container allows squashfs mounts.
    AFO tile. Real per-app icons (from the Debian package or Flathub)
    are a follow-up; the `icon` field in `apps.json` currently selects
    the brand icon used for the app's category.
-5. **Packaging.** `afo-store.desktop` uses `Exec=afo-store` /
-   `Icon=afo-store`: the OS image must install `afo-store.sh` as
-   `afo-store` on `PATH` (e.g. `/usr/bin/afo-store`) and install an
-   icon under that name (the brand emblem in `../afo-brand/assets`
-   is the intended artwork). The store itself must be installed next
-   to `afo-brand` (or the launcher's `BRAND_DIR` adjusted) so the
-   relative `../afo-brand` lookup keeps working.
+5. **Packaging.** In the OS image the compiled host is
+   `/usr/lib/afo/afo-store`, `Main.qml`/`apps.json` are under
+   `/usr/share/afo/afo-store/`, the desktop entry execs the host
+   directly, and `/usr/local/bin/afo-store` is a thin PATH wrapper
+   exec'ing the host (same pattern for afo-settings, afo-files,
+   afo-welcome; afo-security delegates to its `/usr/bin` launcher).
+   The repo-layout `afo-store.desktop`/`afo-store.sh` pair is for
+   running from a checkout.
 6. **No welcome-app precedent in-tree.** No welcome app exists in this
    repository to copy a runtime approach from, so the launcher host
    above is the approach: a minimal compiled Qt 6 QML host, built from

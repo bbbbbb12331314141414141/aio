@@ -17,6 +17,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <memory>
 
@@ -131,7 +132,7 @@ private slots:
         QVERIFY2(installed.value("ok").toBool(),
                  qPrintable(installed.value("message").toString()));
         QVERIFY(installed.value("command").toString()
-                    .contains("flatpak install -y flathub com.example.App"));
+                    .contains("flatpak install --system -y --noninteractive flathub com.example.App"));
         QVERIFY(installed.value("installed").toBool());
         QJsonObject status = parseJson(
             backend.checkStatus("com.example.App", "Flatpak",
@@ -150,6 +151,122 @@ private slots:
             backend.checkStatus("com.example.App", "Flatpak",
                                 "com.example.App"));
         QVERIFY(!gone.value("installed").toBool());
+    }
+
+    void testSpotifyInstallCommandFailureAndFlood()
+    {
+        QVERIFY(parseJson(backend.addFlathub()).value("ok").toBool());
+
+        // The exact Spotify command Adrian's live install needed:
+        // system scope (matching the image's system remote),
+        // noninteractive so no prompt can hang the UI.
+        QJsonObject installed = parseJson(
+            backend.runAction("install", "com.spotify.Client", "Flatpak",
+                              "com.spotify.Client"));
+        QVERIFY2(installed.value("ok").toBool(),
+                 qPrintable(installed.value("message").toString()));
+        QCOMPARE(installed.value("command").toString(),
+                 QStringLiteral("flatpak install --system -y "
+                                "--noninteractive flathub "
+                                "com.spotify.Client"));
+        QFile log(stateDir->path() + "/log.txt");
+        QVERIFY(log.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString logText = QString::fromUtf8(log.readAll());
+        QVERIFY(logText.contains(
+            "flatpak remote-list --system --columns=name"));
+        QVERIFY(logText.contains(
+            "flatpak install --system -y --noninteractive flathub "
+            "com.spotify.Client"));
+
+        QVERIFY(parseJson(backend.runAction(
+                              "remove", "com.spotify.Client", "Flatpak",
+                              "com.spotify.Client"))
+                    .value("ok")
+                    .toBool());
+
+        // A failing install (e.g. no network in the live session)
+        // must come back as a visible error, not a dead window.
+        QFile fail(stateDir->path() + "/flatpak-fail");
+        QVERIFY(fail.open(QIODevice::WriteOnly));
+        fail.close();
+        QJsonObject failed = parseJson(
+            backend.runAction("install", "com.spotify.Client", "Flatpak",
+                              "com.spotify.Client"));
+        QVERIFY(!failed.value("ok").toBool());
+        QVERIFY(!failed.value("installed").toBool());
+        QCOMPARE(failed.value("exitCode").toInt(), 1);
+        QVERIFY(failed.value("message").toString().contains(
+            "network unreachable"));
+        QVERIFY(failed.value("message").toString().contains(
+            "live session"));
+        QVERIFY(QFile::remove(stateDir->path() + "/flatpak-fail"));
+
+        // A verbose download (output far beyond a pipe buffer and
+        // the backend's tail cap) still completes.
+        QFile flood(stateDir->path() + "/flatpak-flood");
+        QVERIFY(flood.open(QIODevice::WriteOnly));
+        flood.close();
+        QJsonObject flooded = parseJson(
+            backend.runAction("install", "com.spotify.Client", "Flatpak",
+                              "com.spotify.Client"));
+        QVERIFY2(flooded.value("ok").toBool(),
+                 qPrintable(flooded.value("message").toString()));
+        QVERIFY(flooded.value("stdout").toString().size() <= 4200);
+    }
+
+    void testAsyncInstallDoesNotBlockAndRejectsOverlap()
+    {
+        QVERIFY(parseJson(backend.addFlathub()).value("ok").toBool());
+        QFile sleep(stateDir->path() + "/flatpak-sleep");
+        QVERIFY(sleep.open(QIODevice::WriteOnly));
+        sleep.close();
+
+        QSignalSpy spy(&backend, &StoreBackend::taskFinished);
+        QSignalSpy progress(&backend, &StoreBackend::taskProgress);
+        QVERIFY(backend.startAction("install", "com.spotify.Client",
+                                    "Flatpak", "com.spotify.Client"));
+        // Busy while the (sleeping) download runs, and a second
+        // task is refused instead of racing the first. The test
+        // thread reaching these lines at all proves startAction
+        // did not block for the whole install.
+        QVERIFY(backend.busy());
+        QVERIFY(!backend.startAction("install", "com.example.App",
+                                     "Flatpak", "com.example.App"));
+        QVERIFY(!backend.startAddFlathub());
+        QVERIFY(spy.wait(10000));
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(!backend.busy());
+        QCOMPARE(spy.at(0).at(0).toString(), QStringLiteral("action"));
+        QJsonObject result = parseJson(spy.at(0).at(1).toString());
+        QVERIFY2(result.value("ok").toBool(),
+                 qPrintable(result.value("message").toString()));
+        QVERIFY(result.value("installed").toBool());
+        // Progress was reported along the way: an initial
+        // indeterminate (-1) update, then the percentages parsed
+        // from the command's own output.
+        QVERIFY(progress.count() >= 2);
+        QCOMPARE(progress.at(0).at(1).toInt(), -1);
+        bool sawPercent = false;
+        for (int i = 0; i < progress.count(); ++i) {
+            const int percent = progress.at(i).at(1).toInt();
+            if (percent >= 10 && percent <= 100)
+                sawPercent = true;
+        }
+        QVERIFY(sawPercent);
+    }
+
+    void testAsyncRefusalIsDeliveredAsTaskFinished()
+    {
+        // No flathub remote: the refusal arrives via the signal,
+        // with the fix in the message, and busy never sticks.
+        QSignalSpy spy(&backend, &StoreBackend::taskFinished);
+        QVERIFY(backend.startAction("install", "com.spotify.Client",
+                                    "Flatpak", "com.spotify.Client"));
+        QVERIFY(spy.wait(10000));
+        QVERIFY(!backend.busy());
+        QJsonObject result = parseJson(spy.at(0).at(1).toString());
+        QVERIFY(!result.value("ok").toBool());
+        QVERIFY(result.value("message").toString().contains("Flathub"));
     }
 
     void testCheckSnapdReady()

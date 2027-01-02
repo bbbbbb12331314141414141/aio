@@ -1,0 +1,66 @@
+# afo-shield-signatures.service — AFO Shield first signature download.
+#
+# AFO-original systemd unit. The image ships no ClamAV signatures
+# (/var/lib/clamav is empty), so on live and first installed boot
+# Debian's clamav-daemon.service is condition-skipped
+# (ConditionPathExistsGlob on daily.*) and afo-shield-onaccess with
+# it. Before this unit the only trigger was the 6-hour timer
+# (OnBootSec=5min + RandomizedDelaySec=15min), and a failed
+# freshclam never ran its ExecStartPost daemon start — Adrian's
+# 2027-01-01 live test found the daemon simply dead.
+#
+# This unit closes that gap without touching the boot critical
+# path:
+#   * It runs only while main.* or daily.* is missing (triggering
+#     negated conditions: either missing database starts it, both
+#     present skips it instantly — later boots never wait on the
+#     network and clamd starts directly).
+#   * clamav-daemon.service (via AFO drop-in) and
+#     afo-shield-onaccess.service Wants= it with deliberately NO
+#     After= ordering, so it is pulled into the boot transaction in
+#     parallel and the greeter/login never wait for the download.
+#     afo-shield-signatures.timer (OnBootSec=1min) is the backstop
+#     trigger if those units are disabled.
+#   * Offline it fails fast (bounded 90s DNS wait in the wrapper)
+#     and Restart=on-failure retries every 5 minutes, silently —
+#     journal only, no GUI/popups (Adrian, 2026-12-19). Failure
+#     never fails boot: nothing on the graphical path Requires or
+#     is ordered after this unit.
+#   * On success (or partial success with usable signatures) the
+#     wrapper starts clamav-daemon + afo-shield-onaccess itself.
+[Unit]
+Description=AFO Shield first signature database download (freshclam bootstrap)
+Documentation=man:freshclam(1) man:freshclam.conf(5) https://docs.clamav.net/
+Wants=network-online.target
+After=network-online.target
+ConditionPathExistsGlob=|!/var/lib/clamav/main.{cvd,cld}
+ConditionPathExistsGlob=|!/var/lib/clamav/daily.{cvd,cld}
+# Retry until signatures exist; do not give up after a burst limit.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Lock wait (up to 16min behind a running 6-hour update) + bounded
+# network wait + first download of hundreds of MB.
+TimeoutStartSec=35min
+ExecStart=/usr/share/afo-shield/scripts/afo-shield-freshclam-run.sh bootstrap
+Restart=on-failure
+RestartSec=5min
+
+# Least privilege: same confinement as afo-shield-freshclam.service.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/clamav /var/log/clamav /run/clamav
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelLogs=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE
+
+# No [Install] WantedBy: never boot-enabled directly (a oneshot
+# wanted by multi-user.target would hold graphical.target behind
+# the download). Triggered by Wants= from clamav-daemon/onaccess
+# and by afo-shield-signatures.timer only.

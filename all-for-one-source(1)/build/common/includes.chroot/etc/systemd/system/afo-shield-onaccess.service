@@ -23,13 +23,21 @@ Description=AFO Shield on-access scanner (ClamAV clamonacc)
 Documentation=man:clamonacc(8) man:clamd.conf(5) https://docs.clamav.net/
 Requires=clamav-daemon.service
 After=clamav-daemon.service clamav-daemon.socket network.target
+# Pull the first-signature-download bootstrap into the boot
+# transaction. Deliberately NO After=afo-shield-signatures.service:
+# ordering this unit (wanted by multi-user.target) after a
+# multi-minute download would hold graphical.target behind it.
+# This unit condition-skips until signatures exist; the bootstrap
+# starts it once they do.
+Wants=afo-shield-signatures.service
 # clamd must have created its socket before clamonacc starts.
 Wants=clamav-daemon.socket
 # First boot has no signature database yet, so clamd is
 # condition-skipped and its socket never appears. Skip this unit
 # too instead of waiting forever and stalling graphical.target /
-# Plymouth quit. freshclam (timer) populates the database; the
-# Shield app / next boot then starts on-access protection.
+# Plymouth quit. afo-shield-signatures.service (Wants= above)
+# downloads the database in parallel and starts this unit once
+# signatures exist — same boot, no login wait.
 ConditionPathExistsGlob=/var/lib/clamav/main.{cvd,cld}
 StartLimitIntervalSec=300s
 StartLimitBurst=3

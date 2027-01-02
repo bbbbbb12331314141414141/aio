@@ -245,6 +245,15 @@ require_exec /usr/local/bin/afo-branding-update
 require_exec /usr/local/bin/afo-update
 require_exec /usr/local/bin/afo-owned-files
 require_exec /usr/local/bin/afo-upgrade-snapshot
+# PATH commands for the AFO apps (Adrian, 2027-01-01): thin wrappers
+# exec'ing /usr/lib/afo/<app> (afo-security delegates to its
+# /usr/bin launcher). Asserted here so a lost exec bit in git or
+# live-build cannot ship a command that exists but won't run.
+require_exec /usr/local/bin/afo-store
+require_exec /usr/local/bin/afo-settings
+require_exec /usr/local/bin/afo-files
+require_exec /usr/local/bin/afo-welcome
+require_exec /usr/local/bin/afo-security
 require_exec /usr/lib/afo/afo-daemon/afo_daemon.py
 require_exec /usr/lib/afo/afo-daemon/afo-daemon
 require_readable /usr/share/polkit-1/actions/org.allforone.policy

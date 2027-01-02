@@ -49,6 +49,16 @@ ApplicationWindow {
     // snapdState {snapInstalled, snapdResponding, message}.
     property var flathubState: null
     property var snapdState: null
+    // In-flight install/remove state. busy disables the action
+    // buttons; progressPercent is -1 for indeterminate (the command
+    // has not reported a percentage yet) or 0-100.
+    property bool busy: false
+    property string pendingKind: ""
+    property string pendingAppName: ""
+    property string pendingAction: ""
+    property string pendingPackage: ""
+    property int progressPercent: -1
+    property string progressDetail: ""
 
     property alias visibleModel: visibleModelItem
 
@@ -65,8 +75,8 @@ ApplicationWindow {
 
     function installCommandFor(app, action) {
         if (app.source === "Flatpak") {
-            if (action === "remove") return "flatpak uninstall -y " + app.flatpakId
-            return "flatpak install -y flathub " + app.flatpakId
+            if (action === "remove") return "flatpak uninstall --system -y --noninteractive " + app.flatpakId
+            return "flatpak install --system -y --noninteractive flathub " + app.flatpakId
         }
         if (app.source === "Snap") {
             if (action === "remove") return "pkexec snap remove " + app.package
@@ -101,19 +111,143 @@ ApplicationWindow {
         }
     }
 
+    // -- Async task plumbing ----------------------------------------------
+    // Install/remove/Add-Flathub run in the backend without blocking
+    // the UI thread; progress and the final result arrive through
+    // the backend's taskProgress/taskFinished signals (Connections
+    // below). An older backend binary without startAction (e.g. new
+    // QML delivered by the branding updater onto an older image)
+    // falls back to the synchronous call, with the busy/progress
+    // state still set first so the button state is honest.
+
+    function backendIsAsync() {
+        return root.backend !== null
+            && typeof root.backend.startAction === "function"
+            && typeof root.backend.startAddFlathub === "function"
+    }
+
+    function beginPending(kind, appName, action, packageName) {
+        root.busy = true
+        root.pendingKind = kind
+        root.pendingAppName = appName
+        root.pendingAction = action
+        root.pendingPackage = packageName
+        root.progressPercent = -1
+        root.progressDetail = ""
+        root.actionLogText = ""
+        if (packageName !== "")
+            root.setAppInstalling(packageName, true)
+    }
+
+    function clearPending() {
+        if (root.pendingPackage !== "")
+            root.setAppInstalling(root.pendingPackage, false)
+        root.busy = false
+        root.pendingKind = ""
+        root.pendingAppName = ""
+        root.pendingAction = ""
+        root.pendingPackage = ""
+        root.progressPercent = -1
+        root.progressDetail = ""
+    }
+
+    function setAppInstalling(packageName, installing) {
+        for (var i = 0; i < root.allApps.length; i++) {
+            if (root.allApps[i].package === packageName)
+                root.allApps[i].installing = installing
+        }
+        root.rebuildVisible()
+    }
+
+    // Reflect one app's confirmed install state (from the backend's
+    // post-action re-query) without re-checking the whole catalogue.
+    function setAppInstalled(packageName, installed) {
+        for (var i = 0; i < root.allApps.length; i++) {
+            if (root.allApps[i].package === packageName) {
+                root.allApps[i].installed = installed
+                root.allApps[i].stateNote = installed ? "installed"
+                                                      : "not-installed"
+                if (!installed)
+                    root.allApps[i].installedVersion = ""
+            }
+        }
+        root.rebuildVisible()
+    }
+
+    function pendingLabel() {
+        if (root.pendingKind === "addFlathub")
+            return qsTr("Adding the Flathub remote")
+        if (root.pendingAction === "remove")
+            return qsTr("Removing ") + root.pendingAppName
+        return qsTr("Installing ") + root.pendingAppName
+    }
+
+    function handleTaskProgress(kind, percent, detail) {
+        if (!root.busy)
+            return
+        if (kind !== root.pendingKind
+                && !(kind === "action" && root.pendingKind === "installSnapd"))
+            return
+        root.progressPercent = percent
+        if (detail)
+            root.progressDetail = detail
+        root.statusMessage = root.pendingLabel() + "…"
+            + (percent >= 0 ? " " + percent + "%" : "")
+    }
+
+    function handleTaskFinished(kind, resultJson) {
+        var result = null
+        try {
+            result = JSON.parse(resultJson)
+        } catch (e) {
+            result = { "command": "", "exitCode": -1, "stdout": "",
+                       "stderr": "", "installed": false, "ok": false,
+                       "message": qsTr("Backend error: ") + e }
+        }
+        if (kind === "addFlathub")
+            root.finishAddFlathub(result)
+        else if (root.pendingKind === "installSnapd")
+            root.finishInstallSnapd(result)
+        else
+            root.finishAction(result)
+    }
+
+    Connections {
+        target: root.backend
+        ignoreUnknownSignals: true
+        function onTaskProgress(kind, percent, detail) {
+            root.handleTaskProgress(kind, percent, detail)
+        }
+        function onTaskFinished(kind, resultJson) {
+            root.handleTaskFinished(kind, resultJson)
+        }
+    }
+
     // Add the Flathub remote (user-approved, via pkexec in the
     // backend), then re-check sources and install state.
     function doAddFlathub() {
-        if (root.backend === null) return
+        if (root.backend === null || root.busy) return
+        root.beginPending("addFlathub", "", "", "")
         root.statusMessage = qsTr("Adding the Flathub remote…")
+        if (root.backendIsAsync()) {
+            if (!root.backend.startAddFlathub())
+                root.finishAddFlathub({ "ok": false, "command": "",
+                    "message": qsTr("Another install is already running.") })
+            return
+        }
         var result = null
         try {
             result = JSON.parse(root.backend.addFlathub())
         } catch (e) {
             result = { "ok": false, "message": qsTr("Backend error: ") + e, "command": "" }
         }
+        root.finishAddFlathub(result)
+    }
+
+    function finishAddFlathub(result) {
         root.actionLogText = qsTr("Command: ") + (result.command || "") + "\n"
             + (result.message || "")
+        root.clearPending()
         root.refreshSources()
         if (result.ok) {
             root.statusMessage = qsTr("Flathub added — Flatpak apps can now be installed.")
@@ -126,8 +260,17 @@ ApplicationWindow {
     // Install the snapd Debian package (user-approved, via pkexec in
     // the backend), then re-check sources and install state.
     function doInstallSnapd() {
-        if (root.backend === null) return
+        if (root.backend === null || root.busy) return
+        root.beginPending("installSnapd", "snapd", "install", "")
         root.statusMessage = qsTr("Installing snapd…")
+        if (root.backendIsAsync()) {
+            if (!root.backend.startAction("install", "snapd", "Debian", ""))
+                root.finishInstallSnapd({ "ok": false, "exitCode": -1,
+                    "command": "pkexec apt install -y snapd", "stdout": "",
+                    "stderr": "",
+                    "message": qsTr("Another install is already running.") })
+            return
+        }
         var result = null
         try {
             result = JSON.parse(root.backend.runAction("install", "snapd", "Debian", ""))
@@ -136,12 +279,17 @@ ApplicationWindow {
                        "command": "pkexec apt install -y snapd", "exitCode": -1,
                        "stdout": "", "stderr": "" }
         }
+        root.finishInstallSnapd(result)
+    }
+
+    function finishInstallSnapd(result) {
         var log = qsTr("Command: ") + result.command + "\n"
                 + qsTr("Exit code: ") + result.exitCode + "\n"
         if (result.stdout) log += result.stdout + "\n"
         if (result.stderr) log += result.stderr + "\n"
         if (result.message) log += result.message + "\n"
         root.actionLogText = log
+        root.clearPending()
         root.refreshSources()
         if (result.ok) {
             root.statusMessage = qsTr("snapd installed — Snap apps can now be installed.")
@@ -179,6 +327,7 @@ ApplicationWindow {
             root.allApps[i].installed = false
             root.allApps[i].installedVersion = ""
             root.allApps[i].stateNote = "unknown"
+            root.allApps[i].installing = false
         }
         root.appsLoaded = true
         root.rebuildVisible()
@@ -212,6 +361,7 @@ ApplicationWindow {
                 "icon": app.icon,
                 "archNote": app.archNote,
                 "installed": app.installed,
+                "installing": app.installing === true,
                 "installedVersion": app.installedVersion,
                 "stateNote": app.stateNote,
                 "appIndex": i
@@ -255,7 +405,7 @@ ApplicationWindow {
 
     function doAction() {
         var app = root.selectedAppObj()
-        if (app === null) return
+        if (app === null || root.busy) return
         var action = app.installed ? "remove" : "install"
         if (root.backend === null) {
             var cmd = root.installCommandFor(app, action)
@@ -263,7 +413,21 @@ ApplicationWindow {
             root.statusMessage = qsTr("Install backend unavailable — the exact command is shown in the detail panel.")
             return
         }
+        // Busy/progress state first: the button disables, the tile
+        // and detail panel read "Installing…", and the progress bar
+        // appears before the command starts, so there is never a
+        // silent frozen-looking window during a download.
+        root.beginPending("action", app.name, action, app.package)
         root.statusMessage = (action === "install" ? qsTr("Installing ") : qsTr("Removing ")) + app.name + "…"
+        if (root.backendIsAsync()) {
+            if (!root.backend.startAction(action, app.package, app.source, app.flatpakId)) {
+                root.finishAction({ "command": root.installCommandFor(app, action),
+                    "exitCode": -1, "stdout": "", "stderr": "",
+                    "installed": app.installed, "ok": false,
+                    "message": qsTr("Another install is already running.") })
+            }
+            return
+        }
         var result = null
         try {
             result = JSON.parse(root.backend.runAction(action, app.package, app.source, app.flatpakId))
@@ -272,20 +436,32 @@ ApplicationWindow {
                        "stdout": "", "stderr": "", "installed": app.installed,
                        "ok": false, "message": "Backend error: " + e }
         }
+        root.finishAction(result)
+    }
+
+    function finishAction(result) {
+        var appName = root.pendingAppName
+        var action = root.pendingAction
+        var packageName = root.pendingPackage
         var log = qsTr("Command: ") + result.command + "\n"
                 + qsTr("Exit code: ") + result.exitCode + "\n"
         if (result.stdout) log += result.stdout + "\n"
         if (result.stderr) log += result.stderr + "\n"
         if (result.message) log += result.message + "\n"
         root.actionLogText = log
-        root.refreshInstalled()
+        // The backend re-queried the real state after the command;
+        // show exactly that ("Installed" / "Not installed"), then
+        // clear the installing state.
+        if (packageName !== "" && result.installed !== undefined)
+            root.setAppInstalled(packageName, result.installed === true)
+        root.clearPending()
         if (result.ok) {
             root.statusMessage = action === "install"
-                ? app.name + qsTr(" installed.")
-                : app.name + qsTr(" removed.")
+                ? appName + qsTr(" installed.")
+                : appName + qsTr(" removed.")
         } else {
             root.statusMessage = (action === "install" ? qsTr("Install of ") : qsTr("Removal of "))
-                + app.name + qsTr(" did not complete (exit code ") + result.exitCode
+                + appName + qsTr(" did not complete (exit code ") + result.exitCode
                 + qsTr(") — see the detail panel.")
         }
     }
@@ -528,13 +704,15 @@ ApplicationWindow {
                                 Item { width: 1; height: 1 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: model.stateNote === "unknown"
-                                          ? qsTr("State unknown")
-                                          : (model.installed ? qsTr("Installed") : qsTr("Not installed"))
+                                    text: model.installing
+                                          ? qsTr("Installing…")
+                                          : (model.stateNote === "unknown"
+                                             ? qsTr("State unknown")
+                                             : (model.installed ? qsTr("Installed") : qsTr("Not installed")))
                                     font.family: AFOTheme.fontFamily
                                     font.pixelSize: AFOTheme.fontCaption
                                     font.bold: true
-                                    color: model.stateNote === "unknown"
+                                    color: (model.installing || model.stateNote === "unknown")
                                            ? AFOTheme.gold
                                            : (model.installed ? AFOTheme.accentGreen : AFOTheme.textMuted)
                                 }
@@ -632,9 +810,11 @@ ApplicationWindow {
                         }
                         AFOChip {
                             text: root.selectedAppObj()
-                                  ? (root.selectedAppObj().stateNote === "unknown"
-                                     ? qsTr("State unknown")
-                                     : (root.selectedAppObj().installed ? qsTr("Installed") : qsTr("Not installed")))
+                                  ? (root.selectedAppObj().installing
+                                     ? qsTr("Installing…")
+                                     : (root.selectedAppObj().stateNote === "unknown"
+                                        ? qsTr("State unknown")
+                                        : (root.selectedAppObj().installed ? qsTr("Installed") : qsTr("Not installed"))))
                                   : ""
                             gold: root.selectedAppObj() ? root.selectedAppObj().installed : false
                         }
@@ -714,6 +894,7 @@ ApplicationWindow {
                         objectName: "addFlathubButton"
                         visible: flathubWarning.visible
                         text: qsTr("Add Flathub")
+                        enabled: !root.busy
                         variant: "primary"
                         small: true
                         onClicked: root.doAddFlathub()
@@ -742,6 +923,7 @@ ApplicationWindow {
                                  && root.snapdState !== null
                                  && !root.snapdState.snapInstalled
                         text: qsTr("Install snapd")
+                        enabled: !root.busy
                         variant: "primary"
                         small: true
                         onClicked: root.doInstallSnapd()
@@ -750,12 +932,88 @@ ApplicationWindow {
                     AFOButton {
                         id: installButton
                         objectName: "installButton"
-                        text: root.selectedAppObj()
-                              ? (root.selectedAppObj().installed ? qsTr("Remove") : qsTr("Install"))
-                              : qsTr("Install")
+                        enabled: !root.busy
+                        text: root.busy && root.pendingPackage !== ""
+                                  && root.selectedAppObj()
+                                  && root.pendingPackage === root.selectedAppObj().package
+                              ? (root.pendingAction === "remove" ? qsTr("Removing…") : qsTr("Installing…"))
+                              : (root.selectedAppObj()
+                                 ? (root.selectedAppObj().installed ? qsTr("Remove") : qsTr("Install"))
+                                 : qsTr("Install"))
                         variant: root.selectedAppObj() && root.selectedAppObj().installed
                                  ? "danger" : "primary"
                         onClicked: root.doAction()
+                    }
+
+                    // Install progress: always visible while a task
+                    // runs. Determinate when the command reports a
+                    // percentage, an animated indeterminate segment
+                    // until then — never a silent frozen window.
+                    Column {
+                        id: progressColumn
+                        objectName: "installProgress"
+                        width: parent.width
+                        spacing: AFOTheme.spacingXs
+                        visible: root.busy
+
+                        Text {
+                            id: progressLabel
+                            objectName: "progressLabel"
+                            width: parent.width
+                            text: root.pendingLabel() + "…"
+                                  + (root.progressPercent >= 0
+                                     ? " " + root.progressPercent + "%" : "")
+                            font.family: AFOTheme.fontFamily
+                            font.pixelSize: AFOTheme.fontCaption
+                            font.bold: true
+                            color: AFOTheme.gold
+                            wrapMode: Text.WordWrap
+                        }
+
+                        Rectangle {
+                            id: progressTrack
+                            width: parent.width
+                            height: 10
+                            radius: 5
+                            color: AFOTheme.navyLight
+                            border.width: 1
+                            border.color: AFOTheme.navyBorder
+                            clip: true
+
+                            Rectangle {
+                                id: progressFill
+                                objectName: "installProgressFill"
+                                height: parent.height
+                                radius: 5
+                                color: AFOTheme.accentGreen
+                                width: root.progressPercent >= 0
+                                       ? parent.width * root.progressPercent / 100
+                                       : parent.width * 0.35
+                                x: 0
+
+                                SequentialAnimation on x {
+                                    running: root.busy
+                                             && root.progressPercent < 0
+                                    loops: Animation.Infinite
+                                    NumberAnimation {
+                                        from: -progressTrack.width * 0.35
+                                        to: progressTrack.width
+                                        duration: 1200
+                                        easing.type: Easing.InOutQuad
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            width: parent.width
+                            visible: root.progressDetail !== ""
+                            text: root.progressDetail
+                            font.family: AFOTheme.fontFamily
+                            font.pixelSize: AFOTheme.fontCaption
+                            color: AFOTheme.textMuted
+                            elide: Text.ElideRight
+                        }
                     }
 
                     AFOButton {

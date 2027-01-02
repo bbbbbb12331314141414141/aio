@@ -13,7 +13,10 @@ OnCalendar=*-*-* 00,06,12,18:00
 AccuracySec=10min
 RandomizedDelaySec=15min
 Persistent=true
-OnBootSec=5min
+# No OnBootSec: the boot-time first download belongs to
+# afo-shield-signatures.timer/service (no randomized delay there);
+# this timer's RandomizedDelaySec spread must not postpone getting
+# protection running on a fresh system.
 Unit=afo-shield-freshclam.service
 
 [Install]

@@ -81,7 +81,8 @@ CANDIDATE_PATHS = (
     "/etc/apt/sources.list",
     "/etc/apt/sources.list.d/",
 )
-DISCOVERY_DIRS = ("usr/share", "usr/bin", "usr/sbin", "usr/lib", "etc")
+DISCOVERY_DIRS = ("usr/share", "usr/bin", "usr/sbin", "usr/lib",
+                  "usr/local/bin", "etc")
 
 
 def _is_afo_name(name):

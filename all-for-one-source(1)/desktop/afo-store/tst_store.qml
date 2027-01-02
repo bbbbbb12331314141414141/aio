@@ -20,6 +20,35 @@ TestCase {
     when: true
 
     property var stubBackend: QtObject {
+        signal taskProgress(string kind, int percent, string detail)
+        signal taskFinished(string kind, string resultJson)
+        property string lastAction: ""
+        property string lastPackage: ""
+        property string lastSource: ""
+        property string lastFlatpakId: ""
+        function startAction(action, pkg, source, flatpakId) {
+            lastAction = action
+            lastPackage = pkg
+            lastSource = source
+            lastFlatpakId = flatpakId
+            taskProgress("action", -1, "Starting…")
+            return true
+        }
+        function startAddFlathub() {
+            taskProgress("addFlathub", -1, "Starting…")
+            return true
+        }
+        function finishStubAction(ok, installed, message) {
+            var cmd = lastSource === "Flatpak"
+                ? "flatpak install --system -y --noninteractive flathub " + lastFlatpakId
+                : (lastSource === "Snap"
+                   ? "pkexec snap install " + lastPackage
+                   : "pkexec apt install -y " + lastPackage)
+            taskFinished("action", JSON.stringify({
+                "command": cmd, "exitCode": ok ? 0 : -1, "stdout": "",
+                "stderr": "", "installed": installed, "ok": ok,
+                "message": message }))
+        }
         function checkStatus(pkg, source, flatpakId) {
             if (pkg === "vlc")
                 return JSON.stringify({ "installed": true, "version": "3.0.21",
@@ -37,7 +66,7 @@ TestCase {
         }
         function runAction(action, pkg, source, flatpakId) {
             var cmd = source === "Flatpak"
-                ? "flatpak install -y flathub " + flatpakId
+                ? "flatpak install --system -y --noninteractive flathub " + flatpakId
                 : (source === "Snap"
                    ? "pkexec snap install " + pkg
                    : "pkexec apt install -y " + pkg)
@@ -52,7 +81,7 @@ TestCase {
                                     "message": "Flathub is not configured. Add it to install Flatpak apps." })
         }
         function addFlathub() {
-            return JSON.stringify({ "command": "pkexec flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+            return JSON.stringify({ "command": "pkexec flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
                                     "exitCode": 0, "stdout": "", "stderr": "",
                                     "ok": true, "message": "Flathub added." })
         }
@@ -112,9 +141,9 @@ TestCase {
     }
 
     function test_catalogueLoads() {
-        compare(storeWindow.allApps.length, 54)
+        compare(storeWindow.allApps.length, 53)
         verify(storeWindow.allApps.length >= 18, "catalogue has fewer than 18 apps")
-        compare(storeWindow.visibleModel.count, 54)
+        compare(storeWindow.visibleModel.count, 53)
     }
 
     function test_catalogueCountsBySource() {
@@ -124,7 +153,7 @@ TestCase {
             else if (storeWindow.allApps[i].source === "Flatpak") flatpak++
             else if (storeWindow.allApps[i].source === "Snap") snap++
         }
-        compare(debian, 43)
+        compare(debian, 42)
         compare(flatpak, 6)
         compare(snap, 5)
     }
@@ -179,7 +208,7 @@ TestCase {
         field.text = "zzzz-no-such-app"
         compare(storeWindow.visibleModel.count, 0)
         resetView()
-        compare(storeWindow.visibleModel.count, 54)
+        compare(storeWindow.visibleModel.count, 53)
     }
 
     function test_searchAndCategoryCombine() {
@@ -242,6 +271,27 @@ TestCase {
         field.text = "firefox"
         storeWindow.selectAppByVisibleIndex(0)
         storeWindow.doAction()
+        // Installing state first: busy, progress visible, button
+        // disabled and labelled, tile/detail state installing.
+        verify(storeWindow.busy, "store must be busy while installing")
+        var progress = findDescendant(storeWindow, "installProgress")
+        verify(progress !== null && progress.visible,
+               "progress bar must show while installing")
+        var busyButton = findChild(storeWindow, "installButton")
+        verify(!busyButton.enabled, "install button must disable while busy")
+        compare(busyButton.text, "Installing…")
+        verify(storeWindow.selectedAppObj().installing,
+               "app must read installing while the task runs")
+        stubBackend.taskProgress("action", 45, "Downloading firefox-esr 45%")
+        compare(storeWindow.progressPercent, 45)
+        verify(storeWindow.statusMessage.indexOf("45%") !== -1,
+               "status must show progress percent, got: " + storeWindow.statusMessage)
+        // Then the failure lands: error shown, not installed.
+        stubBackend.finishStubAction(false, false,
+                                     "pkexec is not available in the test run")
+        verify(!storeWindow.busy, "busy must clear after failure")
+        verify(!storeWindow.selectedAppObj().installing,
+               "installing must clear after failure")
         verify(storeWindow.actionLogText.indexOf("pkexec apt install -y firefox-esr") !== -1,
                "detail log must show the exact install command, got: " + storeWindow.actionLogText)
         verify(storeWindow.actionLogText.indexOf("Exit code: -1") !== -1,
@@ -273,6 +323,12 @@ TestCase {
         var button = findDescendant(storeWindow, "addFlathubButton")
         verify(button !== null && button.visible, "Add Flathub button should show")
         mouseClick(button)
+        verify(storeWindow.busy, "store must be busy while adding Flathub")
+        stubBackend.taskFinished("addFlathub", JSON.stringify({
+            "command": "pkexec flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+            "exitCode": 0, "stdout": "", "stderr": "", "ok": true,
+            "message": "Flathub added." }))
+        verify(!storeWindow.busy, "busy must clear after adding Flathub")
         verify(storeWindow.statusMessage.indexOf("Flathub added") !== -1,
                "after adding Flathub the status should say so, got: " + storeWindow.statusMessage)
         resetView()
@@ -298,10 +354,52 @@ TestCase {
         field.text = "chromium"
         storeWindow.selectAppByVisibleIndex(0)
         storeWindow.doAction()
+        verify(storeWindow.busy, "store must be busy while installing a snap")
+        stubBackend.finishStubAction(false, false,
+                                     "snapd is not installed in the test run")
+        verify(!storeWindow.busy, "busy must clear after snap failure")
         verify(storeWindow.actionLogText.indexOf("pkexec snap install chromium") !== -1,
                "detail log must show the exact snap install command, got: " + storeWindow.actionLogText)
         var app = storeWindow.selectedAppObj()
         verify(!app.installed, "app must NOT be marked installed after a failed action")
+        resetView()
+    }
+    function test_spotifyInstallingThenInstalled() {
+        // Adrian's live case: Spotify (Flatpak) installs, and the
+        // store must say so — progress while it runs, then
+        // Installed state + status when it finishes.
+        resetView()
+        var field = findChild(storeWindow, "searchField")
+        field.text = "spotify"
+        compare(storeWindow.visibleModel.count, 1)
+        storeWindow.selectAppByVisibleIndex(0)
+        compare(storeWindow.selectedAppObj().name, "Spotify")
+        verify(!storeWindow.selectedAppObj().installed)
+        storeWindow.doAction()
+        compare(stubBackend.lastFlatpakId, "com.spotify.Client")
+        verify(storeWindow.busy)
+        verify(storeWindow.selectedAppObj().installing)
+        compare(storeWindow.visibleModel.get(0).installing, true)
+        var label = findDescendant(storeWindow, "progressLabel")
+        verify(label !== null && label.text.indexOf("Installing Spotify") !== -1,
+               "progress label must name the app, got: " + (label ? label.text : "null"))
+        stubBackend.taskProgress("action", 72, "Downloading com.spotify.Client 72%")
+        compare(storeWindow.progressPercent, 72)
+        verify(label.text.indexOf("72%") !== -1,
+               "progress label must show percent, got: " + label.text)
+        stubBackend.finishStubAction(true, true, "")
+        verify(!storeWindow.busy, "busy must clear after install")
+        verify(!storeWindow.selectedAppObj().installing)
+        verify(storeWindow.selectedAppObj().installed,
+               "Spotify must read Installed after a successful install")
+        compare(storeWindow.visibleModel.get(0).installed, true)
+        compare(storeWindow.statusMessage, "Spotify installed.")
+        var button = findChild(storeWindow, "installButton")
+        verify(button.enabled, "button must re-enable after install")
+        compare(button.text, "Remove")
+        verify(storeWindow.actionLogText.indexOf(
+                   "flatpak install --system -y --noninteractive flathub com.spotify.Client") !== -1,
+               "log must show the exact Spotify command, got: " + storeWindow.actionLogText)
         resetView()
     }
 }

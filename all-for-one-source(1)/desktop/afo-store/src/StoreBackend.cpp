@@ -4,7 +4,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QElapsedTimer>
 #include <QProcess>
+#include <QTimer>
 #include <QRegularExpression>
 #include <QStandardPaths>
 
@@ -19,6 +21,17 @@ QString buildJson(const QJsonObject &obj)
 
 StoreBackend::StoreBackend(QObject *parent) : QObject(parent)
 {
+}
+
+StoreBackend::~StoreBackend()
+{
+    // An async task's QProcess is a child and dies with us; the
+    // flatpak/apt transaction it started is owned by the system
+    // helper / dpkg, not by this window.
+    if (m_timer)
+        m_timer->stop();
+    if (m_proc && m_proc->state() != QProcess::NotRunning)
+        m_proc->kill();
 }
 
 bool StoreBackend::validDebName(const QString &name)
@@ -57,8 +70,12 @@ QString StoreBackend::snapExecutable()
 QStringList StoreBackend::remoteNames(const QString &flatpak)
 {
     QStringList names;
+    // --system: the scope installs use (the image registers the
+    // flathub remote system-wide). A user-only remote must not
+    // pass this check and then fail the system install.
     ProcResult r = runProcess(flatpak,
                               {QStringLiteral("remote-list"),
+                               QStringLiteral("--system"),
                                QStringLiteral("--columns=name")},
                               10000);
     if (!r.started || r.timedOut || r.exitCode != 0)
@@ -92,20 +109,51 @@ StoreBackend::ProcResult StoreBackend::runProcess(const QString &program,
     QProcess proc;
     proc.setProgram(program);
     proc.setArguments(args);
+    // No terminal is attached: prompts must fail/EOF, never hang
+    // waiting for input nobody can type.
+    proc.setStandardInputFile(QProcess::nullDevice());
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("DEBIAN_FRONTEND"),
+               QStringLiteral("noninteractive"));
+    proc.setProcessEnvironment(env);
     proc.start();
     if (!proc.waitForStarted(10000)) {
         result.stdErr = proc.errorString();
         return result;
     }
     result.started = true;
-    if (!proc.waitForFinished(timeoutMs)) {
-        result.timedOut = true;
-        proc.kill();
-        proc.waitForFinished(5000);
+    // Drain output while waiting and keep only the tail, so a
+    // verbose download cannot grow memory without bound (a live
+    // session's RAM is also its disk).
+    const int kCap = 256 * 1024;
+    QByteArray out;
+    QByteArray err;
+    auto drain = [&]() {
+        out += proc.readAllStandardOutput();
+        if (out.size() > kCap)
+            out = out.right(kCap);
+        err += proc.readAllStandardError();
+        if (err.size() > kCap)
+            err = err.right(kCap);
+    };
+    QElapsedTimer clock;
+    clock.start();
+    while (!proc.waitForFinished(100)) {
+        drain();
+        if (proc.state() == QProcess::NotRunning)
+            break;
+        if (clock.elapsed() > timeoutMs) {
+            result.timedOut = true;
+            proc.kill();
+            proc.waitForFinished(5000);
+            break;
+        }
     }
+    drain();
+    result.crashed = proc.exitStatus() == QProcess::CrashExit;
     result.exitCode = proc.exitCode();
-    result.stdOut = QString::fromUtf8(proc.readAllStandardOutput());
-    result.stdErr = QString::fromUtf8(proc.readAllStandardError());
+    result.stdOut = QString::fromUtf8(out);
+    result.stdErr = QString::fromUtf8(err);
     return result;
 }
 
@@ -280,10 +328,86 @@ QString StoreBackend::checkStatus(const QString &package,
     return buildJson(out);
 }
 
-QString StoreBackend::runAction(const QString &action,
-                                const QString &package,
-                                const QString &source,
-                                const QString &flatpakId)
+bool StoreBackend::currentInstalled(const QString &package,
+                                    const QString &source,
+                                    const QString &flatpakId)
+{
+    QJsonDocument doc =
+        QJsonDocument::fromJson(checkStatus(package, source, flatpakId).toUtf8());
+    return doc.isObject()
+        && doc.object().value(QStringLiteral("installed")).toBool();
+}
+
+QString StoreBackend::failureMessage(const TaskSpec &spec,
+                                     const ProcResult &result,
+                                     bool /*installedAfter*/)
+{
+    if (result.timedOut) {
+        return QStringLiteral("The command timed out after %1 minutes and "
+                              "was stopped. Nothing was confirmed installed; "
+                              "check the network connection and try again.")
+            .arg(spec.timeoutMs / 60000);
+    }
+    if (!result.started) {
+        return QStringLiteral("Could not start the command: ")
+            + result.stdErr.trimmed()
+            + QStringLiteral(" Run this in a terminal instead: ")
+            + spec.command;
+    }
+    if (result.crashed) {
+        return QStringLiteral("The command crashed (exit code %1). "
+                              "Run this in a terminal to see the full "
+                              "output: %2")
+            .arg(result.exitCode)
+            .arg(spec.command);
+    }
+    if (result.exitCode != 0) {
+        // Surface the command's own last error line so the UI shows
+        // a reason (no network, approval denied, no space, ...)
+        // instead of a bare exit code.
+        QString detail;
+        const QStringList lines =
+            (result.stdErr.trimmed().isEmpty() ? result.stdOut
+                                               : result.stdErr)
+                .split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        if (!lines.isEmpty())
+            detail = lines.last().trimmed().left(300);
+        QString message =
+            QStringLiteral("Command failed (exit code %1).").arg(result.exitCode);
+        if (!detail.isEmpty())
+            message += QLatin1Char(' ') + detail;
+        if (spec.source == QLatin1String("Flatpak")) {
+            message += QStringLiteral(
+                " Check the network connection, the administrator "
+                "approval prompt, and free space — a live session "
+                "installs into memory, so large apps can run out of "
+                "room and are lost on reboot anyway; install AFO "
+                "first for apps you want to keep.");
+        } else {
+            message += QStringLiteral(
+                " Check the network connection and the administrator "
+                "approval prompt, then try again.");
+        }
+        return message;
+    }
+    // Exit 0 but the re-query disagrees with the requested end state.
+    if (spec.kind == QLatin1String("addFlathub")) {
+        return QStringLiteral(
+            "The command finished but the flathub system remote is "
+            "still not configured.");
+    }
+    return spec.installing
+        ? QStringLiteral("The command finished but the app is still "
+                         "not installed.")
+        : QStringLiteral("The command finished but the app is still "
+                         "installed.");
+}
+
+bool StoreBackend::prepareAction(const QString &action,
+                                 const QString &package,
+                                 const QString &source,
+                                 const QString &flatpakId, TaskSpec &spec,
+                                 QString &immediateJson)
 {
     QJsonObject out;
     auto fail = [&](const QString &command, int code, const QString &message) {
@@ -291,10 +415,12 @@ QString StoreBackend::runAction(const QString &action,
         out[QStringLiteral("exitCode")] = code;
         out[QStringLiteral("stdout")] = QString();
         out[QStringLiteral("stderr")] = QString();
-        out[QStringLiteral("installed")] = false;
+        out[QStringLiteral("installed")] =
+            currentInstalled(package, source, flatpakId);
         out[QStringLiteral("ok")] = false;
         out[QStringLiteral("message")] = message;
-        return buildJson(out);
+        immediateJson = buildJson(out);
+        return false;
     };
 
     if (action != QLatin1String("install") && action != QLatin1String("remove")) {
@@ -303,55 +429,54 @@ QString StoreBackend::runAction(const QString &action,
                         + action);
     }
     const bool installing = (action == QLatin1String("install"));
+    spec.kind = QStringLiteral("action");
+    spec.action = action;
+    spec.package = package;
+    spec.source = source;
+    spec.flatpakId = flatpakId;
+    spec.installing = installing;
+    spec.timeoutMs = 600000;
 
     if (source == QLatin1String("Flatpak")) {
         if (!validFlatpakId(flatpakId))
             return fail(QString(), -1,
                         QStringLiteral("Invalid Flatpak application ID in catalogue: ")
                             + flatpakId);
-        const QString flatpak =
-            QStandardPaths::findExecutable(QStringLiteral("flatpak"));
-        const QString command = installing
-            ? QStringLiteral("flatpak install -y flathub ") + flatpakId
-            : QStringLiteral("flatpak uninstall -y ") + flatpakId;
+        const QString flatpak = flatpakExecutable();
+        // System-wide, matching the image's system flathub remote.
+        // --noninteractive + -y: never wait on a prompt nobody can
+        // answer (stdin is /dev/null as well, see runProcess).
+        spec.command = installing
+            ? QStringLiteral("flatpak install --system -y --noninteractive flathub ")
+                  + flatpakId
+            : QStringLiteral("flatpak uninstall --system -y --noninteractive ")
+                  + flatpakId;
         if (flatpak.isEmpty()) {
-            return fail(command, -1,
+            return fail(spec.command, -1,
                         QStringLiteral("flatpak is not installed. Install it first "
                                        "(Debian package: flatpak), then run: ")
-                            + command);
+                            + spec.command);
         }
         if (installing && !flathubConfigured(flatpak)) {
             // Refuse up front with the exact fix instead of letting
             // `flatpak install` fail on the missing remote.
-            return fail(command, -1,
+            return fail(spec.command, -1,
                         QStringLiteral("Flathub is not configured, so this "
                                        "Flatpak cannot be installed. Add the "
                                        "Flathub remote first (Store: Add Flathub), "
                                        "then run: ")
-                            + command);
+                            + spec.command);
         }
-        const QStringList args = installing
-            ? QStringList{QStringLiteral("install"), QStringLiteral("-y"),
+        spec.program = flatpak;
+        spec.args = installing
+            ? QStringList{QStringLiteral("install"), QStringLiteral("--system"),
+                          QStringLiteral("-y"),
+                          QStringLiteral("--noninteractive"),
                           QStringLiteral("flathub"), flatpakId}
-            : QStringList{QStringLiteral("uninstall"), QStringLiteral("-y"),
-                          flatpakId};
-        ProcResult r = runProcess(flatpak, args, 600000);
-        QString statusJson = checkStatus(package, source, flatpakId);
-        bool installedAfter = false;
-        QJsonDocument doc = QJsonDocument::fromJson(statusJson.toUtf8());
-        if (doc.isObject())
-            installedAfter = doc.object().value(QStringLiteral("installed")).toBool();
-        out[QStringLiteral("command")] = command;
-        out[QStringLiteral("exitCode")] = r.timedOut ? -2 : r.exitCode;
-        out[QStringLiteral("stdout")] = tailText(r.stdOut, 4000);
-        out[QStringLiteral("stderr")] = tailText(r.stdErr, 4000);
-        out[QStringLiteral("installed")] = installedAfter;
-        out[QStringLiteral("ok")] = (r.exitCode == 0)
-            && (installing ? installedAfter : !installedAfter);
-        out[QStringLiteral("message")] = r.timedOut
-            ? QStringLiteral("The command timed out after 10 minutes.")
-            : QString();
-        return buildJson(out);
+            : QStringList{QStringLiteral("uninstall"), QStringLiteral("--system"),
+                          QStringLiteral("-y"),
+                          QStringLiteral("--noninteractive"), flatpakId};
+        return true;
     }
 
     // Snap path. Installs/removals run as root through pkexec, the
@@ -363,57 +488,30 @@ QString StoreBackend::runAction(const QString &action,
                         QStringLiteral("Invalid snap name in catalogue: ")
                             + package);
         const QString snap = snapExecutable();
-        const QString command = installing
+        spec.command = installing
             ? QStringLiteral("pkexec snap install ") + package
             : QStringLiteral("pkexec snap remove ") + package;
         if (snap.isEmpty()) {
-            return fail(command, -1,
+            return fail(spec.command, -1,
                         QStringLiteral("snapd is not installed. Install the "
                                        "snapd package (Debian) first, then run: ")
-                            + command);
+                            + spec.command);
         }
         const QString pkexec =
             QStandardPaths::findExecutable(QStringLiteral("pkexec"));
         if (pkexec.isEmpty()) {
-            QString statusJson = checkStatus(package, source, flatpakId);
-            bool installedNow = false;
-            QJsonDocument doc = QJsonDocument::fromJson(statusJson.toUtf8());
-            if (doc.isObject())
-                installedNow = doc.object().value(QStringLiteral("installed")).toBool();
-            out[QStringLiteral("command")] = command;
-            out[QStringLiteral("exitCode")] = -1;
-            out[QStringLiteral("stdout")] = QString();
-            out[QStringLiteral("stderr")] = QString();
-            out[QStringLiteral("installed")] = installedNow;
-            out[QStringLiteral("ok")] = false;
-            out[QStringLiteral("message")] =
-                QStringLiteral("pkexec is not available, so the store cannot ask for "
-                               "administrator rights. Run this in a terminal instead: ")
-                + command;
-            return buildJson(out);
+            return fail(spec.command, -1,
+                        QStringLiteral("pkexec is not available, so the store cannot ask for "
+                                       "administrator rights. Run this in a terminal instead: ")
+                            + spec.command);
         }
-        const QStringList args = installing
+        spec.program = pkexec;
+        spec.args = installing
             ? QStringList{QStringLiteral("snap"), QStringLiteral("install"),
                           package}
             : QStringList{QStringLiteral("snap"), QStringLiteral("remove"),
                           package};
-        ProcResult r = runProcess(pkexec, args, 600000);
-        QString statusJson = checkStatus(package, source, flatpakId);
-        bool installedAfter = false;
-        QJsonDocument doc = QJsonDocument::fromJson(statusJson.toUtf8());
-        if (doc.isObject())
-            installedAfter = doc.object().value(QStringLiteral("installed")).toBool();
-        out[QStringLiteral("command")] = command;
-        out[QStringLiteral("exitCode")] = r.timedOut ? -2 : r.exitCode;
-        out[QStringLiteral("stdout")] = tailText(r.stdOut, 4000);
-        out[QStringLiteral("stderr")] = tailText(r.stdErr, 4000);
-        out[QStringLiteral("installed")] = installedAfter;
-        out[QStringLiteral("ok")] = (r.exitCode == 0)
-            && (installing ? installedAfter : !installedAfter);
-        out[QStringLiteral("message")] = r.timedOut
-            ? QStringLiteral("The command timed out after 10 minutes.")
-            : QString();
-        return buildJson(out);
+        return true;
     }
 
     // Debian path.
@@ -421,53 +519,328 @@ QString StoreBackend::runAction(const QString &action,
         return fail(QString(), -1,
                     QStringLiteral("Invalid Debian package name in catalogue: ")
                         + package);
-    const QString command = installing
+    spec.command = installing
         ? QStringLiteral("pkexec apt install -y ") + package
         : QStringLiteral("pkexec apt remove -y ") + package;
     const QString pkexec =
         QStandardPaths::findExecutable(QStringLiteral("pkexec"));
     if (pkexec.isEmpty()) {
         // Do not guess another escalation path: show the exact command.
-        QString statusJson = checkStatus(package, source, flatpakId);
-        bool installedNow = false;
-        QJsonDocument doc = QJsonDocument::fromJson(statusJson.toUtf8());
-        if (doc.isObject())
-            installedNow = doc.object().value(QStringLiteral("installed")).toBool();
-        out[QStringLiteral("command")] = command;
-        out[QStringLiteral("exitCode")] = -1;
-        out[QStringLiteral("stdout")] = QString();
-        out[QStringLiteral("stderr")] = QString();
-        out[QStringLiteral("installed")] = installedNow;
-        out[QStringLiteral("ok")] = false;
-        out[QStringLiteral("message")] =
-            QStringLiteral("pkexec is not available, so the store cannot ask for "
-                           "administrator rights. Run this in a terminal instead: ")
-            + command;
-        return buildJson(out);
+        return fail(spec.command, -1,
+                    QStringLiteral("pkexec is not available, so the store cannot ask for "
+                                   "administrator rights. Run this in a terminal instead: ")
+                        + spec.command);
     }
-    const QStringList args = installing
+    spec.program = pkexec;
+    spec.args = installing
         ? QStringList{QStringLiteral("apt"), QStringLiteral("install"),
                       QStringLiteral("-y"), package}
         : QStringList{QStringLiteral("apt"), QStringLiteral("remove"),
                       QStringLiteral("-y"), package};
-    ProcResult r = runProcess(pkexec, args, 600000);
-    QString statusJson = checkStatus(package, source, flatpakId);
-    bool installedAfter = false;
-    QJsonDocument doc = QJsonDocument::fromJson(statusJson.toUtf8());
-    if (doc.isObject())
-        installedAfter = doc.object().value(QStringLiteral("installed")).toBool();
-    out[QStringLiteral("command")] = command;
-    out[QStringLiteral("exitCode")] = r.timedOut ? -2 : r.exitCode;
-    out[QStringLiteral("stdout")] = tailText(r.stdOut, 4000);
-    out[QStringLiteral("stderr")] = tailText(r.stdErr, 4000);
+    return true;
+}
+
+bool StoreBackend::prepareAddFlathub(TaskSpec &spec, QString &immediateJson)
+{
+    QJsonObject out;
+    spec.kind = QStringLiteral("addFlathub");
+    spec.source = QStringLiteral("Flatpak");
+    spec.timeoutMs = 60000;
+    spec.command = QStringLiteral("pkexec flatpak remote-add --system "
+                                  "--if-not-exists flathub ")
+        + flathubRepoUrl();
+    auto fail = [&](int code, const QString &message) {
+        out[QStringLiteral("command")] = spec.command;
+        out[QStringLiteral("exitCode")] = code;
+        out[QStringLiteral("stdout")] = QString();
+        out[QStringLiteral("stderr")] = QString();
+        out[QStringLiteral("ok")] = false;
+        out[QStringLiteral("message")] = message;
+        immediateJson = buildJson(out);
+        return false;
+    };
+
+    const QString flatpak = flatpakExecutable();
+    if (flatpak.isEmpty()) {
+        return fail(-1,
+                    QStringLiteral("Flatpak is not installed. Install the "
+                                   "flatpak package (Debian) first."));
+    }
+    if (flathubConfigured(flatpak)) {
+        out[QStringLiteral("command")] = spec.command;
+        out[QStringLiteral("exitCode")] = 0;
+        out[QStringLiteral("stdout")] = QString();
+        out[QStringLiteral("stderr")] = QString();
+        out[QStringLiteral("ok")] = true;
+        out[QStringLiteral("message")] =
+            QStringLiteral("Flathub is already configured.");
+        immediateJson = buildJson(out);
+        return false;
+    }
+    const QString pkexec =
+        QStandardPaths::findExecutable(QStringLiteral("pkexec"));
+    if (pkexec.isEmpty()) {
+        return fail(-1,
+                    QStringLiteral("pkexec is not available, so the store "
+                                   "cannot ask for administrator rights. Run "
+                                   "this in a terminal instead: ")
+                        + spec.command);
+    }
+    spec.program = pkexec;
+    spec.args = {QStringLiteral("flatpak"), QStringLiteral("remote-add"),
+                 QStringLiteral("--system"),
+                 QStringLiteral("--if-not-exists"),
+                 QStringLiteral("flathub"), flathubRepoUrl()};
+    return true;
+}
+
+QString StoreBackend::finishTask(const TaskSpec &spec,
+                                 const ProcResult &result)
+{
+    QJsonObject out;
+    out[QStringLiteral("command")] = spec.command;
+    out[QStringLiteral("exitCode")] = result.timedOut ? -2 : result.exitCode;
+    out[QStringLiteral("stdout")] = tailText(result.stdOut, 4000);
+    out[QStringLiteral("stderr")] = tailText(result.stdErr, 4000);
+
+    if (spec.kind == QLatin1String("addFlathub")) {
+        const QString flatpak = flatpakExecutable();
+        const bool ok = result.started && !result.timedOut
+            && result.exitCode == 0 && !flatpak.isEmpty()
+            && flathubConfigured(flatpak);
+        out[QStringLiteral("ok")] = ok;
+        out[QStringLiteral("message")] =
+            ok ? QStringLiteral("Flathub added.")
+               : failureMessage(spec, result, false);
+        return buildJson(out);
+    }
+
+    const bool installedAfter =
+        currentInstalled(spec.package, spec.source, spec.flatpakId);
+    const bool ok = result.started && !result.timedOut
+        && result.exitCode == 0
+        && (spec.installing ? installedAfter : !installedAfter);
     out[QStringLiteral("installed")] = installedAfter;
-    out[QStringLiteral("ok")] = (r.exitCode == 0)
-        && (installing ? installedAfter : !installedAfter);
-    out[QStringLiteral("message")] = r.timedOut
-        ? QStringLiteral("The command timed out after 10 minutes.")
-        : QString();
+    out[QStringLiteral("ok")] = ok;
+    out[QStringLiteral("message")] =
+        ok ? QString() : failureMessage(spec, result, installedAfter);
     return buildJson(out);
 }
+
+QString StoreBackend::runAction(const QString &action,
+                                const QString &package,
+                                const QString &source,
+                                const QString &flatpakId)
+{
+    TaskSpec spec;
+    QString immediateJson;
+    if (!prepareAction(action, package, source, flatpakId, spec,
+                       immediateJson))
+        return immediateJson;
+    return finishTask(spec, runProcess(spec.program, spec.args,
+                                       spec.timeoutMs));
+}
+
+QString StoreBackend::addFlathub()
+{
+    TaskSpec spec;
+    QString immediateJson;
+    if (!prepareAddFlathub(spec, immediateJson))
+        return immediateJson;
+    return finishTask(spec, runProcess(spec.program, spec.args,
+                                       spec.timeoutMs));
+}
+
+// --- Asynchronous tasks (the UI path) ---------------------------------
+//
+// The command runs in a QProcess owned by the backend; output is
+// drained as it arrives (capped, only the tail is kept) and the
+// result JSON is emitted via taskFinished(). The GUI thread only
+// does the fast pre-checks in prepare*() and the state re-query in
+// finishTask(), never the download itself.
+
+void StoreBackend::setBusy(bool busy)
+{
+    if (m_busy == busy)
+        return;
+    m_busy = busy;
+    emit busyChanged();
+}
+
+bool StoreBackend::startAction(const QString &action,
+                               const QString &package,
+                               const QString &source,
+                               const QString &flatpakId)
+{
+    if (m_busy)
+        return false;
+    TaskSpec spec;
+    QString immediateJson;
+    if (!prepareAction(action, package, source, flatpakId, spec,
+                       immediateJson)) {
+        // Up-front refusal: deliver through the same signal, queued
+        // so the caller has finished setting up its pending state.
+        QMetaObject::invokeMethod(
+            this,
+            [this, immediateJson]() {
+                emit taskFinished(QStringLiteral("action"), immediateJson);
+            },
+            Qt::QueuedConnection);
+        return true;
+    }
+    return startTask(spec);
+}
+
+bool StoreBackend::startAddFlathub()
+{
+    if (m_busy)
+        return false;
+    TaskSpec spec;
+    QString immediateJson;
+    if (!prepareAddFlathub(spec, immediateJson)) {
+        QMetaObject::invokeMethod(
+            this,
+            [this, immediateJson]() {
+                emit taskFinished(QStringLiteral("addFlathub"),
+                                  immediateJson);
+            },
+            Qt::QueuedConnection);
+        return true;
+    }
+    return startTask(spec);
+}
+
+bool StoreBackend::startTask(const TaskSpec &spec)
+{
+    if (m_busy)
+        return false;
+    m_spec = spec;
+    m_out.clear();
+    m_err.clear();
+    m_timedOut = false;
+    m_lastPercent = -1;
+    m_lastProgressDetail.clear();
+
+    m_proc = new QProcess(this);
+    m_proc->setProgram(spec.program);
+    m_proc->setArguments(spec.args);
+    // No terminal is attached: prompts must fail/EOF, never hang
+    // waiting for input nobody can type.
+    m_proc->setStandardInputFile(QProcess::nullDevice());
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("DEBIAN_FRONTEND"),
+               QStringLiteral("noninteractive"));
+    m_proc->setProcessEnvironment(env);
+
+    connect(m_proc, &QProcess::readyReadStandardOutput, this,
+            [this]() { drainAsyncOutput(); });
+    connect(m_proc, &QProcess::readyReadStandardError, this,
+            [this]() { drainAsyncOutput(); });
+    connect(m_proc,
+            QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this,
+            [this](int exitCode, QProcess::ExitStatus status) {
+                drainAsyncOutput();
+                ProcResult result;
+                result.started = true;
+                result.timedOut = m_timedOut;
+                result.crashed = status == QProcess::CrashExit;
+                result.exitCode = exitCode;
+                result.stdOut = QString::fromUtf8(m_out);
+                result.stdErr = QString::fromUtf8(m_err);
+                completeAsyncTask(result);
+            });
+    connect(m_proc, &QProcess::errorOccurred, this,
+            [this](QProcess::ProcessError error) {
+                if (error != QProcess::FailedToStart)
+                    return; // finished() reports the rest
+                ProcResult result;
+                result.started = false;
+                result.exitCode = -1;
+                result.stdErr = m_proc ? m_proc->errorString() : QString();
+                completeAsyncTask(result);
+            });
+
+    m_timer = new QTimer(this);
+    m_timer->setSingleShot(true);
+    connect(m_timer, &QTimer::timeout, this, [this]() {
+        m_timedOut = true;
+        if (m_proc)
+            m_proc->kill();
+    });
+
+    setBusy(true);
+    emit taskProgress(spec.kind, -1, QStringLiteral("Starting…"));
+    m_proc->start();
+    m_timer->start(spec.timeoutMs);
+    return true;
+}
+
+void StoreBackend::drainAsyncOutput()
+{
+    if (!m_proc)
+        return;
+    const QByteArray newOut = m_proc->readAllStandardOutput();
+    const QByteArray newErr = m_proc->readAllStandardError();
+    // Keep only the tail: a long download's progress output must
+    // not grow without bound in memory (live sessions especially).
+    const int kCap = 256 * 1024;
+    m_out += newOut;
+    if (m_out.size() > kCap)
+        m_out = m_out.right(kCap);
+    m_err += newErr;
+    if (m_err.size() > kCap)
+        m_err = m_err.right(kCap);
+
+    // Progress: flatpak/apt/snap all print percentages as they
+    // download/install ("Downloading… 45%", "Progress: [ 45%]").
+    // Report the latest one; until any appears the UI shows an
+    // indeterminate bar, so the user always sees that work is
+    // happening and for which app (the QML side labels it).
+    const QString chunk = QString::fromUtf8(newOut + newErr);
+    if (chunk.isEmpty())
+        return;
+    static const QRegularExpression percentRe(
+        QStringLiteral("(\\d{1,3})\\s*%"));
+    int percent = m_lastPercent;
+    auto it = percentRe.globalMatch(chunk);
+    while (it.hasNext()) {
+        const int value = it.next().captured(1).toInt();
+        if (value >= 0 && value <= 100)
+            percent = value;
+    }
+    QString detail = m_lastProgressDetail;
+    const QStringList lines = chunk.split(
+        QRegularExpression(QStringLiteral("[\\r\\n]+")),
+        Qt::SkipEmptyParts);
+    if (!lines.isEmpty())
+        detail = lines.last().trimmed().left(120);
+    if (percent != m_lastPercent || detail != m_lastProgressDetail) {
+        m_lastPercent = percent;
+        m_lastProgressDetail = detail;
+        emit taskProgress(m_spec.kind, percent, detail);
+    }
+}
+
+void StoreBackend::completeAsyncTask(const ProcResult &result)
+{
+    if (!m_busy)
+        return; // already completed (e.g. error after finish)
+    const TaskSpec spec = m_spec;
+    if (m_timer) {
+        m_timer->stop();
+        m_timer->deleteLater();
+        m_timer = nullptr;
+    }
+    if (m_proc) {
+        m_proc->deleteLater();
+        m_proc = nullptr;
+    }
+    const QString json = finishTask(spec, result);
+    setBusy(false);
+    emit taskFinished(spec.kind, json);
+}
+
 
 QString StoreBackend::checkFlathub()
 {
@@ -492,68 +865,6 @@ QString StoreBackend::checkFlathub()
         ? QStringLiteral("Flathub is configured.")
         : QStringLiteral("Flathub is not configured. Add it to install "
                          "Flatpak apps.");
-    return buildJson(out);
-}
-
-QString StoreBackend::addFlathub()
-{
-    QJsonObject out;
-    const QString command = QStringLiteral("pkexec flatpak remote-add "
-                                           "--if-not-exists flathub ")
-        + flathubRepoUrl();
-    auto fail = [&](int code, const QString &message) {
-        out[QStringLiteral("command")] = command;
-        out[QStringLiteral("exitCode")] = code;
-        out[QStringLiteral("stdout")] = QString();
-        out[QStringLiteral("stderr")] = QString();
-        out[QStringLiteral("ok")] = false;
-        out[QStringLiteral("message")] = message;
-        return buildJson(out);
-    };
-
-    const QString flatpak = flatpakExecutable();
-    if (flatpak.isEmpty()) {
-        return fail(-1,
-                    QStringLiteral("Flatpak is not installed. Install the "
-                                   "flatpak package (Debian) first."));
-    }
-    if (flathubConfigured(flatpak)) {
-        out[QStringLiteral("command")] = command;
-        out[QStringLiteral("exitCode")] = 0;
-        out[QStringLiteral("stdout")] = QString();
-        out[QStringLiteral("stderr")] = QString();
-        out[QStringLiteral("ok")] = true;
-        out[QStringLiteral("message")] =
-            QStringLiteral("Flathub is already configured.");
-        return buildJson(out);
-    }
-    const QString pkexec =
-        QStandardPaths::findExecutable(QStringLiteral("pkexec"));
-    if (pkexec.isEmpty()) {
-        return fail(-1,
-                    QStringLiteral("pkexec is not available, so the store "
-                                   "cannot ask for administrator rights. Run "
-                                   "this in a terminal instead: ")
-                        + command);
-    }
-    ProcResult r = runProcess(pkexec,
-                              {QStringLiteral("flatpak"),
-                               QStringLiteral("remote-add"),
-                               QStringLiteral("--if-not-exists"),
-                               QStringLiteral("flathub"), flathubRepoUrl()},
-                              60000);
-    const bool ok = (r.exitCode == 0) && flathubConfigured(flatpak);
-    out[QStringLiteral("command")] = command;
-    out[QStringLiteral("exitCode")] = r.timedOut ? -2 : r.exitCode;
-    out[QStringLiteral("stdout")] = tailText(r.stdOut, 4000);
-    out[QStringLiteral("stderr")] = tailText(r.stdErr, 4000);
-    out[QStringLiteral("ok")] = ok;
-    out[QStringLiteral("message")] = ok
-        ? QStringLiteral("Flathub added.")
-        : (r.timedOut
-               ? QStringLiteral("Adding Flathub timed out.")
-               : QStringLiteral("Could not add Flathub: ")
-                     + r.stdErr.trimmed());
     return buildJson(out);
 }
 

@@ -1,0 +1,6 @@
+#!/bin/sh
+# afo-settings — PATH command for the AFO app installed at /usr/lib/afo/afo-settings.
+# The desktop entry launches that path directly; this wrapper makes
+# the same app runnable by name from a terminal (Adrian, 2027-01-01:
+# "add afo-store command"). Arguments pass through unchanged.
+exec /usr/lib/afo/afo-settings "$@"
